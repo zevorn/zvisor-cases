@@ -1,0 +1,139 @@
+name: PR Verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Smoke (hello_world)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout zvisor-cases into workspace
+        uses: actions/checkout@v4
+        with:
+          path: ws/zvisor_cases
+
+      - name: Setup ZVisor Zephyr environment
+        uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+
+      - name: Run hello_world ZVisor Guest smoke test
+        working-directory: ws
+        run: |
+          python3 zephyr/scripts/twister -v \
+            -O twister-smoke \
+            -p qemu_cortex_a53/qemu_cortex_a53/el2 \
+            -T zvisor_cases/cases/smoke/hello_world \
+            --inline-logs
+
+  suites:
+    name: Suite (${{ matrix.id }})
+    needs: [smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: arch
+            suite: arch
+            subset: ""
+          - id: ztest
+            suite: ztest
+            subset: ""
+          - id: benchmarks
+            suite: benchmarks
+            subset: ""
+          - id: kernel
+            suite: kernel
+            subset: ""
+          - id: lib
+            suite: lib
+            subset: ""
+          - id: drivers
+            suite: drivers
+            subset: ""
+          - id: samples
+            suite: samples
+            subset: ""
+          - id: subsys-1
+            suite: subsys
+            subset: "1/2"
+          - id: subsys-2
+            suite: subsys
+            subset: "2/2"
+          - id: net-1
+            suite: net
+            subset: "1/2"
+          - id: net-2
+            suite: net
+            subset: "2/2"
+    steps:
+      - name: Checkout zvisor-cases into workspace
+        uses: actions/checkout@v4
+        with:
+          path: ws/zvisor_cases
+
+      - name: Setup ZVisor Zephyr environment
+        id: env
+        uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+
+      - name: Run Twister for ${{ matrix.id }}
+        working-directory: ws
+        run: |
+          SUBSET_ARG=""
+          if [ -n "${{ matrix.subset }}" ]; then
+            SUBSET_ARG="-B ${{ matrix.subset }}"
+          fi
+          mkdir -p "out-${{ matrix.id }}"
+          echo "${{ steps.env.outputs.zephyr-sha }}" > "out-${{ matrix.id }}/zephyr_sha.txt"
+          python3 zephyr/scripts/twister \
+            -j "$(nproc)" \
+            -O "out-${{ matrix.id }}" \
+            -p qemu_cortex_a53/qemu_cortex_a53/el2 \
+            -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
+            -T "zvisor_cases/suites/${{ matrix.suite }}" \
+            ${SUBSET_ARG} \
+            --retry-failed 1 \
+            --retry-interval 5 \
+            --no-detailed-test-id
+
+      - name: Upload Twister report (${{ matrix.id }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-twister-${{ matrix.id }}
+          path: |
+            ws/out-${{ matrix.id }}/twister.json
+            ws/out-${{ matrix.id }}/twister.xml
+            ws/out-${{ matrix.id }}/zephyr_sha.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  summary:
+    name: PR Test Summary
+    needs: [suites]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout zvisor-cases
+        uses: actions/checkout@v4
+
+      - name: Download all suite reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pr-twister-*
+          path: reports
+
+      - name: Render Markdown summary
+        run: |
+          python3 scripts/summarize_ci.py \
+            --reports-dir reports \
+            --out-md "${GITHUB_STEP_SUMMARY}"

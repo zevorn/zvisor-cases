@@ -56,6 +56,7 @@ runs:
       run: |
         python3 -m pip install \
           -r "${ZEPHYR_BASE}/scripts/requirements-base.txt" \
+          -r "${ZEPHYR_BASE}/scripts/requirements-build-test.txt" \
           -r "${ZEPHYR_BASE}/scripts/requirements-run-test.txt"
 
     - name: Cache Zephyr SDK ${{ inputs.sdk-version }} (aarch64)

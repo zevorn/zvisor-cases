@@ -1,0 +1,158 @@
+name: Daily Regression & GitHub Pages
+
+on:
+  schedule:
+    # Run daily at 18:00 UTC (02:00 UTC+8 Beijing Time)
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-pages
+  cancel-in-progress: false
+
+jobs:
+  run-suites:
+    name: Daily Suite (${{ matrix.id }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: arch
+            suite: arch
+            subset: ""
+          - id: ztest
+            suite: ztest
+            subset: ""
+          - id: benchmarks
+            suite: benchmarks
+            subset: ""
+          - id: kernel
+            suite: kernel
+            subset: ""
+          - id: lib
+            suite: lib
+            subset: ""
+          - id: drivers
+            suite: drivers
+            subset: ""
+          - id: samples
+            suite: samples
+            subset: ""
+          - id: subsys-1
+            suite: subsys
+            subset: "1/2"
+          - id: subsys-2
+            suite: subsys
+            subset: "2/2"
+          - id: net-1
+            suite: net
+            subset: "1/2"
+          - id: net-2
+            suite: net
+            subset: "2/2"
+    steps:
+      - name: Checkout zvisor-cases into workspace
+        uses: actions/checkout@v4
+        with:
+          path: ws/zvisor_cases
+
+      - name: Setup ZVisor Zephyr environment
+        id: env
+        uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+
+      - name: Run Twister for ${{ matrix.id }}
+        working-directory: ws
+        run: |
+          SUBSET_ARG=""
+          if [ -n "${{ matrix.subset }}" ]; then
+            SUBSET_ARG="-B ${{ matrix.subset }}"
+          fi
+          mkdir -p "out-${{ matrix.id }}"
+          echo "${{ steps.env.outputs.zephyr-sha }}" > "out-${{ matrix.id }}/zephyr_sha.txt"
+          python3 zephyr/scripts/twister \
+            -j "$(nproc)" \
+            -O "out-${{ matrix.id }}" \
+            -p qemu_cortex_a53/qemu_cortex_a53/el2 \
+            -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
+            -T "zvisor_cases/suites/${{ matrix.suite }}" \
+            ${SUBSET_ARG} \
+            --retry-failed 1 \
+            --retry-interval 5 \
+            --no-detailed-test-id || true
+
+      - name: Upload Twister report (${{ matrix.id }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-twister-${{ matrix.id }}
+          path: |
+            ws/out-${{ matrix.id }}/twister.json
+            ws/out-${{ matrix.id }}/zephyr_sha.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+  publish-pages:
+    name: Build & Deploy GitHub Pages
+    needs: [run-suites]
+    if: always()
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout zvisor-cases
+        uses: actions/checkout@v4
+
+      - name: Download all daily suite reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: daily-twister-*
+          path: reports
+
+      - name: Fetch previous daily history from GitHub Pages
+        run: |
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
+            -o prev_history.json || echo "[]" > prev_history.json
+
+      - name: Generate static Pages dashboard and job summary
+        run: |
+          JSONS=$(find reports -name twister.json | sort)
+          if [ -z "${JSONS}" ]; then
+            echo "No twister.json artifacts found."
+            exit 1
+          fi
+          SHA_FILE=$(find reports -name zephyr_sha.txt | head -n 1)
+          ZEPHYR_SHA="unknown"
+          if [ -n "${SHA_FILE}" ] && [ -f "${SHA_FILE}" ]; then
+            ZEPHYR_SHA=$(tr -d '\r\n' < "${SHA_FILE}")
+          fi
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          python3 scripts/build_pages.py \
+            --twister-jsons ${JSONS} \
+            --history-in prev_history.json \
+            --out-dir site \
+            --zephyr-sha "${ZEPHYR_SHA}" \
+            --repo-sha "${GITHUB_SHA}" \
+            --run-url "${RUN_URL}"
+          python3 scripts/summarize_ci.py \
+            --reports-dir reports \
+            --out-md "${GITHUB_STEP_SUMMARY}"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -86,6 +86,7 @@ jobs:
             --retry-failed 1 \
             --retry-interval 5 \
             --no-detailed-test-id || true
+          test -f "out-${{ matrix.id }}/twister.json"
 
       - name: Upload Twister report (${{ matrix.id }})
         if: always()

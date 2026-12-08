@@ -1,5 +1,5 @@
 name: Setup ZVisor Zephyr Workspace
-description: Initialize Zephyr west workspace (zevorn/zephyr@zvisor), Zephyr SDK 1.0.1 (aarch64), and QEMU.
+description: Initialize Zephyr west workspace (zevorn/zephyr@zvisor), cached Python venv, west modules, Zephyr SDK, and ccache >= 4.12.
 
 inputs:
   workspace-dir:
@@ -10,11 +10,23 @@ inputs:
     description: Zephyr SDK version
     required: false
     default: "1.0.1"
+  ccache-version:
+    description: ccache static release version (>= 4.12 required by Zephyr FindTargetTools.cmake)
+    required: false
+    default: "4.14.4"
+  ccache-key:
+    description: Per-suite ccache cache namespace (e.g. suite-kernel-1, smoke); empty disables ccache persistence
+    required: false
+    default: ""
+  ccache-max-size:
+    description: Maximum on-disk size for ccache
+    required: false
+    default: "400M"
 
 outputs:
   zephyr-sha:
     description: Resolved commit SHA of zevorn/zephyr@zvisor
-    value: ${{ steps.west-sync.outputs.zephyr_sha }}
+    value: ${{ steps.zephyr-fetch.outputs.zephyr_sha }}
 
 runs:
   using: composite
@@ -25,39 +37,83 @@ runs:
         sudo apt-get update -qq
         sudo apt-get install -y --no-install-recommends \
           cmake ninja-build gperf device-tree-compiler \
-          qemu-system-arm wget xz-utils ccache python3-venv
+          qemu-system-arm wget xz-utils python3-venv
 
     - name: Setup Python
       uses: actions/setup-python@v5
       with:
         python-version: "3.12"
 
-    - name: Install west
+    - name: Fetch zevorn/zephyr@zvisor and compute cache keys
+      id: zephyr-fetch
       shell: bash
       run: |
-        python3 -m pip install --upgrade pip
-        python3 -m pip install west
-
-    - name: Initialize west workspace and fetch zevorn/zephyr@zvisor + modules
-      id: west-sync
-      shell: bash
-      run: |
+        set -euo pipefail
         WS="${{ inputs.workspace-dir }}"
-        cd "${WS}"
-        west init -l zvisor_cases
-        west update --narrow -o=--depth=1
-        ZEPHYR_SHA="$(git -C zephyr rev-parse HEAD)"
+        git clone --depth=1 --branch zvisor --single-branch \
+          https://github.com/zevorn/zephyr.git "${WS}/zephyr"
+        ZEPHYR_SHA="$(git -C "${WS}/zephyr" rev-parse HEAD)"
+        MODULES_HASH="$(sha256sum "${WS}/zvisor_cases/west.yml" "${WS}/zephyr/west.yml" | sha256sum | awk '{print $1}')"
+        REQ_HASH="$(sha256sum \
+          "${WS}/zephyr/scripts/requirements-base.txt" \
+          "${WS}/zephyr/scripts/requirements-build-test.txt" \
+          "${WS}/zephyr/scripts/requirements-run-test.txt" | sha256sum | awk '{print $1}')"
+        PY_VER="$(python3 -c 'import sys; print(sys.version.split()[0])')"
         echo "zephyr_sha=${ZEPHYR_SHA}" >> "${GITHUB_OUTPUT}"
-        echo "ZEPHYR_BASE=${PWD}/zephyr" >> "${GITHUB_ENV}"
+        echo "modules_hash=${MODULES_HASH}" >> "${GITHUB_OUTPUT}"
+        echo "req_hash=${REQ_HASH}" >> "${GITHUB_OUTPUT}"
+        echo "py_ver=${PY_VER}" >> "${GITHUB_OUTPUT}"
+        echo "ZEPHYR_BASE=${PWD}/${WS}/zephyr" >> "${GITHUB_ENV}"
         echo "Resolved zevorn/zephyr@zvisor SHA: ${ZEPHYR_SHA}"
 
-    - name: Install Zephyr Python requirements
+    - name: Cache Python virtualenv (west + Zephyr requirements)
+      id: cache-venv
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/zvisor-venv
+        key: zvisor-venv-py${{ steps.zephyr-fetch.outputs.py_ver }}-linux-${{ steps.zephyr-fetch.outputs.req_hash }}-v1
+
+    - name: Create Python virtualenv and install Zephyr requirements
+      if: steps.cache-venv.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        python3 -m pip install \
+        set -euo pipefail
+        mkdir -p "${HOME}/.local"
+        python3 -m venv "${HOME}/.local/zvisor-venv"
+        "${HOME}/.local/zvisor-venv/bin/python" -m pip install --upgrade pip
+        "${HOME}/.local/zvisor-venv/bin/python" -m pip install \
+          west \
           -r "${ZEPHYR_BASE}/scripts/requirements-base.txt" \
           -r "${ZEPHYR_BASE}/scripts/requirements-build-test.txt" \
           -r "${ZEPHYR_BASE}/scripts/requirements-run-test.txt"
+
+    - name: Activate cached Python virtualenv
+      shell: bash
+      run: echo "${HOME}/.local/zvisor-venv/bin" >> "${GITHUB_PATH}"
+
+    - name: Cache west modules
+      id: cache-modules
+      uses: actions/cache@v4
+      with:
+        path: ${{ inputs.workspace-dir }}/modules
+        key: west-modules-linux-${{ steps.zephyr-fetch.outputs.modules_hash }}-v1
+        restore-keys: |
+          west-modules-linux-
+
+    - name: Initialize west workspace and sync modules
+      shell: bash
+      run: |
+        set -euo pipefail
+        WS="${{ inputs.workspace-dir }}"
+        cd "${WS}"
+        west init -l zvisor_cases
+        if [ "${{ steps.cache-modules.outputs.cache-hit }}" = "true" ] && [ -d modules ]; then
+          git -C zephyr update-ref refs/west/manifest-rev HEAD
+          echo "West modules cache hit (${{ steps.zephyr-fetch.outputs.modules_hash }}); skipping full west update."
+        else
+          west update --narrow -o=--depth=1
+        fi
+        west list -f "{name}: {path} ({revision})"
 
     - name: Cache Zephyr SDK ${{ inputs.sdk-version }} (aarch64)
       id: cache-sdk
@@ -70,6 +126,7 @@ runs:
       if: steps.cache-sdk.outputs.cache-hit != 'true'
       shell: bash
       run: |
+        set -euo pipefail
         VER="${{ inputs.sdk-version }}"
         URL="https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${VER}/zephyr-sdk-${VER}_linux-x86_64_minimal.tar.xz"
         sudo mkdir -p /opt
@@ -80,10 +137,54 @@ runs:
         cd "/opt/zephyr-sdk-${VER}"
         ./setup.sh -t aarch64-zephyr-elf -h -c
 
-    - name: Export SDK environment variables
+    - name: Cache ccache ${{ inputs.ccache-version }} static binary
+      id: cache-ccache-bin
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/ccache-${{ inputs.ccache-version }}
+        key: ccache-${{ inputs.ccache-version }}-linux-x86_64-v1
+
+    - name: Install ccache ${{ inputs.ccache-version }} static binary
+      if: steps.cache-ccache-bin.outputs.cache-hit != 'true'
       shell: bash
       run: |
+        set -euo pipefail
+        VER="${{ inputs.ccache-version }}"
+        ARCHIVE="ccache-${VER}-linux-x86_64-musl-static.tar.xz"
+        URL="https://github.com/ccache/ccache/releases/download/v${VER}/${ARCHIVE}"
+        mkdir -p "${HOME}/.local/ccache-${VER}/bin"
+        wget -q "${URL}" -O "${ARCHIVE}"
+        tar -xf "${ARCHIVE}" --strip-components=1 -C "${HOME}/.local/ccache-${VER}/bin" "ccache-${VER}-linux-x86_64-musl-static/ccache"
+        rm -f "${ARCHIVE}"
+        chmod +x "${HOME}/.local/ccache-${VER}/bin/ccache"
+
+    - name: Cache ccache compiler objects
+      if: inputs.ccache-key != ''
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/zvisor-ccache
+        key: ccache-${{ inputs.ccache-key }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          ccache-${{ inputs.ccache-key }}-
+
+    - name: Export SDK and ccache environment variables
+      shell: bash
+      run: |
+        set -euo pipefail
         VER="${{ inputs.sdk-version }}"
+        CVER="${{ inputs.ccache-version }}"
+        WS="${{ inputs.workspace-dir }}"
+        echo "${HOME}/.local/ccache-${CVER}/bin" >> "${GITHUB_PATH}"
         echo "ZEPHYR_SDK_INSTALL_DIR=/opt/zephyr-sdk-${VER}" >> "${GITHUB_ENV}"
         echo "ZEPHYR_TOOLCHAIN_VARIANT=zephyr" >> "${GITHUB_ENV}"
+        mkdir -p "${HOME}/.cache/zvisor-ccache"
+        echo "CCACHE_DIR=${HOME}/.cache/zvisor-ccache" >> "${GITHUB_ENV}"
+        echo "CCACHE_BASEDIR=${PWD}/${WS}" >> "${GITHUB_ENV}"
+        echo "CCACHE_NOHASHDIR=true" >> "${GITHUB_ENV}"
+        echo "CCACHE_COMPILERCHECK=content" >> "${GITHUB_ENV}"
+        echo "CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime" >> "${GITHUB_ENV}"
+        echo "CCACHE_MAXSIZE=${{ inputs.ccache-max-size }}" >> "${GITHUB_ENV}"
+        echo "CCACHE_COMPRESSION=true" >> "${GITHUB_ENV}"
+        CCACHE_DIR="${HOME}/.cache/zvisor-ccache" "${HOME}/.local/ccache-${CVER}/bin/ccache" -z
+        "${HOME}/.local/ccache-${CVER}/bin/ccache" --version
         qemu-system-aarch64 --version

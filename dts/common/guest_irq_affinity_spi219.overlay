@@ -1,0 +1,17 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Matching Guest devicetree node for the idle passthrough SPI at INTID 219
+ * (GIC_SPI 187) used by tests/arch/arm64/arm64_irq_affinity.
+ */
+
+#include <zephyr/dt-bindings/interrupt-controller/arm-gic.h>
+
+/ {
+	rtc@9010000 {
+		compatible = "arm,pl031";
+		reg = <0x0 0x09010000 0x0 0x00001000>;
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_SPI 187 IRQ_TYPE_EDGE IRQ_DEFAULT_PRIORITY>;
+	};
+};

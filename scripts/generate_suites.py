@@ -317,11 +317,14 @@ def apply_zvisor_guest_config_fixes(
     for sym, floor in (
         ("CONFIG_MAIN_STACK_SIZE", 4096),
         ("CONFIG_ZTEST_STACK_SIZE", 4096),
-        ("CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE", 4096),
     ):
         cur = _max_int_in_blob(cfg_blob, sym)
         if cur is not None and cur < floor:
             _set_cfg_override(guest_extra_cfgs, sym, str(floor))
+
+    cur_sys_wq = _max_int_in_blob(cfg_blob, "CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE")
+    if cur_sys_wq is None or cur_sys_wq < 4096:
+        _set_cfg_override(guest_extra_cfgs, "CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE", "4096")
 
     if re.search(r"^CONFIG_ZTEST\s*=\s*y", cfg_blob, re.M):
         cur = _max_int_in_blob(cfg_blob, "CONFIG_ZTEST_STACK_SIZE")
@@ -337,9 +340,19 @@ def apply_zvisor_guest_config_fixes(
         if cur_tx is None or cur_tx < 4096:
             _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_TX_STACK_SIZE", "4096")
 
-        cur_rx = _max_int_in_blob(cfg_blob, "CONFIG_NET_RX_STACK_SIZE")
-        if cur_rx is not None and cur_rx < 4096:
-            _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_RX_STACK_SIZE", "4096")
+        if re.search(r"^CONFIG_NET_TC_RX_COUNT\s*=\s*0\b", cfg_blob, re.M) is None:
+            cur_rx = _max_int_in_blob(cfg_blob, "CONFIG_NET_RX_STACK_SIZE")
+            if cur_rx is None or cur_rx < 4096:
+                _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_RX_STACK_SIZE", "4096")
+
+        has_tcp = (
+            re.search(r"^CONFIG_(NET_TCP|HTTP_CLIENT|HTTP_SERVER)\s*=\s*y", cfg_blob, re.M) is not None
+            and re.search(r"^CONFIG_NET_TCP\s*=\s*n", cfg_blob, re.M) is None
+        )
+        if has_tcp:
+            cur_tcp_wq = _max_int_in_blob(cfg_blob, "CONFIG_NET_TCP_WORKQ_STACK_SIZE")
+            if cur_tcp_wq is None or cur_tcp_wq < 4096:
+                _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_TCP_WORKQ_STACK_SIZE", "4096")
 
         if re.search(r"^CONFIG_NET_DEDICATED_WORKQUEUE\s*=\s*n", cfg_blob, re.M) is None:
             cur_wq = _max_int_in_blob(cfg_blob, "CONFIG_NET_DEDICATED_WORKQUEUE_STACK_SIZE")
@@ -524,7 +537,10 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
         wants_userspace
         or re.search(r"CONFIG_ARM_MMU=y|CONFIG_MMU=y|CONFIG_DEMAND_PAGING=y", cfg_blob) is not None
         or "mmu" in tags
-        or rec["path"] == "tests/kernel/mem_protect/protection"
+        or rec["path"] in (
+            "tests/kernel/mem_protect/protection",
+            "tests/subsys/debug/coredump",
+        )
     )
     wants_fpu = (
         re.search(r"CONFIG_FPU=y|CONFIG_FPU_SHARING=y|CONFIG_FP_HARDABI=y", cfg_blob) is not None

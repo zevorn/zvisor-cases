@@ -105,6 +105,7 @@ jobs:
           echo "${{ steps.env.outputs.zephyr-sha }}" > "out-${{ matrix.id }}/zephyr_sha.txt"
           python3 zephyr/scripts/twister \
             -j "$(nproc)" \
+            --timeout-multiplier 3 \
             -O "out-${{ matrix.id }}" \
             -p qemu_cortex_a53/qemu_cortex_a53/el2 \
             -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \

@@ -33,30 +33,48 @@ jobs:
           - id: benchmarks
             suite: benchmarks
             subset: ""
-          - id: kernel
-            suite: kernel
-            subset: ""
-          - id: lib
-            suite: lib
-            subset: ""
           - id: drivers
             suite: drivers
             subset: ""
           - id: samples
             suite: samples
             subset: ""
+          - id: lib-1
+            suite: lib
+            subset: "1/2"
+          - id: lib-2
+            suite: lib
+            subset: "2/2"
+          - id: kernel-1
+            suite: kernel
+            subset: "1/3"
+          - id: kernel-2
+            suite: kernel
+            subset: "2/3"
+          - id: kernel-3
+            suite: kernel
+            subset: "3/3"
           - id: subsys-1
             suite: subsys
-            subset: "1/2"
+            subset: "1/3"
           - id: subsys-2
             suite: subsys
-            subset: "2/2"
+            subset: "2/3"
+          - id: subsys-3
+            suite: subsys
+            subset: "3/3"
           - id: net-1
             suite: net
-            subset: "1/2"
+            subset: "1/4"
           - id: net-2
             suite: net
-            subset: "2/2"
+            subset: "2/4"
+          - id: net-3
+            suite: net
+            subset: "3/4"
+          - id: net-4
+            suite: net
+            subset: "4/4"
     steps:
       - name: Checkout zvisor-cases into workspace
         uses: actions/checkout@v4
@@ -66,6 +84,8 @@ jobs:
       - name: Setup ZVisor Zephyr environment
         id: env
         uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+        with:
+          ccache-key: suite-${{ matrix.id }}
 
       - name: Run Twister for ${{ matrix.id }}
         working-directory: ws
@@ -85,6 +105,10 @@ jobs:
             ${SUBSET_ARG} \
             --no-detailed-test-id || true
           test -f "out-${{ matrix.id }}/twister.json"
+
+      - name: Show ccache statistics
+        if: always()
+        run: ccache -s || true
 
       - name: Upload Twister report (${{ matrix.id }})
         if: always()

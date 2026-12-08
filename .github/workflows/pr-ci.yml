@@ -22,6 +22,9 @@ jobs:
 
       - name: Setup ZVisor Zephyr environment
         uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+        with:
+          ccache-key: smoke
+          ccache-max-size: 150M
 
       - name: Run hello_world ZVisor Guest smoke test
         working-directory: ws
@@ -31,6 +34,10 @@ jobs:
             -p qemu_cortex_a53/qemu_cortex_a53/el2 \
             -T zvisor_cases/cases/smoke/hello_world \
             --inline-logs
+
+      - name: Show ccache statistics
+        if: always()
+        run: ccache -s || true
 
   suites:
     name: Suite (${{ matrix.id }})
@@ -51,30 +58,48 @@ jobs:
           - id: benchmarks
             suite: benchmarks
             subset: ""
-          - id: kernel
-            suite: kernel
-            subset: ""
-          - id: lib
-            suite: lib
-            subset: ""
           - id: drivers
             suite: drivers
             subset: ""
           - id: samples
             suite: samples
             subset: ""
+          - id: lib-1
+            suite: lib
+            subset: "1/2"
+          - id: lib-2
+            suite: lib
+            subset: "2/2"
+          - id: kernel-1
+            suite: kernel
+            subset: "1/3"
+          - id: kernel-2
+            suite: kernel
+            subset: "2/3"
+          - id: kernel-3
+            suite: kernel
+            subset: "3/3"
           - id: subsys-1
             suite: subsys
-            subset: "1/2"
+            subset: "1/3"
           - id: subsys-2
             suite: subsys
-            subset: "2/2"
+            subset: "2/3"
+          - id: subsys-3
+            suite: subsys
+            subset: "3/3"
           - id: net-1
             suite: net
-            subset: "1/2"
+            subset: "1/4"
           - id: net-2
             suite: net
-            subset: "2/2"
+            subset: "2/4"
+          - id: net-3
+            suite: net
+            subset: "3/4"
+          - id: net-4
+            suite: net
+            subset: "4/4"
     steps:
       - name: Checkout zvisor-cases into workspace
         uses: actions/checkout@v4
@@ -84,6 +109,8 @@ jobs:
       - name: Setup ZVisor Zephyr environment
         id: env
         uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+        with:
+          ccache-key: suite-${{ matrix.id }}
 
       - name: Run Twister for ${{ matrix.id }}
         working-directory: ws
@@ -102,6 +129,10 @@ jobs:
             -T "zvisor_cases/suites/${{ matrix.suite }}" \
             ${SUBSET_ARG} \
             --no-detailed-test-id
+
+      - name: Show ccache statistics
+        if: always()
+        run: ccache -s || true
 
       - name: Upload Twister report (${{ matrix.id }})
         if: always()

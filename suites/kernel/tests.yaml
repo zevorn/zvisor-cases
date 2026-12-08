@@ -21,6 +21,80 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.lto:
     sysbuild: true
     platform_allow:
@@ -39,6 +113,80 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.lto.singlethreaded:
     sysbuild: true
     platform_allow:
@@ -57,6 +205,80 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.minimallibc:
     sysbuild: true
     platform_allow:
@@ -75,6 +297,80 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.nano32:
     sysbuild: true
     platform_allow:
@@ -96,6 +392,80 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.nano64:
     sysbuild: true
     platform_allow:
@@ -117,6 +487,80 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.picolibc:
     sysbuild: true
     platform_allow:
@@ -135,6 +579,80 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.spin_validate:
     sysbuild: true
     platform_allow:
@@ -155,6 +673,80 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.common.tls:
     sysbuild: true
     platform_allow:
@@ -175,6 +767,80 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - printk.printk
+    - atomic.atomic
+    - atomic.threads_access_atomic
+    - atomic.atomic_overflow
+    - bitarray.bitarray_declare
+    - bitarray.bitarray_set_clear
+    - bitarray.bitarray_alloc_free
+    - bitarray.bitarray_popcount_region
+    - bitarray.bitarray_xor
+    - bitarray.bitarray_xor_self
+    - bitarray.bitarray_find_nth_set
+    - bitarray.bitarray_region_set_clear
+    - bitarray.ffs
+    - byteorder.byteorder_memcpy_swap
+    - byteorder.byteorder_mem_swap
+    - byteorder.bswap_16
+    - byteorder.bswap_24
+    - byteorder.bswap_32
+    - byteorder.bswap_40
+    - byteorder.bswap_48
+    - byteorder.bswap_64
+    - byteorder.sys_get_be64
+    - byteorder.sys_put_be64
+    - byteorder.sys_get_be40
+    - byteorder.sys_put_be40
+    - byteorder.sys_get_be48
+    - byteorder.sys_put_be48
+    - byteorder.sys_get_be32
+    - byteorder.sys_put_be32
+    - byteorder.sys_get_be24
+    - byteorder.sys_put_be24
+    - byteorder.sys_get_be16
+    - byteorder.sys_put_be16
+    - byteorder.sys_get_le16
+    - byteorder.sys_put_le16
+    - byteorder.sys_get_le24
+    - byteorder.sys_put_le24
+    - byteorder.sys_get_le32
+    - byteorder.sys_put_le32
+    - byteorder.sys_get_le40
+    - byteorder.sys_put_le40
+    - byteorder.sys_get_le48
+    - byteorder.sys_put_le48
+    - byteorder.sys_get_le64
+    - byteorder.sys_put_le64
+    - byteorder.sys_uint16_to_array
+    - byteorder.sys_uint32_to_array
+    - byteorder.sys_uint64_to_array
+    - byteorder.sys_le_to_cpu
+    - byteorder.sys_cpu_to_le
+    - byteorder.sys_be_to_cpu
+    - byteorder.sys_cpu_to_be
+    - byteorder.sys_put_le
+    - byteorder.sys_put_be
+    - byteorder.sys_get_le
+    - byteorder.sys_get_be
+    - clock.clock_uptime
+    - clock.clock_uptime_ticks
+    - clock.clock_uptime_seconds
+    - clock.clock_uptime_delta
+    - clock.clock_cycle_32
+    - clock.clock_cycle_64
+    - clock.ms_time_duration
+    - common.version
+    - common.bounds_check_mitigation
+    - common_1cpu.timeout_order
+    - multilib.multilib
+    - common_errno.thread_context
+    - common_errno.errno
+    - boot_delay.bootdelay
+    - pow2.pow2_ceil
+    - irq_offload.irq_offload
+    - common_1cpu.nested_irq_offload
   zvisor.kernel.condvar:
     sysbuild: true
     platform_allow:
@@ -194,6 +860,26 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - condvar_tests.condvar_wait_forever_wake
+    - condvar_tests.condvar_wake_before_timeout
+    - condvar_tests.condvar_wait_timeout
+    - condvar_tests.condvar_wait_forever
+    - condvar_tests.condvar_wait_nowait
+    - condvar_tests.condvar_nowait_returns_eagain
+    - condvar_tests.condvar_wait_forever_wake_from_isr
+    - condvar_tests.condvar_multiple_threads_wait_wake
+    - condvar_tests.multiple_condvar_wait_wake
+    - condvar_tests.condvar_usecase_signal
+    - condvar_tests.condvar_usecase_broadcast
+    - condvar_tests.condvar_wait_timeout_relocks_mutex
+    - condvar_tests.condvar_signal_wakes_one
+    - condvar_tests.condvar_signal_wakes_highest_priority
+    - condvar_tests.condvar_wait_nowait_keeps_mutex
+    - condvar_tests.condvar_wait_signaled_keeps_mutex
+    - condvar_tests.condvar_static_define
+    - condvar_tests.condvar_wake_no_waiters
+    - condvar_tests.condvar_wait_recursive_mutex_not_released
   zvisor.kernel.context:
     sysbuild: true
     platform_allow:
@@ -211,6 +897,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - context.interrupts
+    - context.arch_cpu_irqs_are_enabled
+    - context.irq_lock_nested
+    - context.k_can_yield
+    - context_one_cpu.timer_interrupts
+    - context.ctx_thread
+    - context_one_cpu.busy_wait
+    - context_one_cpu.k_sleep
+    - context_one_cpu.k_yield
+    - context_one_cpu.ctx_coop_thread
   zvisor.kernel.context.minimallibc:
     sysbuild: true
     platform_allow:
@@ -229,6 +926,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - context.interrupts
+    - context.arch_cpu_irqs_are_enabled
+    - context.irq_lock_nested
+    - context.k_can_yield
+    - context_one_cpu.timer_interrupts
+    - context.ctx_thread
+    - context_one_cpu.busy_wait
+    - context_one_cpu.k_sleep
+    - context_one_cpu.k_yield
+    - context_one_cpu.ctx_coop_thread
   zvisor.kernel.common.sleep:
     sysbuild: true
     platform_allow:
@@ -246,6 +954,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - earlysleep.early_sleep
   zvisor.kernel.common.sleep.minimallibc:
     sysbuild: true
     platform_allow:
@@ -265,6 +975,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - earlysleep.early_sleep
   zvisor.kernel.events:
     sysbuild: true
     platform_allow:
@@ -282,6 +994,19 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - events_api.k_event_init
+    - events_api.event_post
+    - events_api.event_set
+    - events_api.event_set_masked
+    - events_api.k_event_clear
+    - events_api.event_receive_existing
+    - events_api.event_wait_timeout
+    - events_api.event_reset_on_wait
+    - events_api.event_zero_mask_reset
+    - events_api.event_wake_multiple
+    - events_api.k_event_wait_safe
+    - events_api.k_event_wait_all_safe
   zvisor.kernel.common.stack_protection:
     sysbuild: true
     platform_allow:
@@ -301,6 +1026,11 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - fatal_exception.fatal_oops
+    - fatal_exception.fatal_panic
+    - fatal_exception.fatal_except_reason_positive
+    - fatal_exception.fatal_except_reason_negative
   zvisor.kernel.common.stack_sentinel:
     sysbuild: true
     platform_allow:
@@ -319,6 +1049,11 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - fatal_exception.fatal_oops
+    - fatal_exception.fatal_panic
+    - fatal_exception.fatal_except_reason_positive
+    - fatal_exception.fatal_except_reason_negative
   zvisor.kernel.fatal.message_capture.logging:
     sysbuild: true
     platform_allow:
@@ -339,6 +1074,8 @@ tests:
     - zvisor
     harness: ztest
     ignore_faults: true
+    testcases:
+    - fatal_message_capture.fatal_message_capture
   zvisor.kernel.fatal.message_capture.no_logging:
     sysbuild: true
     platform_allow:
@@ -359,6 +1096,8 @@ tests:
     - zvisor
     harness: ztest
     ignore_faults: true
+    testcases:
+    - fatal_message_capture.fatal_message_capture
   zvisor.kernel.fatal.park_hook:
     sysbuild: true
     platform_allow:
@@ -377,6 +1116,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - park_hook.hook_runs_on_parked_cpus
   zvisor.kernel.fatal.printk_reentrancy:
     sysbuild: true
     platform_allow:
@@ -396,6 +1137,8 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
+    testcases:
+    - printk_reentrancy.fault_inside_printk
   zvisor.kernel.fatal.printk_reentrancy.logging:
     sysbuild: true
     platform_allow:
@@ -415,6 +1158,8 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
+    testcases:
+    - printk_reentrancy.fault_inside_printk
   zvisor.kernel.fifo:
     sysbuild: true
     platform_allow:
@@ -431,6 +1176,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - fifo_api_1cpu.fifo_cancel_wait
+    - fifo_api_1cpu.fifo_thread2thread
+    - fifo_api.fifo_define
+    - fifo_api.fifo_put_list_order
+    - fifo_api.fifo_put_slist_order
+    - fifo_api.fifo_thread2isr
+    - fifo_api.fifo_isr2thread
+    - fifo_api.fifo_is_empty_thread
+    - fifo_api.fifo_is_empty_isr
+    - fifo_api.fifo_peek
+    - fifo_api.fifo_alloc_put
+    - fifo_api.fifo_get_fail
+    - fifo_api_1cpu.fifo_loop
   zvisor.kernel.fifo.timeout:
     sysbuild: true
     platform_allow:
@@ -447,6 +1206,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - fifo_timeout_1cpu.timeout_empty_fifo
+    - fifo_timeout.timeout_non_empty_fifo
+    - fifo_timeout_1cpu.timeout_fifo_thread
+    - fifo_timeout_1cpu.timeout_threads_pend_on_fifo
+    - fifo_timeout_1cpu.timeout_threads_pend_on_dual_fifos
+    - fifo_timeout_1cpu.timeout_threads_pend_fail_on_fifo
   zvisor.kernel.fifo.usage:
     sysbuild: true
     platform_allow:
@@ -464,6 +1230,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - fifo_usage.single_fifo_play
+    - fifo_usage.dual_fifo_play
+    - fifo_usage.isr_fifo_play
   zvisor.kernel.fpu_sharing.float_disable:
     sysbuild: true
     platform_allow:
@@ -482,6 +1252,10 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - k_float_disable.k_float_disable_common
+    - k_float_disable.k_float_disable_syscall
+    - k_float_disable.k_float_disable_irq
   zvisor.kernel.fpu_sharing.generic.arm64:
     sysbuild: true
     platform_allow:
@@ -501,6 +1275,9 @@ tests:
     - tier-b3
     - zvisor
     slow: true
+    testcases:
+    - fpu_sharing_generic.load_store
+    - fpu_sharing_generic.pi
   zvisor.kernel.lifo:
     sysbuild: true
     platform_allow:
@@ -517,6 +1294,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lifo_contexts_1cpu.lifo_thread2thread
+    - lifo_contexts.lifo_thread2isr
+    - lifo_contexts.lifo_isr2thread
+    - lifo_contexts.lifo_alloc_put
+    - lifo_fail.lifo_get_fail
+    - lifo_loop.lifo_loop
   zvisor.kernel.lifo.usage:
     sysbuild: true
     platform_allow:
@@ -533,6 +1317,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lifo_usage_1cpu.lifo_nowait
+    - lifo_usage_1cpu.lifo_wait
+    - lifo_usage_1cpu.timeout_empty_lifo
+    - lifo_usage.timeout_non_empty_lifo
+    - lifo_usage_1cpu.timeout_lifo_thread
+    - lifo_usage_1cpu.timeout_threads_pend_on_lifo
   zvisor.kernel.mailbox.api:
     sysbuild: true
     platform_allow:
@@ -550,6 +1341,26 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - mbox_api.mbox_kinit
+    - mbox_api.mbox_kdefine
+    - mbox_api.mbox_enhanced_capabilities
+    - mbox_api.define_multi_mbox
+    - mbox_api.mbox_put_get_null
+    - mbox_api.mbox_put_get_buffer
+    - mbox_api.mbox_async_put_get_buffer
+    - mbox_api.mbox_async_put_get_block
+    - mbox_api.mbox_target_source_thread_buffer
+    - mbox_api.mbox_incorrect_receiver_tid
+    - mbox_api.mbox_incorrect_transmit_tid
+    - mbox_api.mbox_timed_out_mbox_get
+    - mbox_api.mbox_put_timeout
+    - mbox_api.mbox_msg_tid_mismatch
+    - mbox_api.mbox_dispose_size_0_msg
+    - mbox_api.mbox_async_put_to_waiting_get
+    - mbox_api.mbox_get_waiting_put_incorrect_tid
+    - mbox_api.mbox_async_multiple_put
+    - mbox_api.mbox_multiple_waiting_get
   zvisor.kernel.mailbox.usage:
     sysbuild: true
     platform_allow:
@@ -567,6 +1378,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - mbox_usage_1cpu.msg_receiver
+    - mbox_usage.msg_receiver_unlimited
+    - mbox_usage_1cpu.multi_thread_send_get
   zvisor.kernel.k_heap_api:
     sysbuild: true
     platform_allow:
@@ -585,6 +1400,26 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - k_heap_api.k_heap_min_size
+    - k_heap_api.k_heap_free
+    - k_heap_api.kheap_alloc_in_isr_nowait
+    - k_heap_api.k_heap_alloc_pending
+    - k_heap_api.k_heap_alloc_pending_null
+    - k_heap_api.k_heap_alloc_pending_deadline
+    - k_heap_api.k_heap_calloc
+    - k_heap_api.k_heap_array_get
+    - k_heap_api.k_heap_realloc
+    - k_heap_api.k_heap_realloc_null
+    - k_heap_api.k_heap_realloc_zero
+    - k_heap_api.k_heap_realloc_zero_timeout
+    - k_heap_api.k_heap_realloc_zero_wakes_waiter
+    - k_heap_api.k_heap_realloc_shrink_wakes_waiter
+    - k_heap_api.k_heap_realloc_move_wakes_waiter
+    - k_heap_api.k_heap_realloc_fail
+    - k_heap_api.k_heap_aligned_alloc
+    - k_heap_api.z_k_heap_double_free
+    - k_heap_api.k_heap_init
   zvisor.kernel.demand_paging.domain_partition:
     sysbuild: true
     platform_allow:
@@ -604,6 +1439,8 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - demand_paging_domain.partition_over_paged_out_page
   zvisor.kernel.demand_paging.mem_map:
     sysbuild: true
     platform_allow:
@@ -623,6 +1460,19 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - demand_paging.map_anon_pages
+    - demand_paging.touch_anon_pages
+    - demand_paging.touch_anon_pages_zigzag1
+    - demand_paging.touch_anon_pages_zigzag2
+    - demand_paging.unmap_anon_pages
+    - demand_paging.unmap_untouched_anon_pages
+    - demand_paging_api.k_mem_page_in
+    - demand_paging_api.k_mem_pin
+    - demand_paging_api.k_mem_unpin
+    - demand_paging_stat.backing_store_capacity
+    - demand_paging_stat.user_get_stats
+    - demand_paging_stat.user_get_hist
   zvisor.kernel.demand_paging.user_domain:
     sysbuild: true
     platform_allow:
@@ -643,6 +1493,11 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - demand_paging_user_fault.user_touch_after_page_out
+    - demand_paging_domain_sync.partition_perms_after_page_out_in
+    - demand_paging_read_only.user_write_to_read_only_partition_is_fatal
+    - demand_paging_kernel_only_page.el0_touch_kernel_page_is_fatal
   zvisor.kernel.futex:
     sysbuild: true
     platform_allow:
@@ -660,6 +1515,20 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - futex.futex_wait_forever
+    - futex.futex_wait_timeout
+    - futex.futex_wait_nowait
+    - futex.futex_wait_forever_wake
+    - futex.futex_wait_timeout_wake
+    - futex.futex_wait_nowait_wake
+    - futex.futex_wait_forever_wake_from_isr
+    - futex.futex_multiple_threads_wait_wake
+    - futex.futex_multiple_threads_wait_wake_one_priority
+    - futex.futex_independent_wait_wake
+    - futex.user_futex_any_address
+    - futex.futex_bad_inputs
+    - futex.futex_locate_access
   zvisor.kernel.memory_protection.mem_domain_inherit:
     sysbuild: true
     platform_allow:
@@ -678,6 +1547,8 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - mem_domain_inherit.inherit_thread_partitions
   zvisor.kernel.memory_protection.mem_map:
     sysbuild: true
     platform_allow:
@@ -698,6 +1569,18 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - mem_map.k_mem_map_phys_bare_rw
+    - mem_map.k_mem_map_phys_bare_exec
+    - mem_map.k_mem_map_phys_bare_side_effect
+    - mem_map.k_mem_unmap_phys_bare
+    - mem_map.k_mem_map_phys_bare_unmap_reclaim_addr
+    - mem_map_api.k_mem_map_unmap
+    - mem_map_api.k_mem_update_flags_noncontig
+    - mem_map_api.k_mem_map_guard_before
+    - mem_map_api.k_mem_map_guard_after
+    - mem_map_api.k_mem_map_exhaustion
+    - mem_map_api.k_mem_map_user
   zvisor.kernel.memory_protection:
     sysbuild: true
     platform_allow:
@@ -719,6 +1602,66 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - userspace_access_check.kobject_access_check
+    - mem_protect.permission_inheritance
+    - mem_protect.inherit_resource_pool
+    - mem_protect_kobj.kobject_access_grant
+    - mem_protect_kobj.kobject_access_grant_error
+    - mem_protect_kobj.kobject_access_grant_error_user
+    - mem_protect_kobj.kobject_access_grant_error_user_null
+    - mem_protect_kobj.kobject_access_all_grant_error
+    - mem_protect_kobj.syscall_invalid_kobject
+    - mem_protect_kobj.thread_without_kobject_permission
+    - mem_protect_kobj.kobject_revoke_access
+    - mem_protect_kobj.kobject_grant_access_kobj
+    - mem_protect_kobj.kobject_grant_access_kobj_invalid
+    - mem_protect_kobj.kobject_release_from_user
+    - mem_protect_kobj.kobject_invalid
+    - mem_protect_kobj.kobject_access_all_grant
+    - mem_protect_kobj.kobject_revoke_others
+    - mem_protect_kobj.thread_has_residual_permissions
+    - mem_protect_kobj.kobject_access_grant_to_invalid_thread
+    - mem_protect_kobj.kobject_access_invalid_kobject
+    - mem_protect_kobj.access_kobject_without_init_access
+    - mem_protect_kobj.access_kobject_without_init_with_access
+    - mem_protect_kobj.kobject_reinitialize_thread_kobj
+    - mem_protect_kobj.create_new_thread_from_user
+    - mem_protect_kobj.new_user_thread_with_in_use_stack_obj
+    - mem_protect_kobj.create_new_thread_from_user_no_access_stack
+    - mem_protect_kobj.create_new_thread_from_user_invalid_stacksize
+    - mem_protect_kobj.create_new_thread_from_user_huge_stacksize
+    - mem_protect_kobj.create_new_supervisor_thread_from_user
+    - mem_protect_kobj.create_new_essential_thread_from_user
+    - mem_protect_kobj.create_new_higher_prio_thread_from_user
+    - mem_protect_kobj.create_new_invalid_prio_thread_from_user
+    - mem_protect_kobj.mark_thread_exit_uninitialized
+    - mem_protect_kobj.kobject_free_error
+    - mem_protect_kobj.kobject_init_error
+    - mem_protect_kobj.kobj_create_out_of_memory
+    - mem_protect_kobj.thread_alloc_out_of_idx
+    - mem_protect_kobj.alloc_kobjects
+    - mem_protect_kobj.kobject_perm_error
+    - mem_protect_kobj.all_kobjects_str
+    - mem_protect_domain.mem_domain_valid_access
+    - mem_protect_domain.mem_domain_invalid_access
+    - mem_protect_domain.mem_domain_no_writes_to_ro
+    - mem_protect_domain.mem_domain_remove_add_partition
+    - mem_protect_domain.mem_domain_api_supervisor_only
+    - mem_protect_domain.mem_domain_boot_threads
+    - mem_protect_domain.mem_domain_migration
+    - mem_protect_domain.mem_part_overlap
+    - mem_protect_domain.mem_part_overlap_after_remove
+    - mem_protect_domain.mem_part_assert_add_overmax
+    - mem_protect_domain.mem_domain_inherit_overmax
+    - mem_protect_domain.mem_domain_init_fail
+    - mem_protect_domain.mem_domain_deinit_fail
+    - mem_protect_domain.mem_part_add_error_null
+    - mem_protect_domain.mem_part_add_error_zerosize
+    - mem_protect_domain.mem_part_error_wraparound
+    - mem_protect_domain.mem_part_remove_error_zerosize
+    - mem_protect_part.mem_part_assign_bss_vars_zero
+    - mem_protect_part.mem_part_auto_determ_size
   zvisor.kernel.memory_protection.obj_validation:
     sysbuild: true
     platform_allow:
@@ -737,6 +1680,11 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - object_validation.kobj_validate_states
+    - object_validation.kobj_assign_perms_on_alloc_obj
+    - object_validation.kobj_freed_when_unreferenced
+    - object_validation.kobj_release_uninitialized
   zvisor.kernel.memory_protection.protection:
     sysbuild: true
     platform_allow:
@@ -755,6 +1703,12 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - protection.protection_write_rodata
+    - protection.protection_write_text
+    - protection.protection_exec_data
+    - protection.protection_exec_stack
+    - protection.protection_exec_heap
   zvisor.kernel.memory_protection.stack_random:
     sysbuild: true
     platform_allow:
@@ -772,6 +1726,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - stack_pointer_randomness.stack_pt_randomization
   zvisor.kernel.memory_protection.stackprot:
     sysbuild: true
     platform_allow:
@@ -790,6 +1746,15 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - stackprot.stackprot_no_false_positive
+    - stackprot.stackprot_canary_overflow
+    - stackprot.stackprot_canary_scope
+    - stackprot_mapped_stack.stackprot_guard_page_front
+    - stackprot_mapped_stack.stackprot_guard_page_rear
+    - stackprot_mapped_stack.stackprot_guard_page_front_user
+    - stackprot_mapped_stack.stackprot_guard_page_rear_user
+    - stackprot_mapped_stack.mapped_stack_abort_reuse
   zvisor.kernel.memory_protection.stackprot_tls:
     sysbuild: true
     platform_allow:
@@ -809,6 +1774,15 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - stackprot.stackprot_no_false_positive
+    - stackprot.stackprot_canary_overflow
+    - stackprot.stackprot_canary_scope
+    - stackprot_mapped_stack.stackprot_guard_page_front
+    - stackprot_mapped_stack.stackprot_guard_page_rear
+    - stackprot_mapped_stack.stackprot_guard_page_front_user
+    - stackprot_mapped_stack.stackprot_guard_page_rear_user
+    - stackprot_mapped_stack.mapped_stack_abort_reuse
   zvisor.kernel.memory_protection.sys_sem:
     sysbuild: true
     platform_allow:
@@ -826,6 +1800,25 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - sys_sem.sys_sem_basic
+    - sys_sem.sys_sem_simple_from_isr
+    - sys_sem.sys_sem_simple_from_task
+    - sys_sem.sys_sem_take_no_wait
+    - sys_sem.sys_sem_take_no_wait_fails
+    - sys_sem_1cpu.sys_sem_take_timeout_fails
+    - sys_sem.sys_sem_take_timeout
+    - sys_sem_1cpu.sys_sem_take_timeout_forever
+    - sys_sem_1cpu.sys_sem_take_timeout_isr
+    - sys_sem_1cpu.sys_sem_take_kernel_user
+    - sys_sem_1cpu.sys_sem_take_multiple
+    - sys_sem.sys_sem_give_take_from_isr
+    - sys_sem.sys_sem_give_limit
+    - sys_sem_1cpu.sys_sem_multiple_threads_wait
+    - sys_sem_1cpu.sys_sem_take_timeout_after_wakeup
+    - sys_sem_1cpu.sys_sem_take_timeout_under_contention
+    - sys_sem_1cpu.sys_sem_take_absolute_timeout_under_contention
+    - sys_sem_1cpu.sys_sem_take_no_wait_under_contention
   zvisor.kernel.memory_protection.sys_sem.nouser:
     sysbuild: true
     platform_allow:
@@ -843,6 +1836,25 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - sys_sem.sys_sem_basic
+    - sys_sem.sys_sem_simple_from_isr
+    - sys_sem.sys_sem_simple_from_task
+    - sys_sem.sys_sem_take_no_wait
+    - sys_sem.sys_sem_take_no_wait_fails
+    - sys_sem_1cpu.sys_sem_take_timeout_fails
+    - sys_sem.sys_sem_take_timeout
+    - sys_sem_1cpu.sys_sem_take_timeout_forever
+    - sys_sem_1cpu.sys_sem_take_timeout_isr
+    - sys_sem_1cpu.sys_sem_take_kernel_user
+    - sys_sem_1cpu.sys_sem_take_multiple
+    - sys_sem.sys_sem_give_take_from_isr
+    - sys_sem.sys_sem_give_limit
+    - sys_sem_1cpu.sys_sem_multiple_threads_wait
+    - sys_sem_1cpu.sys_sem_take_timeout_after_wakeup
+    - sys_sem_1cpu.sys_sem_take_timeout_under_contention
+    - sys_sem_1cpu.sys_sem_take_absolute_timeout_under_contention
+    - sys_sem_1cpu.sys_sem_take_no_wait_under_contention
   zvisor.kernel.memory_protection.syscalls.kyield:
     sysbuild: true
     platform_allow:
@@ -864,6 +1876,16 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - syscalls.syscall_string_nlen
+    - syscalls.syscall_string_nlen_maxsize_zero
+    - syscalls.syscall_string_alloc_copy
+    - syscalls.syscall_string_copy
+    - syscalls.syscall_to_copy
+    - syscalls.syscall_arg64
+    - syscalls.syscall_more_args
+    - syscalls_extended.syscall_switch_stress
+    - syscalls.syscall_context
   zvisor.kernel.memory_protection.syscalls.timeslicing:
     sysbuild: true
     platform_allow:
@@ -885,6 +1907,16 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - syscalls.syscall_string_nlen
+    - syscalls.syscall_string_nlen_maxsize_zero
+    - syscalls.syscall_string_alloc_copy
+    - syscalls.syscall_string_copy
+    - syscalls.syscall_to_copy
+    - syscalls.syscall_arg64
+    - syscalls.syscall_more_args
+    - syscalls_extended.syscall_switch_stress
+    - syscalls.syscall_context
   zvisor.kernel.memory_protection.userspace:
     sysbuild: true
     platform_allow:
@@ -906,6 +1938,53 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - userspace.userspace_is_usermode
+    - userspace.userspace_is_post_kernel
+    - userspace.userspace_write_control
+    - userspace.userspace_disable_mmu_mpu
+    - userspace.userspace_read_kernram
+    - userspace.userspace_write_kernram
+    - userspace.userspace_write_kernro
+    - userspace.userspace_write_kerntext
+    - userspace.userspace_read_kernel_data
+    - userspace.userspace_write_kernel_data
+    - userspace.userspace_read_priv_stack
+    - userspace.userspace_write_priv_stack
+    - userspace.userspace_pass_user_object
+    - userspace.userspace_pass_noperms_object
+    - userspace.userspace_start_kernel_thread
+    - userspace.userspace_read_other_stack
+    - userspace.userspace_write_other_stack
+    - userspace.userspace_revoke_noperms_object
+    - userspace.userspace_access_after_revoke
+    - userspace.userspace_user_mode_enter
+    - userspace.userspace_thread_is_user_thread
+    - userspace.userspace_write_kobject_user_pipe
+    - userspace.userspace_read_kobject_user_pipe
+    - userspace_domain.userspace_1st_init_and_access_other_memdomain
+    - userspace_domain.userspace_domain_add_thread_drop_to_user
+    - userspace_domain.userspace_domain_add_part_drop_to_user
+    - userspace_domain.userspace_domain_remove_part_drop_to_user
+    - userspace_domain_ctx.userspace_domain_add_thread_context_switch
+    - userspace_domain_ctx.userspace_domain_add_part_context_switch
+    - userspace_domain_ctx.userspace_domain_remove_part_context_switch
+    - userspace.userspace_unimplemented_syscall
+    - userspace.userspace_bad_syscall
+    - userspace.userspace_object_recycle
+    - userspace.userspace_oops_panic
+    - userspace.userspace_oops_oops
+    - userspace.userspace_oops_exception
+    - userspace.userspace_oops_maxint
+    - userspace.userspace_oops_stackcheck
+    - userspace.userspace_syscall_context
+    - userspace.userspace_tls_leakage
+    - userspace.userspace_tls_pointer
+    - userspace.userspace_kernel_only_thread
+    - userspace.domain_remove_partition_hole_skip
+    - userspace_domain_switching.userspace_kernel_only_switching
+    - userspace_domain_switching.userspace_user_only_switching
+    - userspace_domain_switching.userspace_kernel_user_mix_switching
   zvisor.kernel.memory_slabs:
     sysbuild: true
     platform_allow:
@@ -923,6 +2002,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - memory_slab_1cpu.mslab
   zvisor.kernel.memory_slabs.api:
     sysbuild: true
     platform_allow:
@@ -940,6 +2021,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - mslab_api.mslab_kinit
+    - mslab_api.mslab_object
+    - mslab_api.mslab_kdefine
+    - mslab_api.mslab_kdefine_type
+    - mslab_api.mslab_alloc_free_thread
+    - mslab_api.mslab_alloc_align
+    - mslab_api.mslab_alloc_timeout
+    - mslab_api.mslab_used_get
+    - mslab_api.mslab_pending
+    - mslab_api.mslab_kdefine_extern
   zvisor.kernel.memory_slabs.concept:
     sysbuild: true
     platform_allow:
@@ -957,6 +2049,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - mslab_concept.mslab_alloc_wait_prio
   zvisor.kernel.memory_slabs.stats:
     sysbuild: true
     platform_allow:
@@ -974,6 +2068,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_mem_slab_stats_test.mem_slab_stats_invalid_params
+    - lib_mem_slab_stats_test.mem_slab_runtime_stats
   zvisor.kernel.memory_slabs.threadsafe:
     sysbuild: true
     platform_allow:
@@ -990,6 +2087,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - mslab_threadsafe.mslab_threadsafe
   zvisor.kernel.message_queue:
     sysbuild: true
     platform_allow:
@@ -1007,6 +2106,28 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - msgq_api.msgq_attrs_get
+    - msgq_api_1cpu.msgq_thread
+    - msgq_api.msgq_define
+    - msgq_api.msgq_init
+    - msgq_api.msgq_put_front_order
+    - msgq_api.msgq_peek
+    - msgq_api.msgq_thread_overflow
+    - msgq_api.msgq_isr
+    - msgq_api_1cpu.msgq_pend_thread
+    - msgq_api.msgq_alloc
+    - msgq_api_1cpu.msgq_empty
+    - msgq_api_1cpu.msgq_full
+    - msgq_api_1cpu.msgq_thread_pending
+    - msgq_api.msgq_peek_at
+    - msgq_api.define_public
+    - msgq_api.define_static
+    - msgq_api.define_type
+    - msgq_api.define_static_type
+    - msgq_api_1cpu.msgq_put_fail
+    - msgq_api_1cpu.msgq_get_fail
+    - msgq_api_1cpu.msgq_purge_when_put
   zvisor.kernel.message_queue.put_front:
     sysbuild: true
     platform_allow:
@@ -1025,6 +2146,28 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - msgq_api.msgq_attrs_get
+    - msgq_api_1cpu.msgq_thread
+    - msgq_api.msgq_define
+    - msgq_api.msgq_init
+    - msgq_api.msgq_put_front_order
+    - msgq_api.msgq_peek
+    - msgq_api.msgq_thread_overflow
+    - msgq_api.msgq_isr
+    - msgq_api_1cpu.msgq_pend_thread
+    - msgq_api.msgq_alloc
+    - msgq_api_1cpu.msgq_empty
+    - msgq_api_1cpu.msgq_full
+    - msgq_api_1cpu.msgq_thread_pending
+    - msgq_api.msgq_peek_at
+    - msgq_api.define_public
+    - msgq_api.define_static
+    - msgq_api.define_type
+    - msgq_api.define_static_type
+    - msgq_api_1cpu.msgq_put_fail
+    - msgq_api_1cpu.msgq_get_fail
+    - msgq_api_1cpu.msgq_purge_when_put
   zvisor.kernel.message_queue.usage:
     sysbuild: true
     platform_allow:
@@ -1042,6 +2185,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - msgq_usage.msgq_usage
   zvisor.kernel.multiprocessing.cpu_mask:
     sysbuild: true
     platform_allow:
@@ -1061,6 +2206,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu:
     sysbuild: true
     platform_allow:
@@ -1080,6 +2243,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu.ipi_optimize:
     sysbuild: true
     platform_allow:
@@ -1099,6 +2280,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu.multiq:
     sysbuild: true
     platform_allow:
@@ -1118,6 +2317,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu.scalable:
     sysbuild: true
     platform_allow:
@@ -1137,6 +2354,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.multiq:
     sysbuild: true
     platform_allow:
@@ -1156,6 +2391,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.pin_only:
     sysbuild: true
     platform_allow:
@@ -1175,6 +2428,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.pin_only.multiq:
     sysbuild: true
     platform_allow:
@@ -1194,6 +2465,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.pin_only.scalable:
     sysbuild: true
     platform_allow:
@@ -1213,6 +2502,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.multiprocessing.cpu_mask.scalable:
     sysbuild: true
     platform_allow:
@@ -1232,6 +2539,24 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_mask.cpu_mask_rejects_running_thread
+    - cpu_mask.cpu_mask_rejects_bad_cpu
+    - cpu_mask.cpu_mask_clear_prevents_execution
+    - cpu_mask.cpu_mask_enable_all_allows_execution
+    - cpu_mask.cpu_mask_disable_local_cpu
+    - cpu_mask.cpu_mask_pin_runs_on_target
+    - cpu_mask.cpu_mask_pin_each_thread_distinct
+    - cpu_mask.cpu_mask_enable_disable_single_cpu
+    - cpu_mask.cpu_mask_pin_coop_thread
+    - cpu_mask.cpu_mask_pin_only_single_cpu
+    - cpu_mask.cpu_mask_pinned_and_free_coexist
+    - cpu_mask.cpu_mask_pin_persists_across_yield
+    - cpu_mask.cpu_mask_default_single_cpu
+    - cpu_mask.cpu_mask_default_single_cpu_widen
+    - cpu_mask.cpu_mask_default_single_cpu_early_threads
+    - cpu_mask.cpu_mask_default_single_cpu_idle_exempt
+    - cpu_mask.cpu_mask_default_single_cpu_no_ipi
   zvisor.kernel.ipi_cascade.smp:
     sysbuild: true
     platform_allow:
@@ -1250,6 +2575,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - ipi_cascade.ipi_cascade
   zvisor.kernel.ipi_optimize.smp:
     sysbuild: true
     platform_allow:
@@ -1268,6 +2595,15 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - ipi.ipi_broadcast_reaches_all_cpus
+    - ipi.ipi_idle_cpu_wake_sends_one
+    - ipi.ipi_idle_reservation_unique_and_rebound
+    - ipi.ipi_metairq_displaced_wake_sends_one
+    - ipi.ipi_low_thread_wake_sends_none
+    - ipi.ipi_high_thread_wake_sends_all
+    - ipi.ipi_priority_set_lower_sends
+    - ipi.ipi_coop_cpus_receive_none
   zvisor.kernel.ipi_optimize.smp_idle:
     sysbuild: true
     platform_allow:
@@ -1289,6 +2625,15 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - ipi.ipi_broadcast_reaches_all_cpus
+    - ipi.ipi_idle_cpu_wake_sends_one
+    - ipi.ipi_idle_reservation_unique_and_rebound
+    - ipi.ipi_metairq_displaced_wake_sends_one
+    - ipi.ipi_low_thread_wake_sends_none
+    - ipi.ipi_high_thread_wake_sends_all
+    - ipi.ipi_priority_set_lower_sends
+    - ipi.ipi_coop_cpus_receive_none
   zvisor.kernel.ipi_optimize.smp_idle_metairq:
     sysbuild: true
     platform_allow:
@@ -1310,6 +2655,15 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - ipi.ipi_broadcast_reaches_all_cpus
+    - ipi.ipi_idle_cpu_wake_sends_one
+    - ipi.ipi_idle_reservation_unique_and_rebound
+    - ipi.ipi_metairq_displaced_wake_sends_one
+    - ipi.ipi_low_thread_wake_sends_none
+    - ipi.ipi_high_thread_wake_sends_all
+    - ipi.ipi_priority_set_lower_sends
+    - ipi.ipi_coop_cpus_receive_none
   zvisor.kernel.ipi_work:
     sysbuild: true
     platform_allow:
@@ -1328,6 +2682,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - ipi_work.ipi_work_executes_on_target_cpu
   zvisor.kernel.multiprocessing.smp:
     sysbuild: true
     platform_allow:
@@ -1348,6 +2704,24 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
+    testcases:
+    - smp.smp_coop_threads
+    - smp.smp_cpu_id_threads
+    - smp.smp_coop_switch_in_abort
+    - smp.smp_coop_resched_threads
+    - smp.smp_preempt_resched_threads
+    - smp.smp_yield_threads
+    - smp.smp_sleep_threads
+    - smp.smp_wakeup_threads
+    - smp.smp_get_cpu
+    - smp.smp_num_cpus
+    - smp.smp_kernel_coherence
+    - smp.smp_fatal_error
+    - smp.smp_workq
+    - smp.smp_release_global_lock
+    - smp.smp_inc_concurrency
+    - smp.smp_timer_cleanup_periodic_in_flight
+    - smp_stress.smp_switch_stress
   zvisor.kernel.multiprocessing.smp.custom_rom_offset:
     sysbuild: true
     platform_allow:
@@ -1368,6 +2742,24 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
+    testcases:
+    - smp.smp_coop_threads
+    - smp.smp_cpu_id_threads
+    - smp.smp_coop_switch_in_abort
+    - smp.smp_coop_resched_threads
+    - smp.smp_preempt_resched_threads
+    - smp.smp_yield_threads
+    - smp.smp_sleep_threads
+    - smp.smp_wakeup_threads
+    - smp.smp_get_cpu
+    - smp.smp_num_cpus
+    - smp.smp_kernel_coherence
+    - smp.smp_fatal_error
+    - smp.smp_workq
+    - smp.smp_release_global_lock
+    - smp.smp_inc_concurrency
+    - smp.smp_timer_cleanup_periodic_in_flight
+    - smp_stress.smp_switch_stress
   zvisor.kernel.multiprocessing.smp.minimallibc:
     sysbuild: true
     platform_allow:
@@ -1389,6 +2781,24 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
+    testcases:
+    - smp.smp_coop_threads
+    - smp.smp_cpu_id_threads
+    - smp.smp_coop_switch_in_abort
+    - smp.smp_coop_resched_threads
+    - smp.smp_preempt_resched_threads
+    - smp.smp_yield_threads
+    - smp.smp_sleep_threads
+    - smp.smp_wakeup_threads
+    - smp.smp_get_cpu
+    - smp.smp_num_cpus
+    - smp.smp_kernel_coherence
+    - smp.smp_fatal_error
+    - smp.smp_workq
+    - smp.smp_release_global_lock
+    - smp.smp_inc_concurrency
+    - smp.smp_timer_cleanup_periodic_in_flight
+    - smp_stress.smp_switch_stress
   zvisor.kernel.smp_abort:
     sysbuild: true
     platform_allow:
@@ -1407,6 +2817,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - smp_abort.smp_thread_abort_deadlock
   zvisor.kernel.smp_metairq:
     sysbuild: true
     platform_allow:
@@ -1425,6 +2837,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - smp_metairq.smp_metairq_no_migration
   zvisor.kernel.smp_suspend:
     sysbuild: true
     platform_allow:
@@ -1444,6 +2858,9 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - smp_suspend_resume.smp_thread_suspend_resume_stress
+    - smp_suspend_resume.smp_suspend_keeps_timeout
   zvisor.kernel.mutex:
     sysbuild: true
     platform_allow:
@@ -1461,6 +2878,33 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - mutex_api.complex_inversion
+    - mutex_api_1cpu.chain_boost_3threads
+    - mutex_api_1cpu.multi_mutex_partial_unlock_priority
+    - mutex_api_1cpu.mutex_pended_on_cleared_on_grant
+    - mutex_api_1cpu.mutex_pended_on_cleared_on_timeout
+    - mutex_api_1cpu.held_mutexes_list_and_handoff
+    - mutex_api_1cpu.recursive_held_mutexes_single_entry
+    - mutex_api_1cpu.timeout_multi_mutex_priority_down
+    - mutex_api_1cpu.orig_prio_floor_when_boosted_at_second_lock
+    - mutex_api_1cpu.no_false_deadlock_finite_timeout_cycle
+    - mutex_api_1cpu.no_wait_no_boost_no_list
+    - mutex_api_1cpu.no_false_deadlock_intermediate_hop_finite_timeout
+    - mutex_api_1cpu.chain_walk_hop_cap_truncates
+    - mutex_api_1cpu.held_mutexes_highest_waiter_scans_all_entries
+    - mutex_api_1cpu.handoff_to_owner_already_holding_another_mutex
+    - mutex_api_1cpu.chain_boost_3hops_4threads
+    - mutex_api.mutex_define
+    - mutex_api.mutex_init
+    - mutex_api_1cpu.mutex_reent_lock_forever
+    - mutex_api.mutex_reent_lock_no_wait
+    - mutex_api.mutex_reent_lock_timeout_fail
+    - mutex_api_1cpu.mutex_reent_lock_timeout_pass
+    - mutex_api_1cpu.mutex_lock_unlock
+    - mutex_api.mutex_recursive
+    - mutex_api_1cpu.mutex_priority_inheritance
+    - mutex_api_1cpu.mutex_timeout_race_during_priority_inversion
   zvisor.kernel.mutex.scalable:
     sysbuild: true
     platform_allow:
@@ -1478,6 +2922,33 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - mutex_api.complex_inversion
+    - mutex_api_1cpu.chain_boost_3threads
+    - mutex_api_1cpu.multi_mutex_partial_unlock_priority
+    - mutex_api_1cpu.mutex_pended_on_cleared_on_grant
+    - mutex_api_1cpu.mutex_pended_on_cleared_on_timeout
+    - mutex_api_1cpu.held_mutexes_list_and_handoff
+    - mutex_api_1cpu.recursive_held_mutexes_single_entry
+    - mutex_api_1cpu.timeout_multi_mutex_priority_down
+    - mutex_api_1cpu.orig_prio_floor_when_boosted_at_second_lock
+    - mutex_api_1cpu.no_false_deadlock_finite_timeout_cycle
+    - mutex_api_1cpu.no_wait_no_boost_no_list
+    - mutex_api_1cpu.no_false_deadlock_intermediate_hop_finite_timeout
+    - mutex_api_1cpu.chain_walk_hop_cap_truncates
+    - mutex_api_1cpu.held_mutexes_highest_waiter_scans_all_entries
+    - mutex_api_1cpu.handoff_to_owner_already_holding_another_mutex
+    - mutex_api_1cpu.chain_boost_3hops_4threads
+    - mutex_api.mutex_define
+    - mutex_api.mutex_init
+    - mutex_api_1cpu.mutex_reent_lock_forever
+    - mutex_api.mutex_reent_lock_no_wait
+    - mutex_api.mutex_reent_lock_timeout_fail
+    - mutex_api_1cpu.mutex_reent_lock_timeout_pass
+    - mutex_api_1cpu.mutex_lock_unlock
+    - mutex_api.mutex_recursive
+    - mutex_api_1cpu.mutex_priority_inheritance
+    - mutex_api_1cpu.mutex_timeout_race_during_priority_inversion
   zvisor.kernel.mutex.deadlock:
     sysbuild: true
     platform_allow:
@@ -1495,6 +2966,8 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - mutex_deadlock.deadlock_detection
   zvisor.kernel.mutex.error:
     sysbuild: true
     platform_allow:
@@ -1514,6 +2987,14 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - mutex_api_error.mutex_init_null
+    - mutex_api_error.mutex_init_invalid_obj
+    - mutex_api_error.mutex_lock_null
+    - mutex_api_error.mutex_lock_invalid_obj
+    - mutex_api_error.mutex_unlock_null
+    - mutex_api_error.mutex_unlock_invalid_obj
+    - mutex_api_error.mutex_reinit_locked
   zvisor.kernel.mutex.system.k_mutex:
     sysbuild: true
     platform_allow:
@@ -1532,6 +3013,8 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - mutex_complex.supervisor_access
   zvisor.kernel.mutex.system.nouser:
     sysbuild: true
     platform_allow:
@@ -1550,6 +3033,8 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - mutex_complex.supervisor_access
   zvisor.kernel.mutex.system.futex:
     sysbuild: true
     platform_allow:
@@ -1568,6 +3053,10 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - mutex_futex.recursive
+    - mutex_futex.waiting
+    - mutex_futex.contended
   zvisor.kernel.obj_core:
     sysbuild: true
     platform_allow:
@@ -1584,6 +3073,32 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - obj_core.obj_core_thread
+    - obj_core.obj_core_system
+    - obj_core.obj_core_sys_mem_block
+    - obj_core.obj_core_mem_slab
+    - obj_core.obj_core_timer
+    - obj_core.obj_core_stack
+    - obj_core.obj_core_queue
+    - obj_core.obj_core_fifo
+    - obj_core.obj_core_lifo
+    - obj_core.obj_core_pipe
+    - obj_core.obj_core_msgq
+    - obj_core.obj_core_mbox
+    - obj_core.obj_core_condvar
+    - obj_core.obj_core_event
+    - obj_core.obj_core_mutex
+    - obj_core.obj_core_sem
+    - obj_core.obj_core_reinit
+    - obj_core.obj_core_unlink
+    - obj_core.obj_core_storage_reuse
+    - obj_core.obj_core_registry_full
+    - obj_core.obj_core_stack_storage
+    - obj_core.obj_core_cleanup
+    - obj_core.obj_core_object_free
+    - obj_core.obj_core_released_memory
+    - obj_core.obj_core_walk_callback
   zvisor.kernel.obj_core.userspace:
     sysbuild: true
     platform_allow:
@@ -1601,6 +3116,32 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - obj_core.obj_core_thread
+    - obj_core.obj_core_system
+    - obj_core.obj_core_sys_mem_block
+    - obj_core.obj_core_mem_slab
+    - obj_core.obj_core_timer
+    - obj_core.obj_core_stack
+    - obj_core.obj_core_queue
+    - obj_core.obj_core_fifo
+    - obj_core.obj_core_lifo
+    - obj_core.obj_core_pipe
+    - obj_core.obj_core_msgq
+    - obj_core.obj_core_mbox
+    - obj_core.obj_core_condvar
+    - obj_core.obj_core_event
+    - obj_core.obj_core_mutex
+    - obj_core.obj_core_sem
+    - obj_core.obj_core_reinit
+    - obj_core.obj_core_unlink
+    - obj_core.obj_core_storage_reuse
+    - obj_core.obj_core_registry_full
+    - obj_core.obj_core_stack_storage
+    - obj_core.obj_core_cleanup
+    - obj_core.obj_core_object_free
+    - obj_core.obj_core_released_memory
+    - obj_core.obj_core_walk_callback
   zvisor.kernel.obj_core.stats:
     sysbuild: true
     platform_allow:
@@ -1618,6 +3159,19 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - obj_core_stats_system.obj_core_stats_cpu_reset
+    - obj_core_stats_system.obj_core_stats_cpu_disable
+    - obj_core_stats_system.obj_core_stats_cpu_enable
+    - obj_core_stats_system.obj_core_stats_kernel_reset
+    - obj_core_stats_system.obj_core_stats_kernel_disable
+    - obj_core_stats_system.obj_core_stats_kernel_enable
+    - obj_core_stats_mem_block.sys_mem_block_enable
+    - obj_core_stats_mem_block.sys_mem_block_disable
+    - obj_core_stats_mem_block.obj_core_stats_mem_block
+    - obj_core_stats_mem_slab.mem_slab_enable
+    - obj_core_stats_mem_slab.mem_slab_disable
+    - obj_core_stats_mem_slab.obj_core_stats_mem_slab
   zvisor.kernel.obj_core.stats.api:
     sysbuild: true
     platform_allow:
@@ -1635,6 +3189,14 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - obj_core_stats_api.obj_core_stats_enable
+    - obj_core_stats_api.obj_core_stats_disable
+    - obj_core_stats_api.obj_core_stats_reset
+    - obj_core_stats_api.obj_core_stats_query
+    - obj_core_stats_api.obj_core_stats_raw
+    - obj_core_stats_api.obj_core_stats_dereg
+    - obj_core_stats_api.obj_core_stats_register
   zvisor.kernel.objects.tracking:
     sysbuild: true
     platform_allow:
@@ -1651,6 +3213,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - obj_tracking.obj_tracking_coherence
   zvisor.kernel.objects.tracking.minimallibc:
     sysbuild: true
     platform_allow:
@@ -1669,6 +3233,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - obj_tracking.obj_tracking_coherence
   zvisor.kernel.pending:
     sysbuild: true
     platform_allow:
@@ -1685,6 +3251,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - pending.pending_fifo
+    - pending.pending_lifo
+    - pending.pending_timer
   zvisor.kernel.pending.minimallibc:
     sysbuild: true
     platform_allow:
@@ -1703,6 +3273,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - pending.pending_fifo
+    - pending.pending_lifo
+    - pending.pending_timer
   zvisor.kernel.pipe.api:
     sysbuild: true
     platform_allow:
@@ -1719,6 +3293,26 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - k_pipe_basic.pipe_init
+    - k_pipe_basic.pipe_write_read_one
+    - k_pipe_basic.pipe_write_read_multiple
+    - k_pipe_basic.pipe_write_full
+    - k_pipe_basic.pipe_read_empty
+    - k_pipe_basic.pipe_read_write_full
+    - k_pipe_basic.pipe_read_write_wrap_around
+    - k_pipe_basic.pipe_reset
+    - k_pipe_basic.pipe_close
+    - k_pipe_basic.pipe_len_above_int_max
+    - k_pipe_concurrency.pipe_close_on_read
+    - k_pipe_concurrency.pipe_close_on_write
+    - k_pipe_concurrency.pipe_reset_on_read
+    - k_pipe_concurrency.pipe_reset_on_write
+    - k_pipe_concurrency.pipe_partial_read
+    - k_pipe_concurrency.pipe_partial_write
+    - k_pipe_concurrency.pipe_zero_size_read_write
+    - k_pipe_stress.pipe_write
+    - k_pipe_stress.pipe_read
   zvisor.kernel.pipe.api.poll:
     sysbuild: true
     platform_allow:
@@ -1736,6 +3330,26 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - k_pipe_basic.pipe_init
+    - k_pipe_basic.pipe_write_read_one
+    - k_pipe_basic.pipe_write_read_multiple
+    - k_pipe_basic.pipe_write_full
+    - k_pipe_basic.pipe_read_empty
+    - k_pipe_basic.pipe_read_write_full
+    - k_pipe_basic.pipe_read_write_wrap_around
+    - k_pipe_basic.pipe_reset
+    - k_pipe_basic.pipe_close
+    - k_pipe_basic.pipe_len_above_int_max
+    - k_pipe_concurrency.pipe_close_on_read
+    - k_pipe_concurrency.pipe_close_on_write
+    - k_pipe_concurrency.pipe_reset_on_read
+    - k_pipe_concurrency.pipe_reset_on_write
+    - k_pipe_concurrency.pipe_partial_read
+    - k_pipe_concurrency.pipe_partial_write
+    - k_pipe_concurrency.pipe_zero_size_read_write
+    - k_pipe_stress.pipe_write
+    - k_pipe_stress.pipe_read
   zvisor.kernel.poll:
     sysbuild: true
     platform_allow:
@@ -1754,6 +3368,25 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - poll_api_1cpu.poll_no_wait
+    - poll_api_1cpu.poll_wait
+    - poll_api_1cpu.poll_cancel_main_low_prio
+    - poll_api_1cpu.poll_cancel_main_high_prio
+    - poll_api.poll_cancel_wakes_every_waiter
+    - poll_api.poll_cancel_submits_every_work_poll
+    - poll_api.poll_multi
+    - poll_api.poll_sem_reset_single_waiter
+    - poll_api.poll_sem_reset_multiple_waiters
+    - poll_api.poll_sem_reset_then_give
+    - poll_api_1cpu.poll_threadstate
+    - poll_api_1cpu.poll_msgq
+    - poll_api_1cpu.poll_zero_events
+    - poll_api.poll_signal_raise
+    - poll_api.poll_signal_reset
+    - poll_api.poll_signal_persist
+    - poll_api.poll_pipe_closed
+    - poll_api_1cpu.poll_pipe_close_wakes
   zvisor.kernel.poll.minimallibc:
     sysbuild: true
     platform_allow:
@@ -1774,6 +3407,25 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - poll_api_1cpu.poll_no_wait
+    - poll_api_1cpu.poll_wait
+    - poll_api_1cpu.poll_cancel_main_low_prio
+    - poll_api_1cpu.poll_cancel_main_high_prio
+    - poll_api.poll_cancel_wakes_every_waiter
+    - poll_api.poll_cancel_submits_every_work_poll
+    - poll_api.poll_multi
+    - poll_api.poll_sem_reset_single_waiter
+    - poll_api.poll_sem_reset_multiple_waiters
+    - poll_api.poll_sem_reset_then_give
+    - poll_api_1cpu.poll_threadstate
+    - poll_api_1cpu.poll_msgq
+    - poll_api_1cpu.poll_zero_events
+    - poll_api.poll_signal_raise
+    - poll_api.poll_signal_reset
+    - poll_api.poll_signal_persist
+    - poll_api.poll_pipe_closed
+    - poll_api_1cpu.poll_pipe_close_wakes
   zvisor.kernel.common.profiling:
     sysbuild: true
     platform_allow:
@@ -1791,6 +3443,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - profiling_api.call_stacks_analyze_main
+    - profiling_api_1cpu.call_stacks_analyze_idle
+    - profiling_api_1cpu.call_stacks_analyze_workq
   zvisor.kernel.queue:
     sysbuild: true
     platform_allow:
@@ -1809,6 +3465,30 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - queue_api_1cpu.queue_thread2thread
+    - queue_api.queue_define
+    - queue_api.queue_init
+    - queue_api.queue_prepend_order
+    - queue_api.queue_insert_after
+    - queue_api.queue_append_list_order
+    - queue_api.queue_merge_slist_order
+    - queue_api_1cpu.queue_merge_slist_wake
+    - queue_api.queue_thread2isr
+    - queue_api.queue_isr2thread
+    - queue_api_1cpu.queue_get_2threads
+    - queue_api.queue_alloc
+    - queue_api.queue_alloc_remove
+    - queue_api_1cpu.queue_poll_race
+    - queue_api_1cpu.queue_append_list_poll_wakeup
+    - queue_api.multiple_queues
+    - queue_api.access_kernel_obj_with_priv_data
+    - queue_api_1cpu.queue_multithread_competition
+    - queue_api.queue_unique_append
+    - queue_api_1cpu.queue_get_fail
+    - queue_api.queue_append_list_error
+    - queue_api.queue_merge_list_error
+    - queue_api_1cpu.queue_loop
   zvisor.kernel.queue.minimallibc:
     sysbuild: true
     platform_allow:
@@ -1829,6 +3509,30 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - queue_api_1cpu.queue_thread2thread
+    - queue_api.queue_define
+    - queue_api.queue_init
+    - queue_api.queue_prepend_order
+    - queue_api.queue_insert_after
+    - queue_api.queue_append_list_order
+    - queue_api.queue_merge_slist_order
+    - queue_api_1cpu.queue_merge_slist_wake
+    - queue_api.queue_thread2isr
+    - queue_api.queue_isr2thread
+    - queue_api_1cpu.queue_get_2threads
+    - queue_api.queue_alloc
+    - queue_api.queue_alloc_remove
+    - queue_api_1cpu.queue_poll_race
+    - queue_api_1cpu.queue_append_list_poll_wakeup
+    - queue_api.multiple_queues
+    - queue_api.access_kernel_obj_with_priv_data
+    - queue_api_1cpu.queue_multithread_competition
+    - queue_api.queue_unique_append
+    - queue_api_1cpu.queue_get_fail
+    - queue_api.queue_append_list_error
+    - queue_api.queue_merge_list_error
+    - queue_api_1cpu.queue_loop
   zvisor.kernel.scheduler.deadline:
     sysbuild: true
     platform_allow:
@@ -1845,6 +3549,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - suite_deadline.deadline
+    - suite_deadline.yield
+    - suite_deadline.unqueued
   zvisor.kernel.scheduler.deadline.scalable:
     sysbuild: true
     platform_allow:
@@ -1862,6 +3570,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - suite_deadline.deadline
+    - suite_deadline.yield
+    - suite_deadline.unqueued
   zvisor.kernel.scheduler.metairq:
     sysbuild: true
     platform_allow:
@@ -1878,6 +3590,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - suite_preempt_metairq.preempt_metairq
   zvisor.kernel.scheduler.preempt:
     sysbuild: true
     platform_allow:
@@ -1894,6 +3608,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - suite_preempt.preempt
   zvisor.kernel.scheduler:
     sysbuild: true
     platform_allow:
@@ -1916,6 +3632,36 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_scheduling.priority_scheduling
+    - threads_scheduling.sched_is_preempt_thread
+    - threads_scheduling.priority_cooperative
+    - threads_scheduling.priority_preemptible
+    - threads_scheduling_1cpu.priority_preemptible_wait_prio
+    - threads_scheduling.bad_priorities
+    - threads_scheduling.yield_cooperative
+    - threads_scheduling.sleep_cooperative
+    - threads_scheduling.busy_wait_cooperative
+    - threads_scheduling.sleep_wakeup_preemptible
+    - threads_scheduling.pending_thread_wakeup
+    - threads_scheduling.time_slicing_preemptible
+    - threads_scheduling.time_slicing_disable_preemptible
+    - threads_scheduling.lock_preemptible
+    - threads_scheduling.unlock_preemptible
+    - threads_scheduling.unlock_nested_sched_lock
+    - threads_scheduling.wakeup_expired_timer_thread
+    - threads_scheduling.slice_reset
+    - threads_scheduling.slice_scheduling
+    - threads_scheduling.slice_perthread
+    - threads_scheduling.user_k_wakeup
+    - threads_scheduling.user_k_is_preempt
+    - threads_scheduling.k_thread_suspend_init_null
+    - threads_scheduling.k_thread_resume_init_null
+    - threads_scheduling.k_thread_priority_get_init_null
+    - threads_scheduling.k_thread_priority_set_init_null
+    - threads_scheduling.k_thread_priority_set_overmax
+    - threads_scheduling.k_thread_priority_set_upgrade
+    - threads_scheduling.k_wakeup_init_null
   zvisor.kernel.scheduler.multiq:
     sysbuild: true
     platform_allow:
@@ -1939,6 +3685,36 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_scheduling.priority_scheduling
+    - threads_scheduling.sched_is_preempt_thread
+    - threads_scheduling.priority_cooperative
+    - threads_scheduling.priority_preemptible
+    - threads_scheduling_1cpu.priority_preemptible_wait_prio
+    - threads_scheduling.bad_priorities
+    - threads_scheduling.yield_cooperative
+    - threads_scheduling.sleep_cooperative
+    - threads_scheduling.busy_wait_cooperative
+    - threads_scheduling.sleep_wakeup_preemptible
+    - threads_scheduling.pending_thread_wakeup
+    - threads_scheduling.time_slicing_preemptible
+    - threads_scheduling.time_slicing_disable_preemptible
+    - threads_scheduling.lock_preemptible
+    - threads_scheduling.unlock_preemptible
+    - threads_scheduling.unlock_nested_sched_lock
+    - threads_scheduling.wakeup_expired_timer_thread
+    - threads_scheduling.slice_reset
+    - threads_scheduling.slice_scheduling
+    - threads_scheduling.slice_perthread
+    - threads_scheduling.user_k_wakeup
+    - threads_scheduling.user_k_is_preempt
+    - threads_scheduling.k_thread_suspend_init_null
+    - threads_scheduling.k_thread_resume_init_null
+    - threads_scheduling.k_thread_priority_get_init_null
+    - threads_scheduling.k_thread_priority_set_init_null
+    - threads_scheduling.k_thread_priority_set_overmax
+    - threads_scheduling.k_thread_priority_set_upgrade
+    - threads_scheduling.k_wakeup_init_null
   zvisor.kernel.scheduler.multiq_no_timeslicing:
     sysbuild: true
     platform_allow:
@@ -1962,6 +3738,36 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_scheduling.priority_scheduling
+    - threads_scheduling.sched_is_preempt_thread
+    - threads_scheduling.priority_cooperative
+    - threads_scheduling.priority_preemptible
+    - threads_scheduling_1cpu.priority_preemptible_wait_prio
+    - threads_scheduling.bad_priorities
+    - threads_scheduling.yield_cooperative
+    - threads_scheduling.sleep_cooperative
+    - threads_scheduling.busy_wait_cooperative
+    - threads_scheduling.sleep_wakeup_preemptible
+    - threads_scheduling.pending_thread_wakeup
+    - threads_scheduling.time_slicing_preemptible
+    - threads_scheduling.time_slicing_disable_preemptible
+    - threads_scheduling.lock_preemptible
+    - threads_scheduling.unlock_preemptible
+    - threads_scheduling.unlock_nested_sched_lock
+    - threads_scheduling.wakeup_expired_timer_thread
+    - threads_scheduling.slice_reset
+    - threads_scheduling.slice_scheduling
+    - threads_scheduling.slice_perthread
+    - threads_scheduling.user_k_wakeup
+    - threads_scheduling.user_k_is_preempt
+    - threads_scheduling.k_thread_suspend_init_null
+    - threads_scheduling.k_thread_resume_init_null
+    - threads_scheduling.k_thread_priority_get_init_null
+    - threads_scheduling.k_thread_priority_set_init_null
+    - threads_scheduling.k_thread_priority_set_overmax
+    - threads_scheduling.k_thread_priority_set_upgrade
+    - threads_scheduling.k_wakeup_init_null
   zvisor.kernel.scheduler.no_timeslicing:
     sysbuild: true
     platform_allow:
@@ -1984,6 +3790,36 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_scheduling.priority_scheduling
+    - threads_scheduling.sched_is_preempt_thread
+    - threads_scheduling.priority_cooperative
+    - threads_scheduling.priority_preemptible
+    - threads_scheduling_1cpu.priority_preemptible_wait_prio
+    - threads_scheduling.bad_priorities
+    - threads_scheduling.yield_cooperative
+    - threads_scheduling.sleep_cooperative
+    - threads_scheduling.busy_wait_cooperative
+    - threads_scheduling.sleep_wakeup_preemptible
+    - threads_scheduling.pending_thread_wakeup
+    - threads_scheduling.time_slicing_preemptible
+    - threads_scheduling.time_slicing_disable_preemptible
+    - threads_scheduling.lock_preemptible
+    - threads_scheduling.unlock_preemptible
+    - threads_scheduling.unlock_nested_sched_lock
+    - threads_scheduling.wakeup_expired_timer_thread
+    - threads_scheduling.slice_reset
+    - threads_scheduling.slice_scheduling
+    - threads_scheduling.slice_perthread
+    - threads_scheduling.user_k_wakeup
+    - threads_scheduling.user_k_is_preempt
+    - threads_scheduling.k_thread_suspend_init_null
+    - threads_scheduling.k_thread_resume_init_null
+    - threads_scheduling.k_thread_priority_get_init_null
+    - threads_scheduling.k_thread_priority_set_init_null
+    - threads_scheduling.k_thread_priority_set_overmax
+    - threads_scheduling.k_thread_priority_set_upgrade
+    - threads_scheduling.k_wakeup_init_null
   zvisor.kernel.scheduler.simple_no_timeslicing:
     sysbuild: true
     platform_allow:
@@ -2007,6 +3843,36 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_scheduling.priority_scheduling
+    - threads_scheduling.sched_is_preempt_thread
+    - threads_scheduling.priority_cooperative
+    - threads_scheduling.priority_preemptible
+    - threads_scheduling_1cpu.priority_preemptible_wait_prio
+    - threads_scheduling.bad_priorities
+    - threads_scheduling.yield_cooperative
+    - threads_scheduling.sleep_cooperative
+    - threads_scheduling.busy_wait_cooperative
+    - threads_scheduling.sleep_wakeup_preemptible
+    - threads_scheduling.pending_thread_wakeup
+    - threads_scheduling.time_slicing_preemptible
+    - threads_scheduling.time_slicing_disable_preemptible
+    - threads_scheduling.lock_preemptible
+    - threads_scheduling.unlock_preemptible
+    - threads_scheduling.unlock_nested_sched_lock
+    - threads_scheduling.wakeup_expired_timer_thread
+    - threads_scheduling.slice_reset
+    - threads_scheduling.slice_scheduling
+    - threads_scheduling.slice_perthread
+    - threads_scheduling.user_k_wakeup
+    - threads_scheduling.user_k_is_preempt
+    - threads_scheduling.k_thread_suspend_init_null
+    - threads_scheduling.k_thread_resume_init_null
+    - threads_scheduling.k_thread_priority_get_init_null
+    - threads_scheduling.k_thread_priority_set_init_null
+    - threads_scheduling.k_thread_priority_set_overmax
+    - threads_scheduling.k_thread_priority_set_upgrade
+    - threads_scheduling.k_wakeup_init_null
   zvisor.kernel.scheduler.simple_timeslicing:
     sysbuild: true
     platform_allow:
@@ -2030,6 +3896,36 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_scheduling.priority_scheduling
+    - threads_scheduling.sched_is_preempt_thread
+    - threads_scheduling.priority_cooperative
+    - threads_scheduling.priority_preemptible
+    - threads_scheduling_1cpu.priority_preemptible_wait_prio
+    - threads_scheduling.bad_priorities
+    - threads_scheduling.yield_cooperative
+    - threads_scheduling.sleep_cooperative
+    - threads_scheduling.busy_wait_cooperative
+    - threads_scheduling.sleep_wakeup_preemptible
+    - threads_scheduling.pending_thread_wakeup
+    - threads_scheduling.time_slicing_preemptible
+    - threads_scheduling.time_slicing_disable_preemptible
+    - threads_scheduling.lock_preemptible
+    - threads_scheduling.unlock_preemptible
+    - threads_scheduling.unlock_nested_sched_lock
+    - threads_scheduling.wakeup_expired_timer_thread
+    - threads_scheduling.slice_reset
+    - threads_scheduling.slice_scheduling
+    - threads_scheduling.slice_perthread
+    - threads_scheduling.user_k_wakeup
+    - threads_scheduling.user_k_is_preempt
+    - threads_scheduling.k_thread_suspend_init_null
+    - threads_scheduling.k_thread_resume_init_null
+    - threads_scheduling.k_thread_priority_get_init_null
+    - threads_scheduling.k_thread_priority_set_init_null
+    - threads_scheduling.k_thread_priority_set_overmax
+    - threads_scheduling.k_thread_priority_set_upgrade
+    - threads_scheduling.k_wakeup_init_null
   zvisor.kernel.scheduler.slice_perthread:
     sysbuild: true
     platform_allow:
@@ -2052,6 +3948,36 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_scheduling.priority_scheduling
+    - threads_scheduling.sched_is_preempt_thread
+    - threads_scheduling.priority_cooperative
+    - threads_scheduling.priority_preemptible
+    - threads_scheduling_1cpu.priority_preemptible_wait_prio
+    - threads_scheduling.bad_priorities
+    - threads_scheduling.yield_cooperative
+    - threads_scheduling.sleep_cooperative
+    - threads_scheduling.busy_wait_cooperative
+    - threads_scheduling.sleep_wakeup_preemptible
+    - threads_scheduling.pending_thread_wakeup
+    - threads_scheduling.time_slicing_preemptible
+    - threads_scheduling.time_slicing_disable_preemptible
+    - threads_scheduling.lock_preemptible
+    - threads_scheduling.unlock_preemptible
+    - threads_scheduling.unlock_nested_sched_lock
+    - threads_scheduling.wakeup_expired_timer_thread
+    - threads_scheduling.slice_reset
+    - threads_scheduling.slice_scheduling
+    - threads_scheduling.slice_perthread
+    - threads_scheduling.user_k_wakeup
+    - threads_scheduling.user_k_is_preempt
+    - threads_scheduling.k_thread_suspend_init_null
+    - threads_scheduling.k_thread_resume_init_null
+    - threads_scheduling.k_thread_priority_get_init_null
+    - threads_scheduling.k_thread_priority_set_init_null
+    - threads_scheduling.k_thread_priority_set_overmax
+    - threads_scheduling.k_thread_priority_set_upgrade
+    - threads_scheduling.k_wakeup_init_null
   zvisor.kernel.semaphore:
     sysbuild: true
     platform_allow:
@@ -2070,6 +3996,30 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - semaphore.k_sem_define
+    - semaphore.sem_thread2thread
+    - semaphore.sem_thread2isr
+    - semaphore.sem_reset
+    - semaphore.sem_reset_waiting
+    - semaphore.sem_count_get
+    - semaphore.sem_give_from_isr
+    - semaphore.sem_give_from_thread
+    - semaphore.sem_take_no_wait
+    - semaphore.sem_take_no_wait_fails
+    - semaphore.sem_take_timeout_fails
+    - semaphore.sem_take_timeout
+    - semaphore.sem_take_timeout_forever
+    - semaphore_1cpu.sem_take_timeout_isr
+    - semaphore.sem_take_multiple
+    - semaphore.k_sem_correct_count_limit
+    - semaphore.sem_give_take_from_isr
+    - semaphore.sem_multiple_threads_wait
+    - semaphore.sem_measure_timeouts
+    - semaphore.sem_measure_timeout_from_thread
+    - semaphore_1cpu.sem_multiple_take_and_timeouts
+    - semaphore.sem_multi_take_timeout_diff_sem
+    - semaphore_1cpu.sem_queue_mutual_exclusion
   zvisor.kernel.semaphore.usage:
     sysbuild: true
     platform_allow:
@@ -2088,6 +4038,9 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - kernel_sys_sem.multiple_thread_sem_usage
+    - kernel_sys_sem.multi_thread_sem_limit
   zvisor.kernel.common.timing:
     sysbuild: true
     platform_allow:
@@ -2105,6 +4058,12 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - sleep.sleep
+    - sleep.sleep_forever
+    - sleep.sleep_wakeup_returns_remaining
+    - sleep.usleep
+    - wraparound.tick_wraparound_in_sleep
   zvisor.kernel.common.timing.minimallibc:
     sysbuild: true
     platform_allow:
@@ -2124,6 +4083,12 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - sleep.sleep
+    - sleep.sleep_forever
+    - sleep.sleep_wakeup_returns_remaining
+    - sleep.usleep
+    - wraparound.tick_wraparound_in_sleep
   zvisor.kernel.common.timing.timeout_32bit:
     sysbuild: true
     platform_allow:
@@ -2142,6 +4107,12 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - sleep.sleep
+    - sleep.sleep_forever
+    - sleep.sleep_wakeup_returns_remaining
+    - sleep.usleep
+    - wraparound.tick_wraparound_in_sleep
   zvisor.kernel.multiprocessing.spinlock:
     sysbuild: true
     platform_allow:
@@ -2161,6 +4132,15 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - spinlock.spinlock_basic
+    - spinlock.spinlock_bounce
+    - spinlock.spinlock_mutual_exclusion
+    - spinlock.trylock
+    - spinlock.spinlock_no_recursive
+    - spinlock.spinlock_unlock_error
+    - spinlock.spinlock_release_error
+    - spinlock.spinlock_lock_time_limit
   zvisor.kernel.multiprocessing.spinlock.minimallibc:
     sysbuild: true
     platform_allow:
@@ -2181,6 +4161,15 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - spinlock.spinlock_basic
+    - spinlock.spinlock_bounce
+    - spinlock.spinlock_mutual_exclusion
+    - spinlock.trylock
+    - spinlock.spinlock_no_recursive
+    - spinlock.spinlock_unlock_error
+    - spinlock.spinlock_release_error
+    - spinlock.spinlock_lock_time_limit
   zvisor.kernel.multiprocessing.spinlock_fairness:
     sysbuild: true
     platform_allow:
@@ -2200,6 +4189,15 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - spinlock.spinlock_basic
+    - spinlock.spinlock_bounce
+    - spinlock.spinlock_mutual_exclusion
+    - spinlock.trylock
+    - spinlock.spinlock_no_recursive
+    - spinlock.spinlock_unlock_error
+    - spinlock.spinlock_release_error
+    - spinlock.spinlock_lock_time_limit
   zvisor.kernel.spinlock.held_lock:
     sysbuild: true
     platform_allow:
@@ -2217,6 +4215,12 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - spinlock_held_lock.context_switch_prints_held_lock
+    - spinlock_held_lock.context_switch_nested_prints_outer
+    - spinlock_held_lock.context_switch_count_detects_unreleased_lock
+    - spinlock_held_lock.context_switch_with_irq_lock_held
+    - spinlock_held_lock.no_false_positive_pend_pattern
   zvisor.kernel.stack.usage:
     sysbuild: true
     platform_allow:
@@ -2235,6 +4239,24 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - stack_usage.single_stack_play
+    - stack_usage_1cpu.dual_stack_play
+    - stack_usage_1cpu.isr_stack_play
+    - stack_usage.stack_pop_can_wait
+    - stack_contexts.stack_thread2thread
+    - stack_contexts.stack_define
+    - stack_contexts.stack_init
+    - stack_contexts.stack_pop_order
+    - stack_contexts.stack_thread2isr
+    - stack_contexts.stack_alloc_thread2thread
+    - stack_contexts.stack_multithread_competition
+    - stack_contexts.stack_alloc_null
+    - stack_contexts.stack_alloc_size_overflow
+    - stack_fail.stack_pop_fail
+    - stack_fail.stack_cleanup_error
+    - stack_fail.stack_push_full
+    - stack_fail.stack_init_clears_alloc
   zvisor.kernel.timer.cycle64:
     sysbuild: true
     platform_allow:
@@ -2254,6 +4276,8 @@ tests:
     - timer
     - zvisor
     slow: true
+    testcases:
+    - cycle64_tests.32bit_wrap_around
   zvisor.kernel.timer.long_wait:
     sysbuild: true
     platform_allow:
@@ -2272,6 +4296,9 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - long_wait.type_widths
+    - long_wait.far_timeout
   zvisor.kernel.timer.sys_clock_hw_cycles_update:
     sysbuild: true
     platform_allow:
@@ -2289,6 +4316,11 @@ tests:
     - tier-a2
     - timer
     - zvisor
+    testcases:
+    - sys_clock_hw_cycles_update.conversions_follow_update
+    - sys_clock_hw_cycles_update.other_rate
+    - sys_clock_hw_cycles_update.rate_not_torn
+    - sys_clock_hw_cycles_update.user_conversions
   zvisor.kernel.timer.timepoints:
     sysbuild: true
     platform_allow:
@@ -2306,6 +4338,9 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timepoints.timepoint_api
+    - timepoints.comparison
   zvisor.kernel.timer.timepoints.user:
     sysbuild: true
     platform_allow:
@@ -2325,6 +4360,9 @@ tests:
     - timer
     - userspace
     - zvisor
+    testcases:
+    - timepoints.timepoint_api
+    - timepoints.comparison
   zvisor.kernel.timer.monotonic:
     sysbuild: true
     platform_allow:
@@ -2342,6 +4380,9 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timer_fn.timer
+    - timer_fn.timer_monotonic_irq_locked
   zvisor.kernel.threads.dynamic:
     sysbuild: true
     platform_allow:
@@ -2361,6 +4402,11 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - thread_dynamic.dyn_thread_perms
+    - thread_dynamic.dyn_thread_index_recycle
+    - thread_dynamic.dyn_thread_create_from_kernel
+    - thread_dynamic.dyn_thread_create_from_user
   zvisor.kernel.threads.dynamic_thread.stack.no_pool.alloc.no_user:
     sysbuild: true
     platform_allow:
@@ -2379,6 +4425,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.dynamic_thread.stack.no_pool.alloc.user:
     sysbuild: true
     platform_allow:
@@ -2397,6 +4451,14 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.dynamic_thread.stack.no_pool.no_alloc.no_user:
     sysbuild: true
     platform_allow:
@@ -2415,6 +4477,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.dynamic_thread.stack.no_pool.no_alloc.user:
     sysbuild: true
     platform_allow:
@@ -2432,6 +4502,14 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.dynamic_thread.stack.pool.alloc.no_user:
     sysbuild: true
     platform_allow:
@@ -2450,6 +4528,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.dynamic_thread.stack.pool.alloc.user:
     sysbuild: true
     platform_allow:
@@ -2468,6 +4554,14 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.dynamic_thread.stack.pool.no_alloc.no_user:
     sysbuild: true
     platform_allow:
@@ -2486,6 +4580,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.dynamic_thread.stack.pool.no_alloc.user:
     sysbuild: true
     platform_allow:
@@ -2503,6 +4605,14 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - dynamic_thread_stack.dynamic_thread_stack_userspace_dyn_obj
+    - dynamic_thread_stack.dynamic_thread_stack_pool
+    - dynamic_thread_stack.dynamic_thread_stack_alloc
+    - dynamic_thread_stack.dynamic_thread_stack_size_overflow
+    - dynamic_thread_stack.dynamic_thread_stack_permission
+    - dynamic_thread_stack.dynamic_thread_stack_user_oversize
+    - dynamic_thread_stack.dynamic_thread_stack_priv_outside_obj
   zvisor.kernel.threads.runtime_stack_safety:
     sysbuild: true
     platform_allow:
@@ -2520,6 +4630,13 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - runtime_stack_safety.stack_safety_threshold_pct_set_get
+    - runtime_stack_safety.stack_safety_threshold_bytes_set_get
+    - runtime_stack_safety.stack_safety_full_check
+    - runtime_stack_safety.stack_safety_full_check_null_handler
+    - runtime_stack_safety.stack_safety_threshold_check
+    - runtime_stack_safety.stack_safety_threshold_syscalls
   zvisor.kernel.threads.runtime_stack_safety.userspace:
     sysbuild: true
     platform_allow:
@@ -2539,6 +4656,13 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - runtime_stack_safety.stack_safety_threshold_pct_set_get
+    - runtime_stack_safety.stack_safety_threshold_bytes_set_get
+    - runtime_stack_safety.stack_safety_full_check
+    - runtime_stack_safety.stack_safety_full_check_null_handler
+    - runtime_stack_safety.stack_safety_threshold_check
+    - runtime_stack_safety.stack_safety_threshold_syscalls
   zvisor.kernel.threads.apis:
     sysbuild: true
     platform_allow:
@@ -2558,6 +4682,50 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_lifecycle.thread_main_priority
+    - threads_lifecycle.thread_idle_priority
+    - threads_lifecycle_1cpu.thread_custom_data_coop
+    - threads_lifecycle.thread_name_get_set
+    - threads_lifecycle.thread_name_user_get_set
+    - threads_lifecycle_1cpu.thread_custom_data_preempt
+    - threads_lifecycle.thread_user_mode
+    - threads_lifecycle.thread_join
+    - threads_lifecycle.thread_join_isr
+    - threads_lifecycle.thread_join_deadlock
+    - threads_lifecycle.thread_timeout_remaining_expires
+    - threads_lifecycle.thread_runtime_stats_get
+    - threads_lifecycle.thread_busy_wait
+    - threads_lifecycle_1cpu.thread_busy_wait_user
+    - threads_lifecycle.thread_stack_space_get_user
+    - threads_lifecycle.thread_essential_set_clear
+    - threads_lifecycle.thread_essential_abort_panics
+    - threads_lifecycle.thread_essential_abort_self_panics
+    - threads_lifecycle_1cpu.thread_foreach
+    - threads_lifecycle_1cpu.thread_foreach_unlocked
+    - threads_lifecycle_1cpu.thread_foreach_null_cb
+    - threads_lifecycle_1cpu.thread_foreach_unlocked_null_cb
+    - threads_lifecycle_1cpu.thread_state_str
+    - threads_lifecycle.thread_abort_self
+    - threads_lifecycle.thread_abort_others
+    - threads_lifecycle_1cpu.thread_abort_repeat
+    - threads_lifecycle_1cpu.thread_abort_delayed
+    - threads_lifecycle.thread_abort_from_isr
+    - threads_lifecycle.thread_abort_from_isr_not_self
+    - threads_lifecycle_1cpu.thread_cpu_mask
+    - threads_lifecycle.thread_priority_set
+    - threads_lifecycle.thread_priority_set_from_isr
+    - threads_lifecycle.thread_spawn_params
+    - threads_lifecycle.thread_spawn_priority
+    - threads_lifecycle.thread_spawn_delay
+    - threads_lifecycle.thread_spawn_forever
+    - threads_lifecycle.thread_start
+    - threads_lifecycle.thread_start_user
+    - threads_lifecycle_1cpu.thread_suspend_resume_coop
+    - threads_lifecycle.thread_suspend_resume_preempt
+    - threads_lifecycle.thread_suspend
+    - threads_lifecycle.thread_suspend_timeout
+    - threads_lifecycle.thread_resume_not_suspended
   zvisor.kernel.threads.apis.cpu_mask:
     sysbuild: true
     platform_allow:
@@ -2578,6 +4746,50 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_lifecycle.thread_main_priority
+    - threads_lifecycle.thread_idle_priority
+    - threads_lifecycle_1cpu.thread_custom_data_coop
+    - threads_lifecycle.thread_name_get_set
+    - threads_lifecycle.thread_name_user_get_set
+    - threads_lifecycle_1cpu.thread_custom_data_preempt
+    - threads_lifecycle.thread_user_mode
+    - threads_lifecycle.thread_join
+    - threads_lifecycle.thread_join_isr
+    - threads_lifecycle.thread_join_deadlock
+    - threads_lifecycle.thread_timeout_remaining_expires
+    - threads_lifecycle.thread_runtime_stats_get
+    - threads_lifecycle.thread_busy_wait
+    - threads_lifecycle_1cpu.thread_busy_wait_user
+    - threads_lifecycle.thread_stack_space_get_user
+    - threads_lifecycle.thread_essential_set_clear
+    - threads_lifecycle.thread_essential_abort_panics
+    - threads_lifecycle.thread_essential_abort_self_panics
+    - threads_lifecycle_1cpu.thread_foreach
+    - threads_lifecycle_1cpu.thread_foreach_unlocked
+    - threads_lifecycle_1cpu.thread_foreach_null_cb
+    - threads_lifecycle_1cpu.thread_foreach_unlocked_null_cb
+    - threads_lifecycle_1cpu.thread_state_str
+    - threads_lifecycle.thread_abort_self
+    - threads_lifecycle.thread_abort_others
+    - threads_lifecycle_1cpu.thread_abort_repeat
+    - threads_lifecycle_1cpu.thread_abort_delayed
+    - threads_lifecycle.thread_abort_from_isr
+    - threads_lifecycle.thread_abort_from_isr_not_self
+    - threads_lifecycle_1cpu.thread_cpu_mask
+    - threads_lifecycle.thread_priority_set
+    - threads_lifecycle.thread_priority_set_from_isr
+    - threads_lifecycle.thread_spawn_params
+    - threads_lifecycle.thread_spawn_priority
+    - threads_lifecycle.thread_spawn_delay
+    - threads_lifecycle.thread_spawn_forever
+    - threads_lifecycle.thread_start
+    - threads_lifecycle.thread_start_user
+    - threads_lifecycle_1cpu.thread_suspend_resume_coop
+    - threads_lifecycle.thread_suspend_resume_preempt
+    - threads_lifecycle.thread_suspend
+    - threads_lifecycle.thread_suspend_timeout
+    - threads_lifecycle.thread_resume_not_suspended
   zvisor.kernel.threads.apis.pinonly:
     sysbuild: true
     platform_allow:
@@ -2598,6 +4810,50 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - threads_lifecycle.thread_main_priority
+    - threads_lifecycle.thread_idle_priority
+    - threads_lifecycle_1cpu.thread_custom_data_coop
+    - threads_lifecycle.thread_name_get_set
+    - threads_lifecycle.thread_name_user_get_set
+    - threads_lifecycle_1cpu.thread_custom_data_preempt
+    - threads_lifecycle.thread_user_mode
+    - threads_lifecycle.thread_join
+    - threads_lifecycle.thread_join_isr
+    - threads_lifecycle.thread_join_deadlock
+    - threads_lifecycle.thread_timeout_remaining_expires
+    - threads_lifecycle.thread_runtime_stats_get
+    - threads_lifecycle.thread_busy_wait
+    - threads_lifecycle_1cpu.thread_busy_wait_user
+    - threads_lifecycle.thread_stack_space_get_user
+    - threads_lifecycle.thread_essential_set_clear
+    - threads_lifecycle.thread_essential_abort_panics
+    - threads_lifecycle.thread_essential_abort_self_panics
+    - threads_lifecycle_1cpu.thread_foreach
+    - threads_lifecycle_1cpu.thread_foreach_unlocked
+    - threads_lifecycle_1cpu.thread_foreach_null_cb
+    - threads_lifecycle_1cpu.thread_foreach_unlocked_null_cb
+    - threads_lifecycle_1cpu.thread_state_str
+    - threads_lifecycle.thread_abort_self
+    - threads_lifecycle.thread_abort_others
+    - threads_lifecycle_1cpu.thread_abort_repeat
+    - threads_lifecycle_1cpu.thread_abort_delayed
+    - threads_lifecycle.thread_abort_from_isr
+    - threads_lifecycle.thread_abort_from_isr_not_self
+    - threads_lifecycle_1cpu.thread_cpu_mask
+    - threads_lifecycle.thread_priority_set
+    - threads_lifecycle.thread_priority_set_from_isr
+    - threads_lifecycle.thread_spawn_params
+    - threads_lifecycle.thread_spawn_priority
+    - threads_lifecycle.thread_spawn_delay
+    - threads_lifecycle.thread_spawn_forever
+    - threads_lifecycle.thread_start
+    - threads_lifecycle.thread_start_user
+    - threads_lifecycle_1cpu.thread_suspend_resume_coop
+    - threads_lifecycle.thread_suspend_resume_preempt
+    - threads_lifecycle.thread_suspend
+    - threads_lifecycle.thread_suspend_timeout
+    - threads_lifecycle.thread_resume_not_suspended
   zvisor.kernel.threads.error.case:
     sysbuild: true
     platform_allow:
@@ -2617,6 +4873,22 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - thread_error_case.thread_start_null
+    - thread_error_case.thread_float_disable_null
+    - thread_error_case.thread_timeout_remaining_ticks_null
+    - thread_error_case.thread_timeout_expires_ticks_null
+    - thread_error_case.thread_create_null_thread
+    - thread_error_case.thread_create_null_stack
+    - thread_error_case.thread_create_stack_size_overflow
+    - thread_error_case.thread_reuse_active_thread_id
+    - thread_error_case.thread_suspend_null
+    - thread_error_case.thread_resume_null
+    - thread_error_case.thread_priority_set_null
+    - thread_error_case.thread_priority_get_null
+    - thread_error_case.thread_wakeup_null
+    - thread_error_case.thread_create_supervisor_denied
+    - thread_error_case.thread_create_essential_denied
   zvisor.kernel.threads.init:
     sysbuild: true
     platform_allow:
@@ -2635,6 +4907,11 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - thread_init.thread_init_kdefine_preempt
+    - thread_init.thread_init_kdefine_coop
+    - thread_init.thread_init_create_preempt
+    - thread_init.thread_init_create_coop
   zvisor.kernel.threads.thread_stack:
     sysbuild: true
     platform_allow:
@@ -2654,6 +4931,9 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - userspace_thread_stack.thread_stack_buffer_access
+    - userspace_thread_stack.thread_stack_idle_no_overflow
   zvisor.kernel.threads.tls:
     sysbuild: true
     platform_allow:
@@ -2671,6 +4951,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - thread_tls.tls_vars_are_per_thread
+    - thread_tls.tls_vars_are_per_thread_user
   zvisor.kernel.threads.tls.userspace:
     sysbuild: true
     platform_allow:
@@ -2690,6 +4973,9 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - thread_tls.tls_vars_are_per_thread
+    - thread_tls.tls_vars_are_per_thread_user
   zvisor.kernel.tickless.concept:
     sysbuild: true
     platform_allow:
@@ -2707,6 +4993,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - tickless_concept.tickless_sysclock
+    - tickless_concept.tickless_slice
+    - tickless_concept.tickless_clock_tracks_hw
   zvisor.kernel.timer.timeout:
     sysbuild: true
     platform_allow:
@@ -2724,6 +5014,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout.timeout_sum_relative
   zvisor.kernel.timer.timeout.bucket:
     sysbuild: true
     platform_allow:
@@ -2742,6 +5034,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout.timeout_sum_relative
   zvisor.kernel.timer.timeout.min_heap:
     sysbuild: true
     platform_allow:
@@ -2760,6 +5054,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout.timeout_sum_relative
   zvisor.kernel.timer.timeout.skiplist:
     sysbuild: true
     platform_allow:
@@ -2778,6 +5074,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout.timeout_sum_relative
   zvisor.kernel.timer.timeout.wheel:
     sysbuild: true
     platform_allow:
@@ -2796,6 +5094,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout.timeout_sum_relative
   zvisor.kernel.timer.timeout_pending:
     sysbuild: true
     platform_allow:
@@ -2814,6 +5114,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout_pending.many_pending_scrambled
   zvisor.kernel.timer.timeout_pending.bucket:
     sysbuild: true
     platform_allow:
@@ -2833,6 +5135,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout_pending.many_pending_scrambled
   zvisor.kernel.timer.timeout_pending.min_heap:
     sysbuild: true
     platform_allow:
@@ -2852,6 +5156,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout_pending.many_pending_scrambled
   zvisor.kernel.timer.timeout_pending.skiplist:
     sysbuild: true
     platform_allow:
@@ -2871,6 +5177,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout_pending.many_pending_scrambled
   zvisor.kernel.timer.timeout_pending.wheel:
     sysbuild: true
     platform_allow:
@@ -2890,6 +5198,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout_pending.many_pending_scrambled
   zvisor.kernel.timer.timeout_churn:
     sysbuild: true
     platform_allow:
@@ -2908,6 +5218,12 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timeout_churn.timeout_churn_uptime_bounded
+    - timeout_churn.timeout_churn_no_spurious_expiry
+    - timeout_churn.timeout_churn_near_tick_arms
+    - timeout_churn.timeout_churn_overdue_rearm
+    - timeout_churn.timeout_churn_overdue_starvation
   zvisor.kernel.timer:
     sysbuild: true
     platform_allow:
@@ -2926,6 +5242,26 @@ tests:
     - timer
     - userspace
     - zvisor
+    testcases:
+    - timer_api.timer_duration_period
+    - timer_api.timer_init_runtime
+    - timer_api.timer_restart
+    - timer_api.timer_period_0
+    - timer_api.timer_period_k_forever
+    - timer_api.timer_expirefn_null
+    - timer_api.timer_periodicity
+    - timer_api.timer_status_get
+    - timer_api.timer_status_get_anytime
+    - timer_api.timer_status_sync
+    - timer_api.timer_k_define
+    - timer_api.timer_user_data
+    - timer_api.timer_remaining
+    - timer_api.timer_remaining_overdue
+    - timer_api.timeout_abs
+    - timer_api.sleep_abs
+    - timer_api.timer_expiry_in_isr
+    - timer_api.timer_cleanup
+    - timer_api.timer_cleanup_pending
   zvisor.kernel.timer.timeout_32bit:
     sysbuild: true
     platform_allow:
@@ -2945,6 +5281,26 @@ tests:
     - timer
     - userspace
     - zvisor
+    testcases:
+    - timer_api.timer_duration_period
+    - timer_api.timer_init_runtime
+    - timer_api.timer_restart
+    - timer_api.timer_period_0
+    - timer_api.timer_period_k_forever
+    - timer_api.timer_expirefn_null
+    - timer_api.timer_periodicity
+    - timer_api.timer_status_get
+    - timer_api.timer_status_get_anytime
+    - timer_api.timer_status_sync
+    - timer_api.timer_k_define
+    - timer_api.timer_user_data
+    - timer_api.timer_remaining
+    - timer_api.timer_remaining_overdue
+    - timer_api.timeout_abs
+    - timer_api.sleep_abs
+    - timer_api.timer_expiry_in_isr
+    - timer_api.timer_cleanup
+    - timer_api.timer_cleanup_pending
   zvisor.kernel.timer.timer:
     sysbuild: true
     platform_allow:
@@ -2961,6 +5317,11 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timer_jitter_drift.jitter_drift_timer_period
+    - timer_jitter_drift.jitter_drift_timer_startdelay
+    - timer_ramp.timer_ramp
+    - timer_tick_train.one_tick_timer_train
   zvisor.kernel.timer.error_case:
     sysbuild: true
     platform_allow:
@@ -2980,6 +5341,16 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - timer_api_error.timer_start_null
+    - timer_api_error.timer_stop_null
+    - timer_api_error.timer_status_get_null
+    - timer_api_error.timer_status_sync_null
+    - timer_api_error.timer_remaining_ticks_null
+    - timer_api_error.timer_expires_ticks_null
+    - timer_api_error.timer_user_data_get_null
+    - timer_api_error.timer_user_data_set_null
+    - timer_api_error.timer_add_timeout
   zvisor.kernel.timer.timer_observer:
     sysbuild: true
     platform_allow:
@@ -2997,6 +5368,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - timer_observer.periodic_expiry_and_explicit_stop
   zvisor.kernel.timer.starve:
     sysbuild: true
     platform_allow:
@@ -3016,6 +5389,8 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - starve_fn.timer_starve
   zvisor.kernel.timer.starve.soak:
     sysbuild: true
     platform_allow:
@@ -3035,6 +5410,8 @@ tests:
     - timer
     - zvisor
     slow: true
+    testcases:
+    - starve_fn.timer_starve
   zvisor.kernel.usage:
     sysbuild: true
     platform_allow:
@@ -3051,6 +5428,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - usage_api.all_stats_usage
+    - usage_api.thread_stats_usage
   zvisor.kernel.workqueue.critical:
     sysbuild: true
     platform_allow:
@@ -3068,6 +5448,8 @@ tests:
     - tier-a1
     - workqueue
     - zvisor
+    testcases:
+    - kernel_offload_wq.workq_offload_critical_section
   zvisor.kernel.workqueue.user:
     sysbuild: true
     platform_allow:
@@ -3086,6 +5468,8 @@ tests:
     - userspace
     - workqueue
     - zvisor
+    testcases:
+    - workqueue_api.workq_user_mode
   zvisor.kernel.workqueue.api:
     sysbuild: true
     platform_allow:
@@ -3103,6 +5487,43 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - work.workq_work_define_matches_init
+    - work.workq_delayable_define_matches_init
+    - work.workq_submit_unstarted
+    - work.workq_queue_start_config
+    - work.workq_submit_null_queue
+    - work_1cpu.workq_1cpu_simple_queue
+    - work_1cpu.workq_1cpu_suspend_resume_queue
+    - work.workq_smp_simple_queue
+    - work_1cpu.workq_1cpu_sync_queue
+    - work_1cpu.workq_1cpu_reentrant_queue
+    - work_1cpu.workq_1cpu_queued_flush
+    - work_1cpu.workq_1cpu_running_flush
+    - work_1cpu.workq_1cpu_delayed_flush
+    - work_1cpu.workq_1cpu_queued_cancel
+    - work_1cpu.workq_1cpu_queued_cancel_sync
+    - work_1cpu.workq_1cpu_delayed_cancel
+    - work_1cpu.workq_1cpu_delayed_cancel_sync
+    - work_1cpu.workq_1cpu_delayed_cancel_sync_wait
+    - work_1cpu.workq_1cpu_running_cancel
+    - work_1cpu.workq_1cpu_running_cancel_sync
+    - work_1cpu.workq_1cpu_running_cancel_sync_multi
+    - work.workq_smp_running_cancel
+    - work.workq_drain_empty
+    - work_1cpu.workq_1cpu_drain_wait
+    - work_1cpu.workq_1cpu_plugged_drain
+    - work_1cpu.workq_1cpu_basic_schedule
+    - work_1cpu.workq_1cpu_basic_schedule_running
+    - work_1cpu.workq_1cpu_immed_schedule
+    - work_1cpu.workq_1cpu_basic_reschedule
+    - work_1cpu.workq_1cpu_immed_reschedule
+    - work_1cpu.workq_1cpu_queue_no_yield
+    - work_1cpu.workq_1cpu_system_queue
+    - work_1cpu.workq_1cpu_system_schedule
+    - work_1cpu.workq_1cpu_system_reschedule
+    - work_1cpu.workq_1cpu_queue_order
+    - work_1cpu.workq_1cpu_queue_yield
   zvisor.kernel.workqueue:
     sysbuild: true
     platform_allow:
@@ -3120,6 +5541,29 @@ tests:
     - tier-a1
     - workqueue
     - zvisor
+    testcases:
+    - workqueue_delayed.workq_submit_sequence
+    - workqueue_triggered.workq_resubmit_from_handler
+    - workqueue_delayed.workq_delayed_cancel
+    - workqueue_delayed.workq_delayed_pending
+    - workqueue_delayed.workq_delayed_submit_on_expiry
+    - workqueue_triggered.workq_triggered_signal
+    - workqueue_triggered.workq_triggered_already_signalled
+    - workqueue_triggered.workq_triggered_resubmit
+    - workqueue_triggered.workq_triggered_no_wait
+    - workqueue_triggered.workq_triggered_no_wait_expired
+    - workqueue_triggered.workq_triggered_wait
+    - workqueue_triggered.workq_triggered_wait_expired
+    - workqueue_triggered.workq_triggered_from_msgq
+    - workqueue_delayed.workq_delayable_define
+    - workqueue_triggered.workq_triggered_cancel
+    - workqueue_triggered.workq_triggered_poller_priority
+    - workqueue_api.workq_start_stop
+    - workqueue_api.workq_stop_essential
+    - workqueue_api.workq_run_stop
+    - workqueue_api.workq_priority
+    - workqueue_api.workq_delayable_remaining
+    - workqueue_work_timeout.workq_work_timeout
   zvisor.kernel.workqueue.work_timeout:
     sysbuild: true
     platform_allow:
@@ -3138,3 +5582,26 @@ tests:
     - tier-a1
     - workqueue
     - zvisor
+    testcases:
+    - workqueue_delayed.workq_submit_sequence
+    - workqueue_triggered.workq_resubmit_from_handler
+    - workqueue_delayed.workq_delayed_cancel
+    - workqueue_delayed.workq_delayed_pending
+    - workqueue_delayed.workq_delayed_submit_on_expiry
+    - workqueue_triggered.workq_triggered_signal
+    - workqueue_triggered.workq_triggered_already_signalled
+    - workqueue_triggered.workq_triggered_resubmit
+    - workqueue_triggered.workq_triggered_no_wait
+    - workqueue_triggered.workq_triggered_no_wait_expired
+    - workqueue_triggered.workq_triggered_wait
+    - workqueue_triggered.workq_triggered_wait_expired
+    - workqueue_triggered.workq_triggered_from_msgq
+    - workqueue_delayed.workq_delayable_define
+    - workqueue_triggered.workq_triggered_cancel
+    - workqueue_triggered.workq_triggered_poller_priority
+    - workqueue_api.workq_start_stop
+    - workqueue_api.workq_stop_essential
+    - workqueue_api.workq_run_stop
+    - workqueue_api.workq_priority
+    - workqueue_api.workq_delayable_remaining
+    - workqueue_work_timeout.workq_work_timeout

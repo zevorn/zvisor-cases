@@ -19,6 +19,12 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_freq_thermal_cap.no_cap_below_trips
+    - cpu_freq_thermal_cap.first_trip_caps_to_p1
+    - cpu_freq_thermal_cap.first_trip_hysteresis
+    - cpu_freq_thermal_cap.second_trip_drops_to_first_trip
+    - cpu_freq_thermal_cap.sensor_failure_uses_fail_safe_pstate
   zvisor.subsys.crc:
     sysbuild: true
     platform_allow:
@@ -37,6 +43,28 @@ tests:
     - tier-a1
     - zvisor
     harness: ztest
+    testcases:
+    - crc_subsys.crc_8
+    - crc_subsys.crc_8_reflect_seed
+    - crc_subsys.crc_8_ccitt
+    - crc_subsys.crc_8_rohc
+    - crc_subsys.crc_16
+    - crc_subsys.crc_16_reflect
+    - crc_subsys.crc_16_reflect_seed
+    - crc_subsys.crc_16_ansi
+    - crc_subsys.crc_16_ccitt
+    - crc_subsys.crc_16_ccitt_chained
+    - crc_subsys.crc_16_ccitt_seed
+    - crc_subsys.crc_16_itu_t
+    - crc_subsys.crc_32_c
+    - crc_subsys.crc_32_c_chained
+    - crc_subsys.crc_32_ieee
+    - crc_subsys.crc_32_ieee_update_chained
+    - crc_subsys.crc_32_mpeg2
+    - crc_subsys.crc_8_ccitt_remain_1
+    - crc_subsys.crc_8_rohc_remain_2
+    - crc_subsys.crc_16_ccitt_remain_3
+    - crc_subsys.crc_16_itu_t_remain_1
   zvisor.debug.coredump.logging_backend:
     sysbuild: true
     platform_allow:
@@ -145,6 +173,13 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - coredump_backends.coredump_0_ready
+    - coredump_backends.coredump_1_stored
+    - coredump_backends.coredump_2_size
+    - coredump_backends.coredump_3_verify
+    - coredump_backends.coredump_4_invalidate
+    - coredump_backends.coredump_5_erase
   zvisor.debug.coredump.backends.logging:
     sysbuild: true
     platform_allow:
@@ -162,6 +197,13 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - coredump_backends.coredump_0_ready
+    - coredump_backends.coredump_1_stored
+    - coredump_backends.coredump_2_size
+    - coredump_backends.coredump_3_verify
+    - coredump_backends.coredump_4_invalidate
+    - coredump_backends.coredump_5_erase
   zvisor.debug.coredump.backends.other:
     sysbuild: true
     platform_allow:
@@ -181,6 +223,13 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - coredump_backends.coredump_0_ready
+    - coredump_backends.coredump_1_stored
+    - coredump_backends.coredump_2_size
+    - coredump_backends.coredump_3_verify
+    - coredump_backends.coredump_4_invalidate
+    - coredump_backends.coredump_5_erase
   zvisor.debug.coredump.threads:
     sysbuild: true
     platform_allow:
@@ -234,6 +283,15 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - test_symtab.size
+    - test_symtab.symtab_find_symbol_name
+    - test_symtab.unsized_alias
+    - test_symtab.before_first
+    - test_symtab.first
+    - test_symtab.last
+    - test_symtab.after_last
+    - test_symtab.after_dummy
   zvisor.debug.thread_analyzer.log_backend:
     sysbuild: true
     platform_allow:
@@ -405,6 +463,13 @@ tests:
     - tier-a1
     - zdsp
     - zvisor
+    testcases:
+    - zdsp_print_format.print_q31_precision_positive
+    - zdsp_print_format.print_q31_precision_negative
+    - zdsp_print_format.print_q15_precision_positive
+    - zdsp_print_format.print_q15_precision_negative
+    - zdsp_print_format.print_q7_precision_positive
+    - zdsp_print_format.print_q7_precision_negative
   zvisor.zdsp.utils:
     sysbuild: true
     platform_allow:
@@ -437,6 +502,26 @@ tests:
     - tier-b
     - tier-b5
     - zvisor
+    testcases:
+    - fs_api_dir_file.fs_file_t_init
+    - fs_api_dir_file.fs_dir_t_init
+    - fs_api_dir_file.file_statvfs
+    - fs_api_dir_file.file_sync
+    - fs_api_dir_file.file_rename
+    - fs_api_dir_file.file_stat
+    - fs_api_dir_file.file_unlink
+    - fs_api_dir_file.fs_dir
+    - fs_api_dir_file.file_ops
+    - fs_api_register_mount.mount_unmount
+    - test_fs_dt_api.dt_api_mount_point
+    - fs_api_mount_fs_data.duplicate_fs_data_rejected
+    - fs_api_mount_fs_data.distinct_fs_data_accepted
+    - fs_api_mount_fs_data.fs_data_reuse_after_unmount
+    - fs_api_mount_fs_data.null_fs_data_accepted
+    - fs_api_normalize_path.normalize_path_invalid_buffer
+    - fs_api_normalize_path.normalize_path_buffer_too_small
+    - fs_api_normalize_path.normalize_path_in_place
+    - fs_api_register_mount.fs_register
   zvisor.filesystem.lib_link:
     sysbuild: true
     platform_allow:
@@ -456,6 +541,8 @@ tests:
     modules:
     - fatfs
     - littlefs
+    testcases:
+    - lib_link.fs_libraries_linked
   zvisor.ipc.icmsg_pbuf:
     sysbuild: true
     platform_allow:
@@ -473,6 +560,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_pbuf.rw
+    - test_pbuf.retcodes
+    - test_pbuf.stress
   zvisor.libraries.encoding.jwt.ecdsa.psa:
     sysbuild: true
     platform_allow:
@@ -493,6 +584,8 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - jwt_tests.jwt
   zvisor.libraries.encoding.jwt.rsa.psa:
     sysbuild: true
     platform_allow:
@@ -513,6 +606,8 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - jwt_tests.jwt
   zvisor.llext.readonly_mmu:
     sysbuild: true
     platform_allow:
@@ -531,6 +626,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - llext.inspect
+    - llext.failed_load_does_not_leak_memory
+    - llext.printk_exported
+    - llext.ext_syscall_fail
   zvisor.llext.readonly_mmu.memblk:
     sysbuild: true
     platform_allow:
@@ -549,6 +649,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - llext.inspect
+    - llext.failed_load_does_not_leak_memory
+    - llext.printk_exported
+    - llext.ext_syscall_fail
   zvisor.llext.tls:
     sysbuild: true
     platform_allow:
@@ -567,6 +672,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - llext.inspect
+    - llext.failed_load_does_not_leak_memory
+    - llext.printk_exported
+    - llext.ext_syscall_fail
   zvisor.llext.writable_mpu:
     sysbuild: true
     platform_allow:
@@ -585,6 +695,11 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - llext.inspect
+    - llext.failed_load_does_not_leak_memory
+    - llext.printk_exported
+    - llext.ext_syscall_fail
   zvisor.llext.writable_mpu.pmp_granularity_128:
     sysbuild: true
     platform_allow:
@@ -603,6 +718,11 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - llext.inspect
+    - llext.failed_load_does_not_leak_memory
+    - llext.printk_exported
+    - llext.ext_syscall_fail
   zvisor.logging.dictionary:
     sysbuild: true
     platform_allow:
@@ -688,6 +808,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.64b_timestamp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -706,6 +840,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.64b_timestamp_cpp:
     sysbuild: true
     platform_allow:
@@ -724,6 +872,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.64b_timestamp_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -742,6 +904,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.func_prefix:
     sysbuild: true
     platform_allow:
@@ -760,6 +936,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.func_prefix.tagged_args:
     sysbuild: true
     platform_allow:
@@ -778,6 +968,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.func_prefix_cpp:
     sysbuild: true
     platform_allow:
@@ -796,6 +1000,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.func_prefix_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -814,6 +1032,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.no_overflow:
     sysbuild: true
     platform_allow:
@@ -832,6 +1064,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.no_overflowcpp:
     sysbuild: true
     platform_allow:
@@ -850,6 +1096,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.no_overflowcpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -868,6 +1128,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.no_overflowtagged_args:
     sysbuild: true
     platform_allow:
@@ -886,6 +1160,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow:
     sysbuild: true
     platform_allow:
@@ -904,6 +1192,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow.tagged_args:
     sysbuild: true
     platform_allow:
@@ -922,6 +1224,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow_cpp:
     sysbuild: true
     platform_allow:
@@ -940,6 +1256,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -958,6 +1288,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow_rt_filter:
     sysbuild: true
     platform_allow:
@@ -976,6 +1320,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow_rt_filter.tagged_args:
     sysbuild: true
     platform_allow:
@@ -994,6 +1352,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow_rt_filter_cpp:
     sysbuild: true
     platform_allow:
@@ -1012,6 +1384,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.overflow_rt_filter_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1030,6 +1416,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.printk:
     sysbuild: true
     platform_allow:
@@ -1048,6 +1448,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.printk.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1066,6 +1480,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.printk_cpp:
     sysbuild: true
     platform_allow:
@@ -1084,6 +1512,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.printk_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1102,6 +1544,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.static_filter:
     sysbuild: true
     platform_allow:
@@ -1120,6 +1576,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.static_filter.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1138,6 +1608,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.static_filter_cpp:
     sysbuild: true
     platform_allow:
@@ -1156,6 +1640,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.deferred.api.static_filter_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1174,6 +1672,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend:
     sysbuild: true
     platform_allow:
@@ -1192,6 +1704,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.cpp:
     sysbuild: true
     platform_allow:
@@ -1210,6 +1736,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.dbg:
     sysbuild: true
     platform_allow:
@@ -1228,6 +1768,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.dbg.rt_filtering:
     sysbuild: true
     platform_allow:
@@ -1246,6 +1800,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.dbg_cpp:
     sysbuild: true
     platform_allow:
@@ -1264,6 +1832,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.immediate:
     sysbuild: true
     platform_allow:
@@ -1282,6 +1864,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.immediate_cpp:
     sysbuild: true
     platform_allow:
@@ -1300,6 +1896,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.no_backends:
     sysbuild: true
     platform_allow:
@@ -1318,6 +1928,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.no_backends_cpp:
     sysbuild: true
     platform_allow:
@@ -1336,6 +1960,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.only:
     sysbuild: true
     platform_allow:
@@ -1354,6 +1992,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.only.rt_filtering:
     sysbuild: true
     platform_allow:
@@ -1372,6 +2024,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.only_cpp:
     sysbuild: true
     platform_allow:
@@ -1390,6 +2056,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.only_cpp.rt_filtering:
     sysbuild: true
     platform_allow:
@@ -1408,6 +2088,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.frontend.rt_filtering:
     sysbuild: true
     platform_allow:
@@ -1426,6 +2120,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api:
     sysbuild: true
     platform_allow:
@@ -1444,6 +2152,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.64b_timestamp:
     sysbuild: true
     platform_allow:
@@ -1462,6 +2184,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.64b_timestamp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1480,6 +2216,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.64b_timestamp_cpp:
     sysbuild: true
     platform_allow:
@@ -1498,6 +2248,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.64b_timestamp_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1516,6 +2280,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.cpp:
     sysbuild: true
     platform_allow:
@@ -1534,6 +2312,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1552,6 +2344,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.printk:
     sysbuild: true
     platform_allow:
@@ -1570,6 +2376,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.printk.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1588,6 +2408,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.printk_cpp:
     sysbuild: true
     platform_allow:
@@ -1606,6 +2440,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.printk_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1624,6 +2472,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.rt_filter:
     sysbuild: true
     platform_allow:
@@ -1642,6 +2504,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.rt_filter.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1660,6 +2536,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.rt_filter_cpp:
     sysbuild: true
     platform_allow:
@@ -1678,6 +2568,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.rt_filter_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1696,6 +2600,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.static_filter:
     sysbuild: true
     platform_allow:
@@ -1714,6 +2632,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.static_filter.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1732,6 +2664,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.static_filter_cpp:
     sysbuild: true
     platform_allow:
@@ -1750,6 +2696,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.static_filter_cpp.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1768,6 +2728,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.immediate.api.tagged_args:
     sysbuild: true
     platform_allow:
@@ -1786,6 +2760,20 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - test_log_api.log_various_messages
+    - test_log_api.log_backend_runtime_filtering
+    - test_log_api.log_overflow
+    - test_log_api.log_arguments
+    - test_log_api.log_from_declared_module
+    - test_log_api_1cpu.log_msg_dropped_notification
+    - test_log_api.log_panic
+    - test_log_api.log_printk
+    - test_log_api.log_printk_vs_raw
+    - test_log_api.log_arg_evaluation
+    - test_log_api.log_hexdump_str_arg_name
+    - test_log_api.log_wrn_once
+    - test_log_api.log_override_level
   zvisor.logging.backend.events:
     sysbuild: true
     platform_allow:
@@ -1803,6 +2791,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_backend_events.no_message
+    - log_backend_events.single_message
+    - log_backend_events.burst
   zvisor.logging.backend.initialization:
     sysbuild: true
     platform_allow:
@@ -1820,6 +2812,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_backend_init.log_backends_initialization
   zvisor.logging.backend.limit:
     sysbuild: true
     platform_allow:
@@ -1838,6 +2832,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_backend_limit.backend_count
+    - log_backend_limit.all_backends_receive
+    - log_backend_limit.filter_slots_independent
   zvisor.logging.backend.limit.frontend:
     sysbuild: true
     platform_allow:
@@ -1856,6 +2854,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_backend_limit.backend_count
+    - log_backend_limit.all_backends_receive
+    - log_backend_limit.filter_slots_independent
   zvisor.logging.backend.limit.no_runtime_filtering:
     sysbuild: true
     platform_allow:
@@ -1874,6 +2876,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_backend_limit.backend_count
+    - log_backend_limit.all_backends_receive
+    - log_backend_limit.filter_slots_independent
   zvisor.logging.backend.uart.multi:
     sysbuild: true
     platform_allow:
@@ -1894,6 +2900,8 @@ tests:
     - tier-b5
     - uart
     - zvisor
+    testcases:
+    - log_backend_uart.log_backend_uart_multi_instance
   zvisor.logging.backend.uart.single:
     sysbuild: true
     platform_allow:
@@ -1914,6 +2922,8 @@ tests:
     - tier-b5
     - uart
     - zvisor
+    testcases:
+    - log_backend_uart.log_backend_uart_multi_instance
   zvisor.logging.benchmark:
     sysbuild: true
     platform_allow:
@@ -1931,6 +2941,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_benchmark.log_capacity
+    - test_log_benchmark.log_message_store_time_log0
+    - test_log_benchmark.log_message_store_time_log1
+    - test_log_benchmark.log_message_store_time_log2
+    - test_log_benchmark.log_message_store_time_log3
+    - test_log_benchmark.log_message_store_time_log_string
+    - test_log_benchmark.log_message_store_time_no_overwrite
+    - test_log_benchmark.log_message_store_time_overwrite
+    - test_log_benchmark.log_message_store_time_no_overwrite_from_user
+    - test_log_benchmark.log_message_with_string
   zvisor.logging.benchmark.mem_utilization:
     sysbuild: true
     platform_allow:
@@ -1948,6 +2969,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_benchmark.log_capacity
+    - test_log_benchmark.log_message_store_time_log0
+    - test_log_benchmark.log_message_store_time_log1
+    - test_log_benchmark.log_message_store_time_log2
+    - test_log_benchmark.log_message_store_time_log3
+    - test_log_benchmark.log_message_store_time_log_string
+    - test_log_benchmark.log_message_store_time_no_overwrite
+    - test_log_benchmark.log_message_store_time_overwrite
+    - test_log_benchmark.log_message_store_time_no_overwrite_from_user
+    - test_log_benchmark.log_message_with_string
   zvisor.logging.benchmark.no_opt:
     sysbuild: true
     platform_allow:
@@ -1965,6 +2997,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_benchmark.log_capacity
+    - test_log_benchmark.log_message_store_time_log0
+    - test_log_benchmark.log_message_store_time_log1
+    - test_log_benchmark.log_message_store_time_log2
+    - test_log_benchmark.log_message_store_time_log3
+    - test_log_benchmark.log_message_store_time_log_string
+    - test_log_benchmark.log_message_store_time_no_overwrite
+    - test_log_benchmark.log_message_store_time_overwrite
+    - test_log_benchmark.log_message_store_time_no_overwrite_from_user
+    - test_log_benchmark.log_message_with_string
   zvisor.logging.benchmark.no_opt.mem_utilization:
     sysbuild: true
     platform_allow:
@@ -1982,6 +3025,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_benchmark.log_capacity
+    - test_log_benchmark.log_message_store_time_log0
+    - test_log_benchmark.log_message_store_time_log1
+    - test_log_benchmark.log_message_store_time_log2
+    - test_log_benchmark.log_message_store_time_log3
+    - test_log_benchmark.log_message_store_time_log_string
+    - test_log_benchmark.log_message_store_time_no_overwrite
+    - test_log_benchmark.log_message_store_time_overwrite
+    - test_log_benchmark.log_message_store_time_no_overwrite_from_user
+    - test_log_benchmark.log_message_with_string
   zvisor.logging.benchmark_speed:
     sysbuild: true
     platform_allow:
@@ -1999,6 +3053,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_benchmark.log_capacity
+    - test_log_benchmark.log_message_store_time_log0
+    - test_log_benchmark.log_message_store_time_log1
+    - test_log_benchmark.log_message_store_time_log2
+    - test_log_benchmark.log_message_store_time_log3
+    - test_log_benchmark.log_message_store_time_log_string
+    - test_log_benchmark.log_message_store_time_no_overwrite
+    - test_log_benchmark.log_message_store_time_overwrite
+    - test_log_benchmark.log_message_store_time_no_overwrite_from_user
+    - test_log_benchmark.log_message_with_string
   zvisor.logging.blocking.rate.input_limited:
     sysbuild: true
     platform_allow:
@@ -2017,6 +3082,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_blocking.blocking
   zvisor.logging.blocking.rate.matched:
     sysbuild: true
     platform_allow:
@@ -2035,6 +3102,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_blocking.blocking
   zvisor.logging.blocking.rate.output_limited:
     sysbuild: true
     platform_allow:
@@ -2053,6 +3122,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_blocking.blocking
   zvisor.logging.blocking.rate.stalled:
     sysbuild: true
     platform_allow:
@@ -2072,6 +3143,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_blocking.blocking
   zvisor.logging.cache:
     sysbuild: true
     platform_allow:
@@ -2089,6 +3162,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_cache.log_cache_basic
   zvisor.logging.async:
     sysbuild: true
     platform_allow:
@@ -2174,6 +3249,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_custom_header.macro_prefix
   zvisor.logging.immediate:
     sysbuild: true
     platform_allow:
@@ -2192,6 +3269,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_immediate.log_immediate_preemption
   zvisor.logging.immediate.clean_output:
     sysbuild: true
     platform_allow:
@@ -2211,6 +3290,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_immediate.log_immediate_preemption
   zvisor.logging.log_link_order:
     sysbuild: true
     platform_allow:
@@ -2228,6 +3309,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_link_order.log_only_local
+    - log_link_order.log_local_unordered
+    - log_link_order.log_one_remote_ordering
   zvisor.logging.log_links:
     sysbuild: true
     platform_allow:
@@ -2245,6 +3330,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_links.log_domain_count
+    - log_links.log_source_count
+    - log_links.log_compiled_level_get
+    - log_links.log_runtime_level_set
+    - log_links.log_domain_name_get
+    - log_links.log_source_name_get
   zvisor.logging.message:
     sysbuild: true
     platform_allow:
@@ -2263,6 +3355,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - log_msg.log_msg_0_args_msg
+    - log_msg.log_msg_various_args
+    - log_msg.log_msg_only_data
+    - log_msg.log_msg_string_and_data
+    - log_msg.log_msg_fp
+    - log_msg.mode_size_plain_string
+    - log_msg.mode_size_data_only
+    - log_msg.mode_size_plain_str_data
+    - log_msg.mode_size_str_with_strings
+    - log_msg.mode_size_str_with_2strings
+    - log_msg.saturate
   zvisor.logging.message.64b_timestamp:
     sysbuild: true
     platform_allow:
@@ -2281,6 +3385,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - log_msg.log_msg_0_args_msg
+    - log_msg.log_msg_various_args
+    - log_msg.log_msg_only_data
+    - log_msg.log_msg_string_and_data
+    - log_msg.log_msg_fp
+    - log_msg.mode_size_plain_string
+    - log_msg.mode_size_data_only
+    - log_msg.mode_size_plain_str_data
+    - log_msg.mode_size_str_with_strings
+    - log_msg.mode_size_str_with_2strings
+    - log_msg.saturate
   zvisor.logging.message.fp:
     sysbuild: true
     platform_allow:
@@ -2299,6 +3415,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - log_msg.log_msg_0_args_msg
+    - log_msg.log_msg_various_args
+    - log_msg.log_msg_only_data
+    - log_msg.log_msg_string_and_data
+    - log_msg.log_msg_fp
+    - log_msg.mode_size_plain_string
+    - log_msg.mode_size_data_only
+    - log_msg.mode_size_plain_str_data
+    - log_msg.mode_size_str_with_strings
+    - log_msg.mode_size_str_with_2strings
+    - log_msg.saturate
   zvisor.logging.message.fp_64b_timestamp:
     sysbuild: true
     platform_allow:
@@ -2317,6 +3445,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - log_msg.log_msg_0_args_msg
+    - log_msg.log_msg_various_args
+    - log_msg.log_msg_only_data
+    - log_msg.log_msg_string_and_data
+    - log_msg.log_msg_fp
+    - log_msg.mode_size_plain_string
+    - log_msg.mode_size_data_only
+    - log_msg.mode_size_plain_str_data
+    - log_msg.mode_size_str_with_strings
+    - log_msg.mode_size_str_with_2strings
+    - log_msg.saturate
   zvisor.logging.message.no_overflow:
     sysbuild: true
     platform_allow:
@@ -2335,6 +3475,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - log_msg.log_msg_0_args_msg
+    - log_msg.log_msg_various_args
+    - log_msg.log_msg_only_data
+    - log_msg.log_msg_string_and_data
+    - log_msg.log_msg_fp
+    - log_msg.mode_size_plain_string
+    - log_msg.mode_size_data_only
+    - log_msg.mode_size_plain_str_data
+    - log_msg.mode_size_str_with_strings
+    - log_msg.mode_size_str_with_2strings
+    - log_msg.saturate
   zvisor.logging.output:
     sysbuild: true
     platform_allow:
@@ -2353,6 +3505,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_output.no_flags
+    - test_log_output.raw
+    - test_log_output.no_flags_dname
+    - test_log_output.level_flag
+    - test_log_output.ts_flag
+    - test_log_output.ts_flag_high_bit
+    - test_log_output.format_ts
+    - test_log_output.format_ts_64
+    - test_log_output.ts_to_us
+    - test_log_output.levels
+    - test_log_output.colors
+    - test_log_output.thread_id
+    - test_log_output.skip_src
   zvisor.logging.output.thread_id:
     sysbuild: true
     platform_allow:
@@ -2371,6 +3537,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_output.no_flags
+    - test_log_output.raw
+    - test_log_output.no_flags_dname
+    - test_log_output.level_flag
+    - test_log_output.ts_flag
+    - test_log_output.ts_flag_high_bit
+    - test_log_output.format_ts
+    - test_log_output.format_ts_64
+    - test_log_output.ts_to_us
+    - test_log_output.levels
+    - test_log_output.colors
+    - test_log_output.thread_id
+    - test_log_output.skip_src
   zvisor.logging.output.ts64:
     sysbuild: true
     platform_allow:
@@ -2389,6 +3569,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_output.no_flags
+    - test_log_output.raw
+    - test_log_output.no_flags_dname
+    - test_log_output.level_flag
+    - test_log_output.ts_flag
+    - test_log_output.ts_flag_high_bit
+    - test_log_output.format_ts
+    - test_log_output.format_ts_64
+    - test_log_output.ts_to_us
+    - test_log_output.levels
+    - test_log_output.colors
+    - test_log_output.thread_id
+    - test_log_output.skip_src
   zvisor.logging.output.ts64.date:
     sysbuild: true
     platform_allow:
@@ -2407,6 +3601,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_output.no_flags
+    - test_log_output.raw
+    - test_log_output.no_flags_dname
+    - test_log_output.level_flag
+    - test_log_output.ts_flag
+    - test_log_output.ts_flag_high_bit
+    - test_log_output.format_ts
+    - test_log_output.format_ts_64
+    - test_log_output.ts_to_us
+    - test_log_output.levels
+    - test_log_output.colors
+    - test_log_output.thread_id
+    - test_log_output.skip_src
   zvisor.logging.output.ts64.date.fulllibc:
     sysbuild: true
     platform_allow:
@@ -2425,6 +3633,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_output.no_flags
+    - test_log_output.raw
+    - test_log_output.no_flags_dname
+    - test_log_output.level_flag
+    - test_log_output.ts_flag
+    - test_log_output.ts_flag_high_bit
+    - test_log_output.format_ts
+    - test_log_output.format_ts_64
+    - test_log_output.ts_to_us
+    - test_log_output.levels
+    - test_log_output.colors
+    - test_log_output.thread_id
+    - test_log_output.skip_src
   zvisor.logging.output.ts64.iso8601:
     sysbuild: true
     platform_allow:
@@ -2443,6 +3665,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_output.no_flags
+    - test_log_output.raw
+    - test_log_output.no_flags_dname
+    - test_log_output.level_flag
+    - test_log_output.ts_flag
+    - test_log_output.ts_flag_high_bit
+    - test_log_output.format_ts
+    - test_log_output.format_ts_64
+    - test_log_output.ts_to_us
+    - test_log_output.levels
+    - test_log_output.colors
+    - test_log_output.thread_id
+    - test_log_output.skip_src
   zvisor.logging.output.ts64.iso8601.fulllibc:
     sysbuild: true
     platform_allow:
@@ -2461,6 +3697,20 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_log_output.no_flags
+    - test_log_output.raw
+    - test_log_output.no_flags_dname
+    - test_log_output.level_flag
+    - test_log_output.ts_flag
+    - test_log_output.ts_flag_high_bit
+    - test_log_output.format_ts
+    - test_log_output.format_ts_64
+    - test_log_output.ts_to_us
+    - test_log_output.levels
+    - test_log_output.colors
+    - test_log_output.thread_id
+    - test_log_output.skip_src
   zvisor.logging.stress.light:
     sysbuild: true
     platform_allow:
@@ -2479,6 +3729,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_stress.stress_fast_processing
+    - log_stress.stress_slow_processing
   zvisor.logging.stress.light_no_overflow:
     sysbuild: true
     platform_allow:
@@ -2497,6 +3750,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_stress.stress_fast_processing
+    - log_stress.stress_slow_processing
   zvisor.logging.mipi_syst:
     sysbuild: true
     platform_allow:
@@ -2515,6 +3771,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_syst.log_syst_format_table_selection
   zvisor.logging.mipi_syst.text:
     sysbuild: true
     platform_allow:
@@ -2533,6 +3791,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - log_syst.log_syst_format_table_selection
   zvisor.logging.output.custom_timestamp:
     sysbuild: true
     platform_allow:
@@ -2552,6 +3812,8 @@ tests:
     - tier-a1
     - timestamp
     - zvisor
+    testcases:
+    - test_timestamp.custom_timestamp
   zvisor.logging.output.default_timestamp:
     sysbuild: true
     platform_allow:
@@ -2570,6 +3832,8 @@ tests:
     - tier-a1
     - timestamp
     - zvisor
+    testcases:
+    - test_timestamp.custom_timestamp
   zvisor.mgmt.mcumgr.smp.version:
     sysbuild: true
     platform_allow:
@@ -2589,6 +3853,10 @@ tests:
     - zvisor
     modules:
     - zcbor
+    testcases:
+    - smp_version.legacy_command
+    - smp_version.current_command
+    - smp_version.new_command
   zvisor.mgmt.mcumgr.smp.version_no_legacy:
     sysbuild: true
     platform_allow:
@@ -2609,6 +3877,10 @@ tests:
     - zvisor
     modules:
     - zcbor
+    testcases:
+    - smp_version.legacy_command
+    - smp_version.current_command
+    - smp_version.new_command
   zvisor.mgmt.mcumgr.transport.uart_async:
     sysbuild: true
     platform_allow:
@@ -2625,6 +3897,8 @@ tests:
     - tier-b
     - tier-b5
     - zvisor
+    testcases:
+    - transport_uart_async.rx_restart
   zvisor.modem.modem_pipelink:
     sysbuild: true
     platform_allow:
@@ -2642,6 +3916,9 @@ tests:
     - tier-a1
     - zvisor
     harness: ztest
+    testcases:
+    - modem_pipelink.connect_not_attached
+    - modem_pipelink.connect_attached
   zvisor.portability.cmsis_rtos_v1:
     sysbuild: true
     platform_allow:
@@ -2658,6 +3935,23 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - kernel_apis.kernel_start
+    - kernel_apis.kernel_systick
+    - cmsis_mailq.mailq
+    - cmsis_mempool.mempool
+    - cmsis_msgq.messageq
+    - cmsis_mutex.mutex
+    - cmsis_mutex.mutex_lock_timeout
+    - cmsis_semaphore.semaphore
+    - cmsis_signal.signal_events_no_wait
+    - cmsis_signal.signal_events_timeout
+    - cmsis_signal.signal_events_signalled
+    - cmsis_signal.signal_events_isr
+    - thread_apis.thread_prio
+    - thread_apis.thread_apis
+    - thread_instance.thread_instances
+    - cmsis_timer.timer
   zvisor.portability.cmsis_rtos_v1.legacy_nrf_clock:
     sysbuild: true
     platform_allow:
@@ -2675,6 +3969,23 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - kernel_apis.kernel_start
+    - kernel_apis.kernel_systick
+    - cmsis_mailq.mailq
+    - cmsis_mempool.mempool
+    - cmsis_msgq.messageq
+    - cmsis_mutex.mutex
+    - cmsis_mutex.mutex_lock_timeout
+    - cmsis_semaphore.semaphore
+    - cmsis_signal.signal_events_no_wait
+    - cmsis_signal.signal_events_timeout
+    - cmsis_signal.signal_events_signalled
+    - cmsis_signal.signal_events_isr
+    - thread_apis.thread_prio
+    - thread_apis.thread_apis
+    - thread_instance.thread_instances
+    - cmsis_timer.timer
   zvisor.portability.cmsis_rtos_v2:
     sysbuild: true
     platform_allow:
@@ -2691,6 +4002,43 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cmsis_event_flags.event_flags
+    - cmsis_event_flags.event_flags_static_allocation
+    - cmsis_event_flags.concurrent_wait
+    - cmsis_kernel.kernel_apis
+    - cmsis_kernel.delay
+    - cmsis_kernel.past_delay_until
+    - cmsis_kernel.wrap_delay_until
+    - cmsis_mempool.mempool_dynamic
+    - cmsis_mempool.mempool
+    - cmsis_mempool.mempool_static_allocation
+    - cmsis_msgq.messageq
+    - cmsis_msgq.messageq_static_allocation
+    - cmsis_mutex.mutex
+    - cmsis_mutex.mutex_lock_timeout
+    - cmsis_mutex.mutex_static_allocation
+    - cmsis_mutex.mutex_static_multiple_new
+    - cmsis_semaphore.semaphore
+    - cmsis_semaphore.semaphore_static_allocation
+    - cmsis_thread_apis.thread_apis_dynamic
+    - cmsis_thread_apis.thread_apis
+    - cmsis_thread_apis.thread_prio_dynamic
+    - cmsis_thread_apis.thread_prio
+    - cmsis_thread_apis.thread_join
+    - cmsis_thread_apis.thread_detached
+    - cmsis_thread_apis.thread_joinable_detach
+    - cmsis_thread_apis.thread_joinable_terminate
+    - cmsis_thread_apis.thread_apis_static_allocation
+    - cmsis_thread_apis.thread_apis_join_after_exit
+    - cmsis_thread_apis.thread_apis_multiple_new_static
+    - cmsis_thread_apis.thread_static_cb_reuse_preserves_thread_list
+    - cmsis_thread_flags.thread_flags_no_wait_timeout
+    - cmsis_thread_flags.thread_flags_signalled
+    - cmsis_thread_flags.thread_flags_isr
+    - cmsis_thread_flags.thread_flags_set_flags_not_waited_upon
+    - cmsis_timer.timer
+    - cmsis_timer.timer_static_allocation
   zvisor.portability.posix.barriers:
     sysbuild: true
     platform_allow:
@@ -2708,6 +4056,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_barriers.barrier
   zvisor.portability.posix.barriers.minimal:
     sysbuild: true
     platform_allow:
@@ -2726,6 +4076,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_barriers.barrier
   zvisor.portability.posix.barriers.picolibc:
     sysbuild: true
     platform_allow:
@@ -2743,6 +4095,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_barriers.barrier
   zvisor.portability.posix.c_lib_ext.picolibc:
     sysbuild: true
     platform_allow:
@@ -2760,6 +4114,16 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_c_lib_ext.fnmatch
+    - posix_c_lib_ext.getentropy_too_large
+    - posix_c_lib_ext.getentropy_null_buffer
+    - posix_c_lib_ext.getentropy_max_size
+    - posix_c_lib_ext.getentropy
+    - posix_c_lib_ext.getopt_basic
+    - posix_c_lib_ext.getopt
+    - posix_c_lib_ext.getopt_long
+    - posix_c_lib_ext.getopt_long_only
   zvisor.portability.posix.clock_selection:
     sysbuild: true
     platform_allow:
@@ -2777,6 +4141,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_clock_selection.clock_nanosleep_execution
+    - posix_clock_selection.pthread_condattr_getclock
+    - posix_clock_selection.pthread_condattr_setclock
   zvisor.portability.posix.clock_selection.minimal:
     sysbuild: true
     platform_allow:
@@ -2795,6 +4163,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_clock_selection.clock_nanosleep_execution
+    - posix_clock_selection.pthread_condattr_getclock
+    - posix_clock_selection.pthread_condattr_setclock
   zvisor.portability.posix.clock_selection.picolibc:
     sysbuild: true
     platform_allow:
@@ -2812,6 +4184,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_clock_selection.clock_nanosleep_execution
+    - posix_clock_selection.pthread_condattr_getclock
+    - posix_clock_selection.pthread_condattr_setclock
   zvisor.portability.posix.common:
     sysbuild: true
     platform_allow:
@@ -2829,6 +4205,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - clock.gettimeofday
   zvisor.portability.posix.common.minimal:
     sysbuild: true
     platform_allow:
@@ -2847,6 +4225,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - clock.gettimeofday
   zvisor.portability.posix.common.no_spin_validate:
     sysbuild: true
     platform_allow:
@@ -2865,6 +4245,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - clock.gettimeofday
   zvisor.portability.posix.common.picolibc:
     sysbuild: true
     platform_allow:
@@ -2883,6 +4265,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - clock.gettimeofday
   zvisor.portability.posix.common.signal.big_nsig:
     sysbuild: true
     platform_allow:
@@ -2901,6 +4285,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - clock.gettimeofday
   zvisor.portability.posix.common.signal.strsignal_no_desc:
     sysbuild: true
     platform_allow:
@@ -2919,6 +4305,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - clock.gettimeofday
   zvisor.portability.posix.common.userspace:
     sysbuild: true
     platform_allow:
@@ -2937,6 +4325,8 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - clock.gettimeofday
   zvisor.portability.posix.eventfd:
     sysbuild: true
     platform_allow:
@@ -2954,6 +4344,24 @@ tests:
     - tier-b
     - tier-b5
     - zvisor
+    testcases:
+    - eventfd.write_then_read
+    - eventfd.zero_shall_not_unblock
+    - eventfd.poll_timeout
+    - eventfd.poll_invalid_fd
+    - eventfd.set_poll_event_block
+    - eventfd.unset_poll_event_block
+    - eventfd.read_then_write_block
+    - eventfd.posix_read_then_write_block
+    - eventfd.write_while_pollin
+    - eventfd.read_while_pollout
+    - eventfd.read_then_close_block
+    - eventfd.set_flags
+    - eventfd.read_nonblock
+    - eventfd.set_poll_event_nonblock
+    - eventfd.unset_poll_event_nonblock
+    - eventfd.overflow
+    - eventfd.stress
   zvisor.portability.posix.eventfd.minimal:
     sysbuild: true
     platform_allow:
@@ -2972,6 +4380,24 @@ tests:
     - tier-b
     - tier-b5
     - zvisor
+    testcases:
+    - eventfd.write_then_read
+    - eventfd.zero_shall_not_unblock
+    - eventfd.poll_timeout
+    - eventfd.poll_invalid_fd
+    - eventfd.set_poll_event_block
+    - eventfd.unset_poll_event_block
+    - eventfd.read_then_write_block
+    - eventfd.posix_read_then_write_block
+    - eventfd.write_while_pollin
+    - eventfd.read_while_pollout
+    - eventfd.read_then_close_block
+    - eventfd.set_flags
+    - eventfd.read_nonblock
+    - eventfd.set_poll_event_nonblock
+    - eventfd.unset_poll_event_nonblock
+    - eventfd.overflow
+    - eventfd.stress
   zvisor.portability.posix.eventfd.picolibc:
     sysbuild: true
     platform_allow:
@@ -2989,6 +4415,24 @@ tests:
     - tier-b
     - tier-b5
     - zvisor
+    testcases:
+    - eventfd.write_then_read
+    - eventfd.zero_shall_not_unblock
+    - eventfd.poll_timeout
+    - eventfd.poll_invalid_fd
+    - eventfd.set_poll_event_block
+    - eventfd.unset_poll_event_block
+    - eventfd.read_then_write_block
+    - eventfd.posix_read_then_write_block
+    - eventfd.write_while_pollin
+    - eventfd.read_while_pollout
+    - eventfd.read_then_close_block
+    - eventfd.set_flags
+    - eventfd.read_nonblock
+    - eventfd.set_poll_event_nonblock
+    - eventfd.unset_poll_event_nonblock
+    - eventfd.overflow
+    - eventfd.stress
   zvisor.portability.posix.muti_process:
     sysbuild: true
     platform_allow:
@@ -3006,6 +4450,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_multi_process.getpid
+    - posix_multi_process.sleep
+    - posix_multi_process.times
   zvisor.portability.posix.muti_process.minimal:
     sysbuild: true
     platform_allow:
@@ -3024,6 +4472,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_multi_process.getpid
+    - posix_multi_process.sleep
+    - posix_multi_process.times
   zvisor.portability.posix.muti_process.picolibc:
     sysbuild: true
     platform_allow:
@@ -3041,6 +4493,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_multi_process.getpid
+    - posix_multi_process.sleep
+    - posix_multi_process.times
   zvisor.portability.posix.rwlocks:
     sysbuild: true
     platform_allow:
@@ -3058,6 +4514,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_rw_locks.rw_lock
+    - posix_rw_locks.pthread_rwlockattr_getpshared
+    - posix_rw_locks.pthread_rwlockattr_setpshared
   zvisor.portability.posix.rwlocks.minimal:
     sysbuild: true
     platform_allow:
@@ -3076,6 +4536,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_rw_locks.rw_lock
+    - posix_rw_locks.pthread_rwlockattr_getpshared
+    - posix_rw_locks.pthread_rwlockattr_setpshared
   zvisor.portability.posix.rwlocks.picolibc:
     sysbuild: true
     platform_allow:
@@ -3093,6 +4557,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_rw_locks.rw_lock
+    - posix_rw_locks.pthread_rwlockattr_getpshared
+    - posix_rw_locks.pthread_rwlockattr_setpshared
   zvisor.portability.posix.semaphores:
     sysbuild: true
     platform_allow:
@@ -3110,6 +4578,9 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_semaphores.semaphore
+    - posix_semaphores.named_semaphore
   zvisor.portability.posix.semaphores.minimal:
     sysbuild: true
     platform_allow:
@@ -3128,6 +4599,9 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_semaphores.semaphore
+    - posix_semaphores.named_semaphore
   zvisor.portability.posix.semaphores.picolibc:
     sysbuild: true
     platform_allow:
@@ -3145,6 +4619,9 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_semaphores.semaphore
+    - posix_semaphores.named_semaphore
   zvisor.portability.posix.signals:
     sysbuild: true
     platform_allow:
@@ -3162,6 +4639,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_signals.sigemptyset
+    - posix_signals.sigfillset
+    - posix_signals.sigaddset_oor
+    - posix_signals.sigaddset
+    - posix_signals.sigdelset_oor
+    - posix_signals.sigdelset
+    - posix_signals.sigismember_oor
+    - posix_signals.sigismember
+    - posix_signals.signal_strsignal
+    - posix_signals.pthread_sigmask
+    - posix_signals.sigprocmask
   zvisor.portability.posix.signals.big_nsig:
     sysbuild: true
     platform_allow:
@@ -3180,6 +4669,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_signals.sigemptyset
+    - posix_signals.sigfillset
+    - posix_signals.sigaddset_oor
+    - posix_signals.sigaddset
+    - posix_signals.sigdelset_oor
+    - posix_signals.sigdelset
+    - posix_signals.sigismember_oor
+    - posix_signals.sigismember
+    - posix_signals.signal_strsignal
+    - posix_signals.pthread_sigmask
+    - posix_signals.sigprocmask
   zvisor.portability.posix.signals.minimal:
     sysbuild: true
     platform_allow:
@@ -3198,6 +4699,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_signals.sigemptyset
+    - posix_signals.sigfillset
+    - posix_signals.sigaddset_oor
+    - posix_signals.sigaddset
+    - posix_signals.sigdelset_oor
+    - posix_signals.sigdelset
+    - posix_signals.sigismember_oor
+    - posix_signals.sigismember
+    - posix_signals.signal_strsignal
+    - posix_signals.pthread_sigmask
+    - posix_signals.sigprocmask
   zvisor.portability.posix.signals.picolibc:
     sysbuild: true
     platform_allow:
@@ -3215,6 +4728,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_signals.sigemptyset
+    - posix_signals.sigfillset
+    - posix_signals.sigaddset_oor
+    - posix_signals.sigaddset
+    - posix_signals.sigdelset_oor
+    - posix_signals.sigdelset
+    - posix_signals.sigismember_oor
+    - posix_signals.sigismember
+    - posix_signals.signal_strsignal
+    - posix_signals.pthread_sigmask
+    - posix_signals.sigprocmask
   zvisor.portability.posix.signals.strginal_no_desc:
     sysbuild: true
     platform_allow:
@@ -3233,6 +4758,18 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_signals.sigemptyset
+    - posix_signals.sigfillset
+    - posix_signals.sigaddset_oor
+    - posix_signals.sigaddset
+    - posix_signals.sigdelset_oor
+    - posix_signals.sigdelset
+    - posix_signals.sigismember_oor
+    - posix_signals.sigismember
+    - posix_signals.signal_strsignal
+    - posix_signals.pthread_sigmask
+    - posix_signals.sigprocmask
   zvisor.portability.posix.single_process:
     sysbuild: true
     platform_allow:
@@ -3251,6 +4788,15 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_single_process.confstr
+    - posix_single_process.getenv
+    - posix_single_process.getenv_r
+    - posix_single_process.setenv
+    - posix_single_process.unsetenv
+    - posix_single_process.watertight
+    - posix_single_process.posix_sysconf
+    - posix_single_process.uname
   zvisor.portability.posix.single_process.minimal:
     sysbuild: true
     platform_allow:
@@ -3269,6 +4815,15 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_single_process.confstr
+    - posix_single_process.getenv
+    - posix_single_process.getenv_r
+    - posix_single_process.setenv
+    - posix_single_process.unsetenv
+    - posix_single_process.watertight
+    - posix_single_process.posix_sysconf
+    - posix_single_process.uname
   zvisor.portability.posix.single_process.picolibc:
     sysbuild: true
     platform_allow:
@@ -3286,6 +4841,15 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_single_process.confstr
+    - posix_single_process.getenv
+    - posix_single_process.getenv_r
+    - posix_single_process.setenv
+    - posix_single_process.unsetenv
+    - posix_single_process.watertight
+    - posix_single_process.posix_sysconf
+    - posix_single_process.uname
   zvisor.portability.posix.spinlocks:
     sysbuild: true
     platform_allow:
@@ -3303,6 +4867,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_spinlocks.spin_init_destroy
+    - posix_spinlocks.spin_descriptor_leak
+    - posix_spinlocks.spin_lock_unlock
+    - posix_spinlocks.spin_destroyed_handle_invalidation
   zvisor.portability.posix.spinlocks.minimal:
     sysbuild: true
     platform_allow:
@@ -3321,6 +4890,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_spinlocks.spin_init_destroy
+    - posix_spinlocks.spin_descriptor_leak
+    - posix_spinlocks.spin_lock_unlock
+    - posix_spinlocks.spin_destroyed_handle_invalidation
   zvisor.portability.posix.spinlocks.no_spin_validate:
     sysbuild: true
     platform_allow:
@@ -3339,6 +4913,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_spinlocks.spin_init_destroy
+    - posix_spinlocks.spin_descriptor_leak
+    - posix_spinlocks.spin_lock_unlock
+    - posix_spinlocks.spin_destroyed_handle_invalidation
   zvisor.portability.posix.spinlocks.picolibc:
     sysbuild: true
     platform_allow:
@@ -3356,6 +4935,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_spinlocks.spin_init_destroy
+    - posix_spinlocks.spin_descriptor_leak
+    - posix_spinlocks.spin_lock_unlock
+    - posix_spinlocks.spin_destroyed_handle_invalidation
   zvisor.portability.posix.system_database:
     sysbuild: true
     platform_allow:
@@ -3373,6 +4957,9 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - grp.grp_stubs
+    - pwd.pwd_stubs
   zvisor.portability.posix.system_database.minimal:
     sysbuild: true
     platform_allow:
@@ -3391,6 +4978,9 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - grp.grp_stubs
+    - pwd.pwd_stubs
   zvisor.portability.posix.system_database.picolibc:
     sysbuild: true
     platform_allow:
@@ -3408,6 +4998,9 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - grp.grp_stubs
+    - pwd.pwd_stubs
   zvisor.posix.threads_base.dynamic_stack:
     sysbuild: true
     platform_allow:
@@ -3426,6 +5019,58 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cond.cond_resource_exhausted
+    - cond.cond_resource_leak
+    - cond.pthread_condattr
+    - cond.cond_init_existing_initialized_condattr
+    - cond.cond_broadcast_static_init_pthread_cond_t
+    - cond.cond_signal_static_init_pthread_cond_t
+    - cond.cond_static_initializer_multithread
+    - cond.cond_static_initializer_contention
+    - key.key_1toN_thread
+    - key.key_Nto1_thread
+    - key.key_resource_leak
+    - key.correct_key_is_deleted
+    - key.thread_specific_data_deallocation
+    - key.key_delete_active_thread
+    - key.destructor_called_for_every_key
+    - key.destructor_iterations_bounded
+    - mutex.mutex_prioceiling_stubs
+    - mutex.mutex_normal
+    - mutex.mutex_recursive
+    - mutex.mutex_resource_exhausted
+    - mutex.mutex_resource_leak
+    - mutex.mutex_timedlock
+    - mutex.mutex_static_initializer
+    - mutex.mutex_static_initializer_after_destroy
+    - mutex_attr.pthread_mutexattr_init
+    - mutex_attr.pthread_mutexattr_destroy
+    - pthread.pthread_priority_conversion
+    - pthread.pthread_execution
+    - pthread.pthread_termination
+    - pthread.pthread_tryjoin
+    - pthread.pthread_timedjoin
+    - pthread.pthread_descriptor_leak
+    - pthread.pthread_equal
+    - pthread.pthread_cleanup
+    - pthread.pthread_testcancel
+    - pthread.pthread_setschedprio
+    - pthread_attr.null_attr
+    - pthread_attr.pthread_attr_static_corner_cases
+    - pthread_attr.pthread_attr_init_destroy
+    - pthread_attr.pthread_attr_getschedparam
+    - pthread_attr.pthread_attr_setschedparam
+    - pthread_attr.pthread_attr_getschedpolicy
+    - pthread_attr.pthread_attr_setschedpolicy
+    - pthread_attr.pthread_attr_getscope
+    - pthread_attr.pthread_attr_setscope
+    - pthread_attr.pthread_attr_getinheritsched
+    - pthread_attr.pthread_attr_setinheritsched
+    - pthread_attr.pthread_attr_large_stacksize
+    - pthread_attr.pthread_attr_getdetachstate
+    - pthread_attr.pthread_attr_setdetachstate
+    - pthread_attr.pthread_attr_policy_and_priority_limits
   zvisor.posix.threads_base.static_stack:
     sysbuild: true
     platform_allow:
@@ -3444,6 +5089,58 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cond.cond_resource_exhausted
+    - cond.cond_resource_leak
+    - cond.pthread_condattr
+    - cond.cond_init_existing_initialized_condattr
+    - cond.cond_broadcast_static_init_pthread_cond_t
+    - cond.cond_signal_static_init_pthread_cond_t
+    - cond.cond_static_initializer_multithread
+    - cond.cond_static_initializer_contention
+    - key.key_1toN_thread
+    - key.key_Nto1_thread
+    - key.key_resource_leak
+    - key.correct_key_is_deleted
+    - key.thread_specific_data_deallocation
+    - key.key_delete_active_thread
+    - key.destructor_called_for_every_key
+    - key.destructor_iterations_bounded
+    - mutex.mutex_prioceiling_stubs
+    - mutex.mutex_normal
+    - mutex.mutex_recursive
+    - mutex.mutex_resource_exhausted
+    - mutex.mutex_resource_leak
+    - mutex.mutex_timedlock
+    - mutex.mutex_static_initializer
+    - mutex.mutex_static_initializer_after_destroy
+    - mutex_attr.pthread_mutexattr_init
+    - mutex_attr.pthread_mutexattr_destroy
+    - pthread.pthread_priority_conversion
+    - pthread.pthread_execution
+    - pthread.pthread_termination
+    - pthread.pthread_tryjoin
+    - pthread.pthread_timedjoin
+    - pthread.pthread_descriptor_leak
+    - pthread.pthread_equal
+    - pthread.pthread_cleanup
+    - pthread.pthread_testcancel
+    - pthread.pthread_setschedprio
+    - pthread_attr.null_attr
+    - pthread_attr.pthread_attr_static_corner_cases
+    - pthread_attr.pthread_attr_init_destroy
+    - pthread_attr.pthread_attr_getschedparam
+    - pthread_attr.pthread_attr_setschedparam
+    - pthread_attr.pthread_attr_getschedpolicy
+    - pthread_attr.pthread_attr_setschedpolicy
+    - pthread_attr.pthread_attr_getscope
+    - pthread_attr.pthread_attr_setscope
+    - pthread_attr.pthread_attr_getinheritsched
+    - pthread_attr.pthread_attr_setinheritsched
+    - pthread_attr.pthread_attr_large_stacksize
+    - pthread_attr.pthread_attr_getdetachstate
+    - pthread_attr.pthread_attr_setdetachstate
+    - pthread_attr.pthread_attr_policy_and_priority_limits
   zvisor.posix.threads_base.tls:
     sysbuild: true
     platform_allow:
@@ -3462,6 +5159,58 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cond.cond_resource_exhausted
+    - cond.cond_resource_leak
+    - cond.pthread_condattr
+    - cond.cond_init_existing_initialized_condattr
+    - cond.cond_broadcast_static_init_pthread_cond_t
+    - cond.cond_signal_static_init_pthread_cond_t
+    - cond.cond_static_initializer_multithread
+    - cond.cond_static_initializer_contention
+    - key.key_1toN_thread
+    - key.key_Nto1_thread
+    - key.key_resource_leak
+    - key.correct_key_is_deleted
+    - key.thread_specific_data_deallocation
+    - key.key_delete_active_thread
+    - key.destructor_called_for_every_key
+    - key.destructor_iterations_bounded
+    - mutex.mutex_prioceiling_stubs
+    - mutex.mutex_normal
+    - mutex.mutex_recursive
+    - mutex.mutex_resource_exhausted
+    - mutex.mutex_resource_leak
+    - mutex.mutex_timedlock
+    - mutex.mutex_static_initializer
+    - mutex.mutex_static_initializer_after_destroy
+    - mutex_attr.pthread_mutexattr_init
+    - mutex_attr.pthread_mutexattr_destroy
+    - pthread.pthread_priority_conversion
+    - pthread.pthread_execution
+    - pthread.pthread_termination
+    - pthread.pthread_tryjoin
+    - pthread.pthread_timedjoin
+    - pthread.pthread_descriptor_leak
+    - pthread.pthread_equal
+    - pthread.pthread_cleanup
+    - pthread.pthread_testcancel
+    - pthread.pthread_setschedprio
+    - pthread_attr.null_attr
+    - pthread_attr.pthread_attr_static_corner_cases
+    - pthread_attr.pthread_attr_init_destroy
+    - pthread_attr.pthread_attr_getschedparam
+    - pthread_attr.pthread_attr_setschedparam
+    - pthread_attr.pthread_attr_getschedpolicy
+    - pthread_attr.pthread_attr_setschedpolicy
+    - pthread_attr.pthread_attr_getscope
+    - pthread_attr.pthread_attr_setscope
+    - pthread_attr.pthread_attr_getinheritsched
+    - pthread_attr.pthread_attr_setinheritsched
+    - pthread_attr.pthread_attr_large_stacksize
+    - pthread_attr.pthread_attr_getdetachstate
+    - pthread_attr.pthread_attr_setdetachstate
+    - pthread_attr.pthread_attr_policy_and_priority_limits
   zvisor.portability.posix.threads_ext:
     sysbuild: true
     platform_allow:
@@ -3479,6 +5228,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_threads_ext.pthread_attr_getguardsize
+    - posix_threads_ext.pthread_attr_setguardsize
+    - posix_threads_ext.pthread_mutexattr_gettype
+    - posix_threads_ext.pthread_mutexattr_settype
   zvisor.portability.posix.threads_ext.minimal:
     sysbuild: true
     platform_allow:
@@ -3497,6 +5251,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_threads_ext.pthread_attr_getguardsize
+    - posix_threads_ext.pthread_attr_setguardsize
+    - posix_threads_ext.pthread_mutexattr_gettype
+    - posix_threads_ext.pthread_mutexattr_settype
   zvisor.portability.posix.threads_ext.picolibc:
     sysbuild: true
     platform_allow:
@@ -3514,6 +5273,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_threads_ext.pthread_attr_getguardsize
+    - posix_threads_ext.pthread_attr_setguardsize
+    - posix_threads_ext.pthread_mutexattr_gettype
+    - posix_threads_ext.pthread_mutexattr_settype
   zvisor.portability.posix.timers:
     sysbuild: true
     platform_allow:
@@ -3531,6 +5295,26 @@ tests:
     - tier-a2
     - timers
     - zvisor
+    testcases:
+    - posix_timers.clock_gettime
+    - posix_timers.clock_settime
+    - posix_timers.realtime
+    - posix_timers.clock_getcpuclockid
+    - posix_timers.clock_getres
+    - posix_timers.nanosleep_errors_errno
+    - posix_timers.clock_nanosleep_errors_errno
+    - posix_timers.clock_nanosleep_large_expired_deadline
+    - posix_timers.nanosleep_execution
+    - posix_timers.usleep
+    - posix_timers.CLOCK_REALTIME__SIGEV_SIGNAL
+    - posix_timers.CLOCK_REALTIME__SIGEV_THREAD
+    - posix_timers.CLOCK_MONOTONIC__SIGEV_SIGNAL
+    - posix_timers.CLOCK_MONOTONIC__SIGEV_THREAD
+    - posix_timers.timer_overrun
+    - posix_timers.one_shot__SIGEV_SIGNAL
+    - posix_timers.TIMER_ABSTIME_reference_clock
+    - posix_timers.TIMER_ABSTIME_large_timeout
+    - posix_timers.timer_delete_waits_for_handler
   zvisor.portability.posix.timers.minimal:
     sysbuild: true
     platform_allow:
@@ -3549,6 +5333,26 @@ tests:
     - tier-a2
     - timers
     - zvisor
+    testcases:
+    - posix_timers.clock_gettime
+    - posix_timers.clock_settime
+    - posix_timers.realtime
+    - posix_timers.clock_getcpuclockid
+    - posix_timers.clock_getres
+    - posix_timers.nanosleep_errors_errno
+    - posix_timers.clock_nanosleep_errors_errno
+    - posix_timers.clock_nanosleep_large_expired_deadline
+    - posix_timers.nanosleep_execution
+    - posix_timers.usleep
+    - posix_timers.CLOCK_REALTIME__SIGEV_SIGNAL
+    - posix_timers.CLOCK_REALTIME__SIGEV_THREAD
+    - posix_timers.CLOCK_MONOTONIC__SIGEV_SIGNAL
+    - posix_timers.CLOCK_MONOTONIC__SIGEV_THREAD
+    - posix_timers.timer_overrun
+    - posix_timers.one_shot__SIGEV_SIGNAL
+    - posix_timers.TIMER_ABSTIME_reference_clock
+    - posix_timers.TIMER_ABSTIME_large_timeout
+    - posix_timers.timer_delete_waits_for_handler
   zvisor.portability.posix.timers.picolibc:
     sysbuild: true
     platform_allow:
@@ -3566,6 +5370,26 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - posix_timers.clock_gettime
+    - posix_timers.clock_settime
+    - posix_timers.realtime
+    - posix_timers.clock_getcpuclockid
+    - posix_timers.clock_getres
+    - posix_timers.nanosleep_errors_errno
+    - posix_timers.clock_nanosleep_errors_errno
+    - posix_timers.clock_nanosleep_large_expired_deadline
+    - posix_timers.nanosleep_execution
+    - posix_timers.usleep
+    - posix_timers.CLOCK_REALTIME__SIGEV_SIGNAL
+    - posix_timers.CLOCK_REALTIME__SIGEV_THREAD
+    - posix_timers.CLOCK_MONOTONIC__SIGEV_SIGNAL
+    - posix_timers.CLOCK_MONOTONIC__SIGEV_THREAD
+    - posix_timers.timer_overrun
+    - posix_timers.one_shot__SIGEV_SIGNAL
+    - posix_timers.TIMER_ABSTIME_reference_clock
+    - posix_timers.TIMER_ABSTIME_large_timeout
+    - posix_timers.timer_delete_waits_for_handler
   zvisor.portability.posix.xsi_realtime:
     sysbuild: true
     platform_allow:
@@ -3585,6 +5409,26 @@ tests:
     - zvisor
     modules:
     - fatfs
+    testcases:
+    - xsi_realtime.sched_getparam
+    - xsi_realtime.sched_getscheduler
+    - xsi_realtime.sched_setparam
+    - xsi_realtime.sched_setscheduler
+    - xsi_realtime.sched_rr_get_interval
+    - xsi_realtime.mqueue
+    - xsi_realtime.mqueue_notify_basic
+    - xsi_realtime.mqueue_notify_thread
+    - xsi_realtime.mqueue_notify_non_empty_queue
+    - xsi_realtime.mqueue_notify_errors
+    - xsi_realtime.mqueue_unlink_enoent
+    - xsi_realtime.mqueue_open_and_unlink_multiple
+    - xsi_realtime.shm_open
+    - xsi_realtime.shm_unlink
+    - xsi_realtime.shm_read_write
+    - xsi_realtime.shm_mmap
+    - xsi_realtime.shm_open_fd_leak
+    - xsi_realtime.fs_sync
+    - xsi_realtime.fs_datasync
   zvisor.portability.posix.xsi_realtime.minimal:
     sysbuild: true
     platform_allow:
@@ -3605,6 +5449,26 @@ tests:
     - zvisor
     modules:
     - fatfs
+    testcases:
+    - xsi_realtime.sched_getparam
+    - xsi_realtime.sched_getscheduler
+    - xsi_realtime.sched_setparam
+    - xsi_realtime.sched_setscheduler
+    - xsi_realtime.sched_rr_get_interval
+    - xsi_realtime.mqueue
+    - xsi_realtime.mqueue_notify_basic
+    - xsi_realtime.mqueue_notify_thread
+    - xsi_realtime.mqueue_notify_non_empty_queue
+    - xsi_realtime.mqueue_notify_errors
+    - xsi_realtime.mqueue_unlink_enoent
+    - xsi_realtime.mqueue_open_and_unlink_multiple
+    - xsi_realtime.shm_open
+    - xsi_realtime.shm_unlink
+    - xsi_realtime.shm_read_write
+    - xsi_realtime.shm_mmap
+    - xsi_realtime.shm_open_fd_leak
+    - xsi_realtime.fs_sync
+    - xsi_realtime.fs_datasync
   zvisor.portability.posix.xsi_realtime.picolibc:
     sysbuild: true
     platform_allow:
@@ -3624,6 +5488,26 @@ tests:
     - zvisor
     modules:
     - fatfs
+    testcases:
+    - xsi_realtime.sched_getparam
+    - xsi_realtime.sched_getscheduler
+    - xsi_realtime.sched_setparam
+    - xsi_realtime.sched_setscheduler
+    - xsi_realtime.sched_rr_get_interval
+    - xsi_realtime.mqueue
+    - xsi_realtime.mqueue_notify_basic
+    - xsi_realtime.mqueue_notify_thread
+    - xsi_realtime.mqueue_notify_non_empty_queue
+    - xsi_realtime.mqueue_notify_errors
+    - xsi_realtime.mqueue_unlink_enoent
+    - xsi_realtime.mqueue_open_and_unlink_multiple
+    - xsi_realtime.shm_open
+    - xsi_realtime.shm_unlink
+    - xsi_realtime.shm_read_write
+    - xsi_realtime.shm_mmap
+    - xsi_realtime.shm_open_fd_leak
+    - xsi_realtime.fs_sync
+    - xsi_realtime.fs_datasync
   zvisor.portability.xsi.single_process:
     sysbuild: true
     platform_allow:
@@ -3643,6 +5527,10 @@ tests:
     - tier-a2
     - xsi
     - zvisor
+    testcases:
+    - xsi_single_process.gethostid
+    - xsi_single_process.gettimeofday
+    - xsi_single_process.putenv
   zvisor.portability.xsi.single_process.minimal:
     sysbuild: true
     platform_allow:
@@ -3662,6 +5550,10 @@ tests:
     - tier-a2
     - xsi
     - zvisor
+    testcases:
+    - xsi_single_process.gethostid
+    - xsi_single_process.gettimeofday
+    - xsi_single_process.putenv
   zvisor.portability.xsi.single_process.picolibc:
     sysbuild: true
     platform_allow:
@@ -3679,6 +5571,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - xsi_single_process.gethostid
+    - xsi_single_process.gettimeofday
+    - xsi_single_process.putenv
   zvisor.portability.posix.xsi_streams:
     sysbuild: true
     platform_allow:
@@ -3696,6 +5592,13 @@ tests:
     - tier-a2
     - xsi_streams
     - zvisor
+    testcases:
+    - xsi_streams.putmsg
+    - xsi_streams.fdetach
+    - xsi_streams.fattach
+    - xsi_streams.getmsg
+    - xsi_streams.getpmsg
+    - xsi_streams.isastream
   zvisor.portability.posix.xsi_streams.minimal:
     sysbuild: true
     platform_allow:
@@ -3714,6 +5617,13 @@ tests:
     - tier-a2
     - xsi_streams
     - zvisor
+    testcases:
+    - xsi_streams.putmsg
+    - xsi_streams.fdetach
+    - xsi_streams.fattach
+    - xsi_streams.getmsg
+    - xsi_streams.getpmsg
+    - xsi_streams.isastream
   zvisor.portability.posix.xsi_streams.picolibc:
     sysbuild: true
     platform_allow:
@@ -3731,6 +5641,13 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - xsi_streams.putmsg
+    - xsi_streams.fdetach
+    - xsi_streams.fattach
+    - xsi_streams.getmsg
+    - xsi_streams.getpmsg
+    - xsi_streams.isastream
   zvisor.portability.xsi.system.logging:
     sysbuild: true
     platform_allow:
@@ -3747,6 +5664,8 @@ tests:
     - tier-a2
     - xsi.system.logging
     - zvisor
+    testcases:
+    - xsi_system_logging.syslog
   zvisor.portability.xsi.system.logging.minimal:
     sysbuild: true
     platform_allow:
@@ -3764,6 +5683,8 @@ tests:
     - tier-a2
     - xsi.system.logging
     - zvisor
+    testcases:
+    - xsi_system_logging.syslog
   zvisor.portability.xsi.system.logging.picolibc:
     sysbuild: true
     platform_allow:
@@ -3781,6 +5702,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - xsi_system_logging.syslog
   zvisor.portability.posix.xsi_threads_ext:
     sysbuild: true
     platform_allow:
@@ -3798,6 +5721,12 @@ tests:
     - tier-a2
     - xsi_threads_ext
     - zvisor
+    testcases:
+    - xsi_threads_ext.pthread_attr_getstack
+    - xsi_threads_ext.pthread_attr_setstack
+    - xsi_threads_ext.pthread_set_get_concurrency
+    - xsi_threads_ext.pthread_attr_getstacksize
+    - xsi_threads_ext.pthread_attr_setstacksize
   zvisor.portability.posix.xsi_threads_ext.minimal:
     sysbuild: true
     platform_allow:
@@ -3816,6 +5745,12 @@ tests:
     - tier-a2
     - xsi_threads_ext
     - zvisor
+    testcases:
+    - xsi_threads_ext.pthread_attr_getstack
+    - xsi_threads_ext.pthread_attr_setstack
+    - xsi_threads_ext.pthread_set_get_concurrency
+    - xsi_threads_ext.pthread_attr_getstacksize
+    - xsi_threads_ext.pthread_attr_setstacksize
   zvisor.portability.posix.xsi_threads_ext.picolibc:
     sysbuild: true
     platform_allow:
@@ -3833,6 +5768,12 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - xsi_threads_ext.pthread_attr_getstack
+    - xsi_threads_ext.pthread_attr_setstack
+    - xsi_threads_ext.pthread_set_get_concurrency
+    - xsi_threads_ext.pthread_attr_getstacksize
+    - xsi_threads_ext.pthread_attr_setstacksize
   zvisor.portability.posix.xsi_threads_ext.static_stack:
     sysbuild: true
     platform_allow:
@@ -3851,6 +5792,12 @@ tests:
     - tier-a2
     - xsi_threads_ext
     - zvisor
+    testcases:
+    - xsi_threads_ext.pthread_attr_getstack
+    - xsi_threads_ext.pthread_attr_setstack
+    - xsi_threads_ext.pthread_set_get_concurrency
+    - xsi_threads_ext.pthread_attr_getstacksize
+    - xsi_threads_ext.pthread_attr_setstacksize
   zvisor.crypto.rng:
     sysbuild: true
     platform_allow:
@@ -3869,6 +5816,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - rng_common.rand32
+    - rng_common.rand_user
   zvisor.crypto.rng.random_sw_systimer:
     sysbuild: true
     platform_allow:
@@ -3888,6 +5838,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - rng_common.rand32
+    - rng_common.rand_user
   zvisor.crypto.rng.userspace:
     sysbuild: true
     platform_allow:
@@ -3907,6 +5860,9 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - rng_common.rand32
+    - rng_common.rand_user
   zvisor.rtio.api:
     sysbuild: true
     platform_allow:
@@ -3924,6 +5880,36 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - rtio_api.rtio_simple
+    - rtio_api.rtio_no_response
+    - rtio_api.rtio_chain
+    - rtio_api.rtio_multiple_chains
+    - rtio_api.rtio_syscalls
+    - rtio_api.rtio_simple_mempool
+    - rtio_api.rtio_simple_cancel
+    - rtio_api.rtio_cancel_completed
+    - rtio_api.rtio_cancel_completed_user
+    - rtio_api.rtio_sqe_handle_identity
+    - rtio_api.rtio_sqe_handle_generation
+    - rtio_api.rtio_chain_cancel
+    - rtio_api.rtio_transaction_cancel
+    - rtio_api.rtio_chain_cancel_member
+    - rtio_api.rtio_chain_cancel_cascade
+    - rtio_api.rtio_cancel_completion
+    - rtio_api.rtio_multishot
+    - rtio_api.rtio_multishot_are_not_resubmitted_when_failed
+    - rtio_api.rtio_transaction_mempool
+    - rtio_api.rtio_release_buffer_rounds_up
+    - rtio_api.rtio_transaction
+    - rtio_api.rtio_cqe_count_overflow
+    - rtio_api.rtio_throughput
+    - rtio_api.rtio_callback_chaining
+    - rtio_api.rtio_await
+    - rtio_api.rtio_callbacks
+    - rtio_api.rtio_acquire_array
+    - rtio_api.rtio_cqe_callback
+    - rtio_pool.rtio_pool_acquire_release
   zvisor.rtio.api.no_cqe_callback:
     sysbuild: true
     platform_allow:
@@ -3941,6 +5927,36 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - rtio_api.rtio_simple
+    - rtio_api.rtio_no_response
+    - rtio_api.rtio_chain
+    - rtio_api.rtio_multiple_chains
+    - rtio_api.rtio_syscalls
+    - rtio_api.rtio_simple_mempool
+    - rtio_api.rtio_simple_cancel
+    - rtio_api.rtio_cancel_completed
+    - rtio_api.rtio_cancel_completed_user
+    - rtio_api.rtio_sqe_handle_identity
+    - rtio_api.rtio_sqe_handle_generation
+    - rtio_api.rtio_chain_cancel
+    - rtio_api.rtio_transaction_cancel
+    - rtio_api.rtio_chain_cancel_member
+    - rtio_api.rtio_chain_cancel_cascade
+    - rtio_api.rtio_cancel_completion
+    - rtio_api.rtio_multishot
+    - rtio_api.rtio_multishot_are_not_resubmitted_when_failed
+    - rtio_api.rtio_transaction_mempool
+    - rtio_api.rtio_release_buffer_rounds_up
+    - rtio_api.rtio_transaction
+    - rtio_api.rtio_cqe_count_overflow
+    - rtio_api.rtio_throughput
+    - rtio_api.rtio_callback_chaining
+    - rtio_api.rtio_await
+    - rtio_api.rtio_callbacks
+    - rtio_api.rtio_acquire_array
+    - rtio_api.rtio_cqe_callback
+    - rtio_pool.rtio_pool_acquire_release
   zvisor.rtio.api.no_op_delay:
     sysbuild: true
     platform_allow:
@@ -3958,6 +5974,36 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - rtio_api.rtio_simple
+    - rtio_api.rtio_no_response
+    - rtio_api.rtio_chain
+    - rtio_api.rtio_multiple_chains
+    - rtio_api.rtio_syscalls
+    - rtio_api.rtio_simple_mempool
+    - rtio_api.rtio_simple_cancel
+    - rtio_api.rtio_cancel_completed
+    - rtio_api.rtio_cancel_completed_user
+    - rtio_api.rtio_sqe_handle_identity
+    - rtio_api.rtio_sqe_handle_generation
+    - rtio_api.rtio_chain_cancel
+    - rtio_api.rtio_transaction_cancel
+    - rtio_api.rtio_chain_cancel_member
+    - rtio_api.rtio_chain_cancel_cascade
+    - rtio_api.rtio_cancel_completion
+    - rtio_api.rtio_multishot
+    - rtio_api.rtio_multishot_are_not_resubmitted_when_failed
+    - rtio_api.rtio_transaction_mempool
+    - rtio_api.rtio_release_buffer_rounds_up
+    - rtio_api.rtio_transaction
+    - rtio_api.rtio_cqe_count_overflow
+    - rtio_api.rtio_throughput
+    - rtio_api.rtio_callback_chaining
+    - rtio_api.rtio_await
+    - rtio_api.rtio_callbacks
+    - rtio_api.rtio_acquire_array
+    - rtio_api.rtio_cqe_callback
+    - rtio_pool.rtio_pool_acquire_release
   zvisor.rtio.api.submit_sem:
     sysbuild: true
     platform_allow:
@@ -3975,6 +6021,36 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - rtio_api.rtio_simple
+    - rtio_api.rtio_no_response
+    - rtio_api.rtio_chain
+    - rtio_api.rtio_multiple_chains
+    - rtio_api.rtio_syscalls
+    - rtio_api.rtio_simple_mempool
+    - rtio_api.rtio_simple_cancel
+    - rtio_api.rtio_cancel_completed
+    - rtio_api.rtio_cancel_completed_user
+    - rtio_api.rtio_sqe_handle_identity
+    - rtio_api.rtio_sqe_handle_generation
+    - rtio_api.rtio_chain_cancel
+    - rtio_api.rtio_transaction_cancel
+    - rtio_api.rtio_chain_cancel_member
+    - rtio_api.rtio_chain_cancel_cascade
+    - rtio_api.rtio_cancel_completion
+    - rtio_api.rtio_multishot
+    - rtio_api.rtio_multishot_are_not_resubmitted_when_failed
+    - rtio_api.rtio_transaction_mempool
+    - rtio_api.rtio_release_buffer_rounds_up
+    - rtio_api.rtio_transaction
+    - rtio_api.rtio_cqe_count_overflow
+    - rtio_api.rtio_throughput
+    - rtio_api.rtio_callback_chaining
+    - rtio_api.rtio_await
+    - rtio_api.rtio_callbacks
+    - rtio_api.rtio_acquire_array
+    - rtio_api.rtio_cqe_callback
+    - rtio_pool.rtio_pool_acquire_release
   zvisor.rtio.api.userspace:
     sysbuild: true
     platform_allow:
@@ -3993,6 +6069,36 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - rtio_api.rtio_simple
+    - rtio_api.rtio_no_response
+    - rtio_api.rtio_chain
+    - rtio_api.rtio_multiple_chains
+    - rtio_api.rtio_syscalls
+    - rtio_api.rtio_simple_mempool
+    - rtio_api.rtio_simple_cancel
+    - rtio_api.rtio_cancel_completed
+    - rtio_api.rtio_cancel_completed_user
+    - rtio_api.rtio_sqe_handle_identity
+    - rtio_api.rtio_sqe_handle_generation
+    - rtio_api.rtio_chain_cancel
+    - rtio_api.rtio_transaction_cancel
+    - rtio_api.rtio_chain_cancel_member
+    - rtio_api.rtio_chain_cancel_cascade
+    - rtio_api.rtio_cancel_completion
+    - rtio_api.rtio_multishot
+    - rtio_api.rtio_multishot_are_not_resubmitted_when_failed
+    - rtio_api.rtio_transaction_mempool
+    - rtio_api.rtio_release_buffer_rounds_up
+    - rtio_api.rtio_transaction
+    - rtio_api.rtio_cqe_count_overflow
+    - rtio_api.rtio_throughput
+    - rtio_api.rtio_callback_chaining
+    - rtio_api.rtio_await
+    - rtio_api.rtio_callbacks
+    - rtio_api.rtio_acquire_array
+    - rtio_api.rtio_cqe_callback
+    - rtio_pool.rtio_pool_acquire_release
   zvisor.rtio.api.userspace.submit_sem:
     sysbuild: true
     platform_allow:
@@ -4011,6 +6117,36 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - rtio_api.rtio_simple
+    - rtio_api.rtio_no_response
+    - rtio_api.rtio_chain
+    - rtio_api.rtio_multiple_chains
+    - rtio_api.rtio_syscalls
+    - rtio_api.rtio_simple_mempool
+    - rtio_api.rtio_simple_cancel
+    - rtio_api.rtio_cancel_completed
+    - rtio_api.rtio_cancel_completed_user
+    - rtio_api.rtio_sqe_handle_identity
+    - rtio_api.rtio_sqe_handle_generation
+    - rtio_api.rtio_chain_cancel
+    - rtio_api.rtio_transaction_cancel
+    - rtio_api.rtio_chain_cancel_member
+    - rtio_api.rtio_chain_cancel_cascade
+    - rtio_api.rtio_cancel_completion
+    - rtio_api.rtio_multishot
+    - rtio_api.rtio_multishot_are_not_resubmitted_when_failed
+    - rtio_api.rtio_transaction_mempool
+    - rtio_api.rtio_release_buffer_rounds_up
+    - rtio_api.rtio_transaction
+    - rtio_api.rtio_cqe_count_overflow
+    - rtio_api.rtio_throughput
+    - rtio_api.rtio_callback_chaining
+    - rtio_api.rtio_await
+    - rtio_api.rtio_callbacks
+    - rtio_api.rtio_acquire_array
+    - rtio_api.rtio_cqe_callback
+    - rtio_pool.rtio_pool_acquire_release
   zvisor.rtio.workq:
     sysbuild: true
     platform_allow:
@@ -4027,6 +6163,12 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - rtio_work.work_decouples_submission
+    - rtio_work.work_supports_batching_submissions
+    - rtio_work.work_supports_working_same_prio_items_on_separate_threads
+    - rtio_work.work_supports_preempting_on_higher_prio_submissions
+    - rtio_work.used_count_keeps_track_of_alloc_items
   zvisor.secure_storage.psa.its.secure_storage.custom.both:
     sysbuild: true
     platform_allow:
@@ -4047,6 +6189,11 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - secure_storage_psa_its.all_sizes
+    - secure_storage_psa_its.all_offsets
+    - secure_storage_psa_its.max_num_entries
+    - secure_storage_psa_its.write_once_flag
   zvisor.secure_storage.psa.its.secure_storage.custom.store:
     sysbuild: true
     platform_allow:
@@ -4067,6 +6214,11 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - secure_storage_psa_its.all_sizes
+    - secure_storage_psa_its.all_offsets
+    - secure_storage_psa_its.max_num_entries
+    - secure_storage_psa_its.write_once_flag
   zvisor.shell.sched_stats:
     sysbuild: true
     platform_allow:
@@ -4086,6 +6238,15 @@ tests:
     - tier-b4
     - zvisor
     harness: ztest
+    testcases:
+    - sched_stats.cpus
+    - sched_stats.cpus_delta_interval
+    - sched_stats.threads
+    - sched_stats.threads_delta_self_window
+    - sched_stats.threads_delta_interval
+    - sched_stats.top_terminates
+    - sched_stats.top_bounded_count
+    - sched_stats.invalid_options
   zvisor.shell.sched_stats.no_stack_info:
     sysbuild: true
     platform_allow:
@@ -4105,6 +6266,15 @@ tests:
     - tier-b4
     - zvisor
     harness: ztest
+    testcases:
+    - sched_stats.cpus
+    - sched_stats.cpus_delta_interval
+    - sched_stats.threads
+    - sched_stats.threads_delta_self_window
+    - sched_stats.threads_delta_interval
+    - sched_stats.top_terminates
+    - sched_stats.top_bounded_count
+    - sched_stats.invalid_options
   zvisor.shell.sched_stats.reduced_integral:
     sysbuild: true
     platform_allow:
@@ -4124,6 +6294,15 @@ tests:
     - tier-b4
     - zvisor
     harness: ztest
+    testcases:
+    - sched_stats.cpus
+    - sched_stats.cpus_delta_interval
+    - sched_stats.threads
+    - sched_stats.threads_delta_self_window
+    - sched_stats.threads_delta_interval
+    - sched_stats.top_terminates
+    - sched_stats.top_bounded_count
+    - sched_stats.invalid_options
   zvisor.shell.core:
     sysbuild: true
     platform_allow:
@@ -4140,6 +6319,37 @@ tests:
     - tier-b
     - tier-b4
     - zvisor
+    testcases:
+    - shell_1cpu.cmd_help
+    - sh.cmd_clear
+    - sh.cmd_shell
+    - sh.cmd_history
+    - sh.alias_root_tab_completion
+    - sh.builtin_alias_tab_completion
+    - sh.alias_subcommand_tab_completion
+    - sh.alias_partial_subcommand_tab_completion
+    - sh.alias_collision_prefers_command
+    - sh.alias_collision_prefers_selected_command
+    - sh.cmd_resize
+    - sh.shell_module
+    - sh.shell_wildcards_static
+    - sh.shell_wildcards_dynamic
+    - sh.shell_wildcards_no_match
+    - sh.cmd_select
+    - sh.set_root_cmd
+    - sh.shell_fprintf
+    - sh.shell_set_bypass
+    - sh.cmd_mand_1_opt_raw
+    - sh.mand_2_opt_raw
+    - sh.max_argc
+    - sh.cmd_dict
+    - sh.section_cmd
+    - sh.shell_readline_errors
+    - sh.shell_readline_canceled
+    - sh.shell_readline_outside_cmd_ctx
+    - sh.shell_readline_success
+    - sh.cmd_concurrent_fprintf
+    - sh.shell_log_panic_while_locked
   zvisor.shell.core.log_backend:
     sysbuild: true
     platform_allow:
@@ -4157,6 +6367,37 @@ tests:
     - tier-b
     - tier-b4
     - zvisor
+    testcases:
+    - shell_1cpu.cmd_help
+    - sh.cmd_clear
+    - sh.cmd_shell
+    - sh.cmd_history
+    - sh.alias_root_tab_completion
+    - sh.builtin_alias_tab_completion
+    - sh.alias_subcommand_tab_completion
+    - sh.alias_partial_subcommand_tab_completion
+    - sh.alias_collision_prefers_command
+    - sh.alias_collision_prefers_selected_command
+    - sh.cmd_resize
+    - sh.shell_module
+    - sh.shell_wildcards_static
+    - sh.shell_wildcards_dynamic
+    - sh.shell_wildcards_no_match
+    - sh.cmd_select
+    - sh.set_root_cmd
+    - sh.shell_fprintf
+    - sh.shell_set_bypass
+    - sh.cmd_mand_1_opt_raw
+    - sh.mand_2_opt_raw
+    - sh.max_argc
+    - sh.cmd_dict
+    - sh.section_cmd
+    - sh.shell_readline_errors
+    - sh.shell_readline_canceled
+    - sh.shell_readline_outside_cmd_ctx
+    - sh.shell_readline_success
+    - sh.cmd_concurrent_fprintf
+    - sh.shell_log_panic_while_locked
   zvisor.shell.core.metakeys:
     sysbuild: true
     platform_allow:
@@ -4174,6 +6415,37 @@ tests:
     - tier-b
     - tier-b4
     - zvisor
+    testcases:
+    - shell_1cpu.cmd_help
+    - sh.cmd_clear
+    - sh.cmd_shell
+    - sh.cmd_history
+    - sh.alias_root_tab_completion
+    - sh.builtin_alias_tab_completion
+    - sh.alias_subcommand_tab_completion
+    - sh.alias_partial_subcommand_tab_completion
+    - sh.alias_collision_prefers_command
+    - sh.alias_collision_prefers_selected_command
+    - sh.cmd_resize
+    - sh.shell_module
+    - sh.shell_wildcards_static
+    - sh.shell_wildcards_dynamic
+    - sh.shell_wildcards_no_match
+    - sh.cmd_select
+    - sh.set_root_cmd
+    - sh.shell_fprintf
+    - sh.shell_set_bypass
+    - sh.cmd_mand_1_opt_raw
+    - sh.mand_2_opt_raw
+    - sh.max_argc
+    - sh.cmd_dict
+    - sh.section_cmd
+    - sh.shell_readline_errors
+    - sh.shell_readline_canceled
+    - sh.shell_readline_outside_cmd_ctx
+    - sh.shell_readline_success
+    - sh.cmd_concurrent_fprintf
+    - sh.shell_log_panic_while_locked
   zvisor.shell.shell_custom_header:
     sysbuild: true
     platform_allow:
@@ -4191,6 +6463,8 @@ tests:
     - tier-b
     - tier-b4
     - zvisor
+    testcases:
+    - sh.shell_fprintf
   zvisor.shell.history:
     sysbuild: true
     platform_allow:
@@ -4207,6 +6481,14 @@ tests:
     - tier-b
     - tier-b4
     - zvisor
+    testcases:
+    - shell_test.history_add_get
+    - shell_test.history_purge
+    - shell_test.history_get_up_and_down
+    - shell_test.too_long_line_not_stored
+    - shell_test.no_duplicates_in_a_row
+    - shell_test.storing_long_buffers
+    - shell_test.circle_through_history
   zvisor.message_bus.zbus.async_listeners:
     sysbuild: true
     platform_allow:
@@ -4244,6 +6526,9 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - async_listener.01_specification
+    - async_listener.02_isolated_wqueue
   zvisor.message_bus.zbus.async_listeners_alloc_static:
     sysbuild: true
     platform_allow:
@@ -4283,6 +6568,9 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - async_listener.01_specification
+    - async_listener.02_isolated_wqueue
   zvisor.message_bus.zbus.buffer_alloc_failure:
     sysbuild: true
     platform_allow:
@@ -4299,6 +6587,8 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - buffer_alloc_failure.returns_enomem_when_pool_is_exhausted
   zvisor.message_bus.zbus.channel_id:
     sysbuild: true
     platform_allow:
@@ -4336,6 +6626,8 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - channel_name.channel_retrieval
   zvisor.message_bus.zbus.dyn_channel.static_and_dynamic_channels:
     sysbuild: true
     platform_allow:
@@ -4352,6 +6644,9 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - dynamic.static
+    - dynamic.malloc
   zvisor.message_bus.zbus.hlp_priority_boost:
     sysbuild: true
     platform_allow:
@@ -4368,6 +6663,8 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - hlp_priority_boost.priority_elevation
   zvisor.message_bus.zbus.module_interaction_no_error:
     sysbuild: true
     platform_allow:
@@ -4384,6 +6681,11 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - integration.basic
+    - integration.channel_set_enable
+    - integration.event_dispatcher_mutex_timeout
+    - integration.event_dispatcher_queue_timeout
   zvisor.message_bus.zbus.proxy_agent.ipc_backend:
     sysbuild: true
     platform_allow:
@@ -4424,6 +6726,17 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - zbus_proxy_agent_tests.proxy_agent_config_generation
+    - zbus_proxy_agent_tests.shadow_channel_validator
+    - zbus_proxy_agent_tests.zbus_init_proxy_agent_invalid_params
+    - zbus_proxy_agent_tests.zbus_init_proxy_agent_error_handling
+    - zbus_proxy_agent_tests.zbus_proxy_agent_listener_cb_from_zbus
+    - zbus_proxy_agent_tests.zbus_proxy_agent_listener_cb_error_handling
+    - zbus_proxy_agent_tests.zbus_proxy_agent_receive_cb
+    - zbus_proxy_agent_tests.zbus_proxy_agent_receive_cb_no_channel
+    - zbus_proxy_agent_tests.zbus_proxy_agent_receive_cb_wrong_shadow_channel
+    - zbus_proxy_agent_tests.zbus_proxy_agent_receive_cb_invalid_msg
   zvisor.message_bus.zbus.publish_stats:
     sysbuild: true
     platform_allow:
@@ -4440,6 +6753,8 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - publish_stats.channel_metadata
   zvisor.message_bus.zbus.runtime_channels:
     sysbuild: true
     platform_allow:
@@ -4456,6 +6771,13 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - runtime_channel.channel_runtime_init_priority
+    - runtime_channel.channel_id_collision
+    - runtime_channel.channel_retrieval
+    - runtime_channel.channel_iteration
+    - runtime_channel.channel_publish_flow
+    - runtime_channel.channel_observers
   zvisor.message_bus.zbus.runtime_channels.priority_boost:
     sysbuild: true
     platform_allow:
@@ -4473,6 +6795,13 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - runtime_channel.channel_runtime_init_priority
+    - runtime_channel.channel_id_collision
+    - runtime_channel.channel_retrieval
+    - runtime_channel.channel_iteration
+    - runtime_channel.channel_publish_flow
+    - runtime_channel.channel_observers
   zvisor.message_bus.zbus.runtime_obs_reg.add_and_remove_observers_dynamic_memory:
     sysbuild: true
     platform_allow:
@@ -4490,6 +6819,11 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - basic.specification_based__zbus_obs_add_rm_obs
+    - basic.specification_based__zbus_obs_add_rm_obs_busy
+    - basic.specification_based__zbus_obs_priority
+    - basic.remove_first_runtime_observer
   zvisor.message_bus.zbus.runtime_obs_reg.add_and_remove_observers_static_memory:
     sysbuild: true
     platform_allow:
@@ -4507,6 +6841,11 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - basic.specification_based__zbus_obs_add_rm_obs
+    - basic.specification_based__zbus_obs_add_rm_obs_busy
+    - basic.specification_based__zbus_obs_priority
+    - basic.remove_first_runtime_observer
   zvisor.message_bus.zbus.runtime_obs_reg.add_and_remove_observers_with_node:
     sysbuild: true
     platform_allow:
@@ -4523,6 +6862,11 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - basic.specification_based__zbus_obs_add_rm_obs
+    - basic.specification_based__zbus_obs_add_rm_obs_busy
+    - basic.specification_based__zbus_obs_priority
+    - basic.remove_first_runtime_observer_alloc_none
   zvisor.message_bus.zbus.general_unittests:
     sysbuild: true
     platform_allow:
@@ -4539,6 +6883,14 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - basic.specification_based__zbus_chan
+    - basic.iterators
+    - basic.hard_channel
+    - basic.specification_based__zbus_obs_set_enable
+    - basic.specification_based__zbus_obs_set_chan_notification_mask
+    - basic.specification_based__zbus_sub_wait
+    - basic.specification_based__zbus_sub_wait_msg
   zvisor.message_bus.zbus.general_unittests_without_priority_boost:
     sysbuild: true
     platform_allow:
@@ -4556,6 +6908,14 @@ tests:
     - tier-a1
     - zbus
     - zvisor
+    testcases:
+    - basic.specification_based__zbus_chan
+    - basic.iterators
+    - basic.hard_channel
+    - basic.specification_based__zbus_obs_set_enable
+    - basic.specification_based__zbus_obs_set_chan_notification_mask
+    - basic.specification_based__zbus_sub_wait
+    - basic.specification_based__zbus_sub_wait_msg
   zvisor.message_bus.zbus.user_data.channel_user_data:
     sysbuild: true
     platform_allow:
@@ -4572,3 +6932,6 @@ tests:
     - tier-b2
     - zbus
     - zvisor
+    testcases:
+    - user_data.channel_user_data
+    - user_data.user_data_regression

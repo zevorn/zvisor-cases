@@ -35,6 +35,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - boot_fdt.sys_boot_fdt_copy
+    - boot_fdt.sys_boot_fdt_copy_rejects_invalid_inputs
   zvisor.libraries.libc.common:
     sysbuild: true
     platform_allow:
@@ -52,6 +55,49 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_common.limits
+    - libc_common.ssize_t
+    - libc_common.stdbool
+    - libc_common.stddef
+    - libc_common.stdint
+    - libc_common.memset
+    - libc_common.strlen
+    - libc_common.strcmp
+    - libc_common.strncmp
+    - libc_common.strcpy
+    - libc_common.strncpy
+    - libc_common.strchr
+    - libc_common.strxspn
+    - libc_common.memcmp
+    - libc_common.memcmp_unsigned_bytes
+    - libc_common.bsearch
+    - libc_common.abs
+    - libc_common.atoi
+    - libc_common.checktype
+    - libc_common.memchr
+    - libc_common.memcpy
+    - libc_common.memmove
+    - libc_common.str_operate
+    - libc_common.strtol
+    - libc_common.strtoul
+    - libc_common.tolower_toupper
+    - libc_common.strtok_r
+    - libc_common.time_gmtime
+    - libc_common.time_asctime
+    - libc_common.time_localtime
+    - libc_common.time_ctime
+    - libc_common.rand
+    - libc_common.srand
+    - libc_common.rand_reproducibility
+    - libc_common.abort
+    - libc_common.exit
+    - libc_common.malloc
+    - libc_common.malloc_heap_end
+    - libc_common.qsort
+    - libc_common.qsort_r
+    - libc_common.sqrtf
+    - libc_common.sqrt
   zvisor.libraries.libc.common.minimal:
     sysbuild: true
     platform_allow:
@@ -70,6 +116,49 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_common.limits
+    - libc_common.ssize_t
+    - libc_common.stdbool
+    - libc_common.stddef
+    - libc_common.stdint
+    - libc_common.memset
+    - libc_common.strlen
+    - libc_common.strcmp
+    - libc_common.strncmp
+    - libc_common.strcpy
+    - libc_common.strncpy
+    - libc_common.strchr
+    - libc_common.strxspn
+    - libc_common.memcmp
+    - libc_common.memcmp_unsigned_bytes
+    - libc_common.bsearch
+    - libc_common.abs
+    - libc_common.atoi
+    - libc_common.checktype
+    - libc_common.memchr
+    - libc_common.memcpy
+    - libc_common.memmove
+    - libc_common.str_operate
+    - libc_common.strtol
+    - libc_common.strtoul
+    - libc_common.tolower_toupper
+    - libc_common.strtok_r
+    - libc_common.time_gmtime
+    - libc_common.time_asctime
+    - libc_common.time_localtime
+    - libc_common.time_ctime
+    - libc_common.rand
+    - libc_common.srand
+    - libc_common.rand_reproducibility
+    - libc_common.abort
+    - libc_common.exit
+    - libc_common.malloc
+    - libc_common.malloc_heap_end
+    - libc_common.qsort
+    - libc_common.qsort_r
+    - libc_common.sqrtf
+    - libc_common.sqrt
   zvisor.libraries.libc.common.picolibc:
     sysbuild: true
     platform_allow:
@@ -88,6 +177,49 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_common.limits
+    - libc_common.ssize_t
+    - libc_common.stdbool
+    - libc_common.stddef
+    - libc_common.stdint
+    - libc_common.memset
+    - libc_common.strlen
+    - libc_common.strcmp
+    - libc_common.strncmp
+    - libc_common.strcpy
+    - libc_common.strncpy
+    - libc_common.strchr
+    - libc_common.strxspn
+    - libc_common.memcmp
+    - libc_common.memcmp_unsigned_bytes
+    - libc_common.bsearch
+    - libc_common.abs
+    - libc_common.atoi
+    - libc_common.checktype
+    - libc_common.memchr
+    - libc_common.memcpy
+    - libc_common.memmove
+    - libc_common.str_operate
+    - libc_common.strtol
+    - libc_common.strtoul
+    - libc_common.tolower_toupper
+    - libc_common.strtok_r
+    - libc_common.time_gmtime
+    - libc_common.time_asctime
+    - libc_common.time_localtime
+    - libc_common.time_ctime
+    - libc_common.rand
+    - libc_common.srand
+    - libc_common.rand_reproducibility
+    - libc_common.abort
+    - libc_common.exit
+    - libc_common.malloc
+    - libc_common.malloc_heap_end
+    - libc_common.qsort
+    - libc_common.qsort_r
+    - libc_common.sqrtf
+    - libc_common.sqrt
   zvisor.libraries.libc.common.picolibc.module:
     sysbuild: true
     platform_allow:
@@ -106,6 +238,49 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_common.limits
+    - libc_common.ssize_t
+    - libc_common.stdbool
+    - libc_common.stddef
+    - libc_common.stdint
+    - libc_common.memset
+    - libc_common.strlen
+    - libc_common.strcmp
+    - libc_common.strncmp
+    - libc_common.strcpy
+    - libc_common.strncpy
+    - libc_common.strchr
+    - libc_common.strxspn
+    - libc_common.memcmp
+    - libc_common.memcmp_unsigned_bytes
+    - libc_common.bsearch
+    - libc_common.abs
+    - libc_common.atoi
+    - libc_common.checktype
+    - libc_common.memchr
+    - libc_common.memcpy
+    - libc_common.memmove
+    - libc_common.str_operate
+    - libc_common.strtol
+    - libc_common.strtoul
+    - libc_common.tolower_toupper
+    - libc_common.strtok_r
+    - libc_common.time_gmtime
+    - libc_common.time_asctime
+    - libc_common.time_localtime
+    - libc_common.time_ctime
+    - libc_common.rand
+    - libc_common.srand
+    - libc_common.rand_reproducibility
+    - libc_common.abort
+    - libc_common.exit
+    - libc_common.malloc
+    - libc_common.malloc_heap_end
+    - libc_common.qsort
+    - libc_common.qsort_r
+    - libc_common.sqrtf
+    - libc_common.sqrt
   zvisor.libraries.libc.common.picolibc.notls:
     sysbuild: true
     platform_allow:
@@ -124,6 +299,49 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_common.limits
+    - libc_common.ssize_t
+    - libc_common.stdbool
+    - libc_common.stddef
+    - libc_common.stdint
+    - libc_common.memset
+    - libc_common.strlen
+    - libc_common.strcmp
+    - libc_common.strncmp
+    - libc_common.strcpy
+    - libc_common.strncpy
+    - libc_common.strchr
+    - libc_common.strxspn
+    - libc_common.memcmp
+    - libc_common.memcmp_unsigned_bytes
+    - libc_common.bsearch
+    - libc_common.abs
+    - libc_common.atoi
+    - libc_common.checktype
+    - libc_common.memchr
+    - libc_common.memcpy
+    - libc_common.memmove
+    - libc_common.str_operate
+    - libc_common.strtol
+    - libc_common.strtoul
+    - libc_common.tolower_toupper
+    - libc_common.strtok_r
+    - libc_common.time_gmtime
+    - libc_common.time_asctime
+    - libc_common.time_localtime
+    - libc_common.time_ctime
+    - libc_common.rand
+    - libc_common.srand
+    - libc_common.rand_reproducibility
+    - libc_common.abort
+    - libc_common.exit
+    - libc_common.malloc
+    - libc_common.malloc_heap_end
+    - libc_common.qsort
+    - libc_common.qsort_r
+    - libc_common.sqrtf
+    - libc_common.sqrt
   zvisor.libraries.libc.common.stdio.minimal:
     sysbuild: true
     platform_allow:
@@ -143,6 +361,8 @@ tests:
     - zvisor
     modules:
     - fatfs
+    testcases:
+    - libc_stdio.remove
   zvisor.libraries.libc.common.stdio.picolibc:
     sysbuild: true
     platform_allow:
@@ -162,6 +382,8 @@ tests:
     - zvisor
     modules:
     - fatfs
+    testcases:
+    - libc_stdio.remove
   zvisor.libraries.libc.strerror.minimal.no_strerror_table:
     sysbuild: true
     platform_allow:
@@ -179,6 +401,8 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - libc_strerror.strerror
   zvisor.libraries.libc.strerror.minimal.strerror_table:
     sysbuild: true
     platform_allow:
@@ -196,6 +420,8 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - libc_strerror.strerror
   zvisor.libraries.libc.strerror.picolibc:
     sysbuild: true
     platform_allow:
@@ -214,6 +440,8 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_strerror.strerror
   zvisor.libraries.libc.strerror.picolibc.module:
     sysbuild: true
     platform_allow:
@@ -232,6 +460,8 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_strerror.strerror
   zvisor.libraries.libc.strerror.picolibc.notls:
     sysbuild: true
     platform_allow:
@@ -250,6 +480,8 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - libc_strerror.strerror
   zvisor.libraries.libc.c11_threads.minimal:
     sysbuild: true
     platform_allow:
@@ -267,6 +499,29 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - libc_cnd.cnd_init_destroy
+    - libc_cnd.cnd_errors
+    - libc_cnd.cnd_signal_wait
+    - libc_cnd.cnd_signal_timedwait
+    - libc_cnd.cnd_timedwait_timeout
+    - libc_cnd.cnd_broadcast_wait
+    - libc_mtx.mtx_init
+    - libc_mtx.mtx_destroy
+    - libc_mtx.mtx_lock
+    - libc_mtx.mtx_timedlock
+    - libc_mtx.mtx_trylock
+    - libc_mtx.mtx_unlock
+    - libc_once.call_once
+    - libc_thrd.thrd_sleep
+    - libc_thrd.thrd_create_join
+    - libc_thrd.thrd_exit
+    - libc_thrd.thrd_yield
+    - libc_thrd.thrd_current_equal
+    - libc_thrd.thrd_detach
+    - libc_thrd.thrd_reuse
+    - libc_tss.tss_create_delete
+    - libc_tss.tss_get_set
   zvisor.libraries.libc.c11_threads.picolibc:
     sysbuild: true
     platform_allow:
@@ -284,6 +539,29 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - libc_cnd.cnd_init_destroy
+    - libc_cnd.cnd_errors
+    - libc_cnd.cnd_signal_wait
+    - libc_cnd.cnd_signal_timedwait
+    - libc_cnd.cnd_timedwait_timeout
+    - libc_cnd.cnd_broadcast_wait
+    - libc_mtx.mtx_init
+    - libc_mtx.mtx_destroy
+    - libc_mtx.mtx_lock
+    - libc_mtx.mtx_timedlock
+    - libc_mtx.mtx_trylock
+    - libc_mtx.mtx_unlock
+    - libc_once.call_once
+    - libc_thrd.thrd_sleep
+    - libc_thrd.thrd_create_join
+    - libc_thrd.thrd_exit
+    - libc_thrd.thrd_yield
+    - libc_thrd.thrd_current_equal
+    - libc_thrd.thrd_detach
+    - libc_thrd.thrd_reuse
+    - libc_tss.tss_create_delete
+    - libc_tss.tss_get_set
   zvisor.libraries.libc.c11_threads.picolibc.module:
     sysbuild: true
     platform_allow:
@@ -301,6 +579,29 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - libc_cnd.cnd_init_destroy
+    - libc_cnd.cnd_errors
+    - libc_cnd.cnd_signal_wait
+    - libc_cnd.cnd_signal_timedwait
+    - libc_cnd.cnd_timedwait_timeout
+    - libc_cnd.cnd_broadcast_wait
+    - libc_mtx.mtx_init
+    - libc_mtx.mtx_destroy
+    - libc_mtx.mtx_lock
+    - libc_mtx.mtx_timedlock
+    - libc_mtx.mtx_trylock
+    - libc_mtx.mtx_unlock
+    - libc_once.call_once
+    - libc_thrd.thrd_sleep
+    - libc_thrd.thrd_create_join
+    - libc_thrd.thrd_exit
+    - libc_thrd.thrd_yield
+    - libc_thrd.thrd_current_equal
+    - libc_thrd.thrd_detach
+    - libc_thrd.thrd_reuse
+    - libc_tss.tss_create_delete
+    - libc_tss.tss_get_set
   zvisor.libraries.libc.c11_threads.picolibc.notls:
     sysbuild: true
     platform_allow:
@@ -318,6 +619,29 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - libc_cnd.cnd_init_destroy
+    - libc_cnd.cnd_errors
+    - libc_cnd.cnd_signal_wait
+    - libc_cnd.cnd_signal_timedwait
+    - libc_cnd.cnd_timedwait_timeout
+    - libc_cnd.cnd_broadcast_wait
+    - libc_mtx.mtx_init
+    - libc_mtx.mtx_destroy
+    - libc_mtx.mtx_lock
+    - libc_mtx.mtx_timedlock
+    - libc_mtx.mtx_trylock
+    - libc_mtx.mtx_unlock
+    - libc_once.call_once
+    - libc_thrd.thrd_sleep
+    - libc_thrd.thrd_create_join
+    - libc_thrd.thrd_exit
+    - libc_thrd.thrd_yield
+    - libc_thrd.thrd_current_equal
+    - libc_thrd.thrd_detach
+    - libc_thrd.thrd_reuse
+    - libc_tss.tss_create_delete
+    - libc_tss.tss_get_set
   zvisor.libraries.libc.time:
     sysbuild: true
     platform_allow:
@@ -335,6 +659,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - libc_time.time_passing
+    - libc_time.time_param
   zvisor.libraries.cbprintf.fp.fprintf:
     sysbuild: true
     platform_allow:
@@ -520,6 +847,19 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package.picolibc:
     sysbuild: true
     platform_allow:
@@ -537,6 +877,19 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_cpp:
     sysbuild: true
     platform_allow:
@@ -554,6 +907,19 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_cpp.picolibc:
     sysbuild: true
     platform_allow:
@@ -571,6 +937,19 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_fp:
     sysbuild: true
     platform_allow:
@@ -588,6 +967,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_fp.picolibc:
     sysbuild: true
     platform_allow:
@@ -605,6 +997,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_fp_align_offset:
     sysbuild: true
     platform_allow:
@@ -622,6 +1027,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_fp_align_offset_cpp:
     sysbuild: true
     platform_allow:
@@ -639,6 +1057,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_fp_cpp:
     sysbuild: true
     platform_allow:
@@ -656,6 +1087,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_fp_cpp.picolibc:
     sysbuild: true
     platform_allow:
@@ -673,6 +1117,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_long_double:
     sysbuild: true
     platform_allow:
@@ -690,6 +1147,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_long_double_align_offset:
     sysbuild: true
     platform_allow:
@@ -707,6 +1177,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_long_double_align_offset_cpp:
     sysbuild: true
     platform_allow:
@@ -724,6 +1207,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_long_double_cpp:
     sysbuild: true
     platform_allow:
@@ -741,6 +1237,19 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_nano:
     sysbuild: true
     platform_allow:
@@ -758,6 +1267,19 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.cbprintf.package_nano_cpp:
     sysbuild: true
     platform_allow:
@@ -775,6 +1297,19 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - cbprintf_package.cbprintf_package
+    - cbprintf_package.cbprintf_rw_str_indexes
+    - cbprintf_package.cbprintf_fsc_package
+    - cbprintf_package.cbprintf_ro_loc
+    - cbprintf_package.cbprintf_ro_loc_rw_present
+    - cbprintf_package.cbprintf_ro_rw_loc
+    - cbprintf_package.cbprintf_ro_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_rw_loc_const_char_ptr
+    - cbprintf_package.cbprintf_must_runtime_package
+    - cbprintf_package.cbprintf_package_convert
+    - cbprintf_package.cbprintf_package_convert_strl
+    - cbprintf_package.cbprintf_package_convert_static
   zvisor.libraries.encoding.cobs:
     sysbuild: true
     platform_allow:
@@ -791,6 +1326,23 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - cobs_tests.decode_stream_frame_complete
+    - cobs_tests.decode_stream_consecutive_delims
+    - cobs_tests.cobs_invalid_delim_pos
+    - cobs_tests.cobs_consecutive_delims
+    - cobs_tests.cobs_invalid_overrun
+    - cobs_tests.cobs_empty
+    - cobs_tests.cobs_missing_trailing_delim
+    - cobs_tests.decode_stream_close
+    - cobs_tests.decode_stream_stop_at_frame_end
+    - cobs_tests.cobs_multiple_frames
+    - cobs_tests.cobs_decode_error_keeps_buffers
+    - cobs_tests.cobs_encode_insufficient_space
+    - cobs_tests.max_encoded_len
+    - cobs_tests.stream_init_invalid
+    - cobs_tests.stream_callback_error
+    - cobs_tests.decode_stream_invalid_delim_pos
   zvisor.cpp.libcxx.glibcxx.picolibc:
     sysbuild: true
     platform_allow:
@@ -809,6 +1361,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - libcxx_tests.array
+    - libcxx_tests.vector
+    - libcxx_tests.make_unique
+    - libcxx_tests.new_aligned
   zvisor.cpp.userspace:
     sysbuild: true
     platform_allow:
@@ -826,6 +1383,9 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - cpp_userspace.supervisor_context
+    - cpp_userspace.user_context
   zvisor.libraries.cpu_load.idle_hook:
     sysbuild: true
     platform_allow:
@@ -843,6 +1403,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - cpu_load.load
+    - cpu_load.long_load
+    - cpu_load.get_cpu
+    - cpu_load.get_current_cpu
   zvisor.libraries.cpu_load.idle_hook.periodic_report:
     sysbuild: true
     platform_allow:
@@ -860,6 +1425,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - cpu_load.load
+    - cpu_load.long_load
+    - cpu_load.get_cpu
+    - cpu_load.get_current_cpu
   zvisor.libraries.cpu_load.idle_hook.smp:
     sysbuild: true
     platform_allow:
@@ -877,6 +1447,11 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_load.load
+    - cpu_load.long_load
+    - cpu_load.get_cpu
+    - cpu_load.get_current_cpu
   zvisor.libraries.cpu_load.runtime_stats:
     sysbuild: true
     platform_allow:
@@ -894,6 +1469,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - cpu_load.load
+    - cpu_load.long_load
+    - cpu_load.get_cpu
+    - cpu_load.get_current_cpu
   zvisor.libraries.cpu_load.runtime_stats.periodic_report:
     sysbuild: true
     platform_allow:
@@ -911,6 +1491,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - cpu_load.load
+    - cpu_load.long_load
+    - cpu_load.get_cpu
+    - cpu_load.get_current_cpu
   zvisor.libraries.cpu_load.runtime_stats.smp:
     sysbuild: true
     platform_allow:
@@ -928,6 +1513,11 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - cpu_load.load
+    - cpu_load.long_load
+    - cpu_load.get_cpu
+    - cpu_load.get_current_cpu
   zvisor.libraries.data_structure.set:
     sysbuild: true
     platform_allow:
@@ -943,6 +1533,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - set.find_and_union
   zvisor.libraries.devicetree.api_ext:
     sysbuild: true
     platform_allow:
@@ -959,6 +1551,12 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - devicetree_api_ext.linker_regions
+    - devicetree_api_ext.adc_dt_spec
+    - devicetree_api_ext.dac_dt_spec
+    - devicetree_api_ext.mbox_dt_spec
+    - devicetree_api_ext.hwspinlock_dt_spec
   zvisor.libraries.div64:
     sysbuild: true
     platform_allow:
@@ -975,6 +1573,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - div64.const
+    - div64.const_fold
+    - div64.single_eval
+    - div64.recip_static
+    - div64.recip_runtime
+    - div64.fold
   zvisor.libraries.div64.speed:
     sysbuild: true
     platform_allow:
@@ -992,6 +1597,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - div64.const
+    - div64.const_fold
+    - div64.single_eval
+    - div64.recip_static
+    - div64.recip_runtime
+    - div64.fold
   zvisor.libraries.fdtable:
     sysbuild: true
     platform_allow:
@@ -1008,6 +1620,15 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - fdtable.zvfs_reserve_fd
+    - fdtable.zvfs_get_fd_obj_and_vtable
+    - fdtable.zvfs_get_fd_obj
+    - fdtable.zvfs_finalize_fd
+    - fdtable.zvfs_alloc_fd
+    - fdtable.zvfs_free_fd
+    - fdtable.z_fd_multiple_access
+    - fdtable.select_nfds
   zvisor.libraries.hash_function.djb2:
     sysbuild: true
     platform_allow:
@@ -1024,6 +1645,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - hash_function.sys_hash32
   zvisor.libraries.hash_function.identity:
     sysbuild: true
     platform_allow:
@@ -1040,6 +1663,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - hash_function.sys_hash32
   zvisor.libraries.hash_map.cxx.djb2:
     sysbuild: true
     platform_allow:
@@ -1056,6 +1681,24 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - hash_map.clear_no_callback
+    - hash_map.clear_callback
+    - hash_map.empty
+    - hash_map.foreach
+    - hash_map.get_true
+    - hash_map.get_false
+    - hash_map.insert_rehash_alloc_failure
+    - hash_map.insert_no_replacement
+    - hash_map.insert_replacement
+    - hash_map.insert_many
+    - hash_map.insert_entry_alloc_failure
+    - hash_map.load_factor_default
+    - hash_map.load_factor_custom
+    - hash_map.remove_true
+    - hash_map.remove_false
+    - hash_map.remove_entry
+    - hash_map.size
   zvisor.libraries.hash_map.open_addressing.djb2:
     sysbuild: true
     platform_allow:
@@ -1072,6 +1715,24 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - hash_map.clear_no_callback
+    - hash_map.clear_callback
+    - hash_map.empty
+    - hash_map.foreach
+    - hash_map.get_true
+    - hash_map.get_false
+    - hash_map.insert_rehash_alloc_failure
+    - hash_map.insert_no_replacement
+    - hash_map.insert_replacement
+    - hash_map.insert_many
+    - hash_map.insert_entry_alloc_failure
+    - hash_map.load_factor_default
+    - hash_map.load_factor_custom
+    - hash_map.remove_true
+    - hash_map.remove_false
+    - hash_map.remove_entry
+    - hash_map.size
   zvisor.libraries.hash_map.separate_chaining.djb2:
     sysbuild: true
     platform_allow:
@@ -1088,6 +1749,24 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - hash_map.clear_no_callback
+    - hash_map.clear_callback
+    - hash_map.empty
+    - hash_map.foreach
+    - hash_map.get_true
+    - hash_map.get_false
+    - hash_map.insert_rehash_alloc_failure
+    - hash_map.insert_no_replacement
+    - hash_map.insert_replacement
+    - hash_map.insert_many
+    - hash_map.insert_entry_alloc_failure
+    - hash_map.load_factor_default
+    - hash_map.load_factor_custom
+    - hash_map.remove_true
+    - hash_map.remove_false
+    - hash_map.remove_entry
+    - hash_map.size
   zvisor.libraries.heap:
     sysbuild: true
     platform_allow:
@@ -1105,6 +1784,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap.small_heap
+    - lib_heap.fragmentation
+    - lib_heap.big_heap
+    - lib_heap.realloc
+    - lib_heap.heap_listeners
+    - lib_heap.heap_overhead
+    - lib_heap.largest_free_block
   zvisor.libraries.heap.hardening_full:
     sysbuild: true
     platform_allow:
@@ -1123,6 +1810,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap.small_heap
+    - lib_heap.fragmentation
+    - lib_heap.big_heap
+    - lib_heap.realloc
+    - lib_heap.heap_listeners
+    - lib_heap.heap_overhead
+    - lib_heap.largest_free_block
   zvisor.libraries.heap.hardening_none:
     sysbuild: true
     platform_allow:
@@ -1141,6 +1836,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap.small_heap
+    - lib_heap.fragmentation
+    - lib_heap.big_heap
+    - lib_heap.realloc
+    - lib_heap.heap_listeners
+    - lib_heap.heap_overhead
+    - lib_heap.largest_free_block
   zvisor.libraries.heap_align:
     sysbuild: true
     platform_allow:
@@ -1158,6 +1861,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_align.aligned_alloc
   zvisor.libraries.heap_align.hardening_full:
     sysbuild: true
     platform_allow:
@@ -1176,6 +1881,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_align.aligned_alloc
   zvisor.libraries.heap_kasan:
     sysbuild: true
     platform_allow:
@@ -1193,6 +1900,65 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - suite.normal
+    - suite.overflow
+    - suite.overflow_no_false_positive
+    - suite.overflow_8byte
+    - suite.overflow_8byte_no_false_positive
+    - suite.overflow_8byte_at_slot7
+    - suite.overflow_8byte_at_slot7_no_false_positive
+    - suite.overflow_8byte_at_slot31
+    - suite.overflow_8byte_at_slot31_no_false_positive
+    - suite.overflow_misaligned_granule_span
+    - suite.overflow_misaligned_granule_span_no_false_positive
+    - suite.underflow
+    - suite.use_after_free
+    - suite.use_after_free_memset
+    - suite.use_after_free_memcpy
+    - suite.use_after_free_interior_ptr
+    - suite.realloc_shrink_suffix
+    - suite.realloc_shrink_no_false_positive
+    - suite.realloc_expand
+    - suite.realloc_expand_no_false_positive
+    - suite.realloc_free_use_after
+    - suite.use_after_realloc_moved
+    - suite.realloc_shrink_to_one_granule_boundary
+    - suite.memset_overflow
+    - suite.memset_exact
+    - suite.memcpy_overflow
+    - suite.memcpy_exact
+    - suite.memmove_overflow
+    - suite.memmove_exact
+    - suite.memset_mid_overflow
+    - suite.memset_mid_exact
+    - suite.granule_single_slot
+    - suite.granule_mid_slot
+    - suite.bulk_zero_size
+    - suite.large_alloc_boundary
+    - suite.adjacent_allocs_overflow
+    - suite.adjacent_allocs_no_false_positive
+    - suite.memcpy_heap_src_stack_dst_no_false_positive
+    - suite.use_after_free_then_realloc
+    - suite.overflow_memset_full_bundle
+    - suite.overflow_memset_two_bundles
+    - suite.non_heap_no_false_positive
+    - suite.granule_tail_use_after_free
+    - suite.free_neighbor_no_false_positive
+    - suite.strcpy_overflow
+    - suite.strcpy_exact
+    - suite.strcpy_use_after_free
+    - suite.strncpy_overflow
+    - suite.strncpy_exact
+    - suite.strcat_overflow
+    - suite.strcat_exact
+    - suite.strncat_overflow
+    - suite.strncat_exact
+    - suite.snprintf_overflow
+    - suite.snprintf_exact
+    - suite.zero_size_str_ops_no_false_positive
+    - suite.strncat_conservative_check
+    - suite.str_non_heap_no_false_positive
   zvisor.libraries.heap_min:
     sysbuild: true
     platform_allow:
@@ -1209,6 +1975,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_min.heap_min_size_assert
+    - lib_heap_min.heap_min_size
+    - lib_heap_min.heap_too_small
+    - lib_heap_min.shared_multi_heap_too_small
   zvisor.libraries.heap_min.hardening_full:
     sysbuild: true
     platform_allow:
@@ -1226,6 +1997,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_min.heap_min_size_assert
+    - lib_heap_min.heap_min_size
+    - lib_heap_min.heap_too_small
+    - lib_heap_min.shared_multi_heap_too_small
   zvisor.libraries.heap_min.no_assert:
     sysbuild: true
     platform_allow:
@@ -1243,6 +2019,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_min.heap_min_size_assert
+    - lib_heap_min.heap_min_size
+    - lib_heap_min.heap_too_small
+    - lib_heap_min.shared_multi_heap_too_small
   zvisor.libraries.heap_min.runtime_stats:
     sysbuild: true
     platform_allow:
@@ -1260,6 +2041,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_min.heap_min_size_assert
+    - lib_heap_min.heap_min_size
+    - lib_heap_min.heap_too_small
+    - lib_heap_min.shared_multi_heap_too_small
   zvisor.libraries.heap_stats_log:
     sysbuild: true
     platform_allow:
@@ -1277,6 +2063,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_stats_log.alloc_free_tracked
+    - lib_heap_stats_log.isr_alloc_tracked
+    - lib_heap_stats_log.thread_name_captured
+    - lib_heap_stats_log.caller_pointer_captured
+    - lib_heap_stats_log.two_threads_tracked_separately
+    - lib_heap_stats_log.inplace_realloc_updates_stats
+    - lib_heap_stats_log.non_inplace_realloc_tracked
+    - lib_heap_stats_log.stats_log_does_not_crash
+    - lib_heap_stats_log.thread_table_caps_with_real_threads
+    - lib_heap_stats_log.alloc_stress_no_stats_drift
+    - lib_heap_stats_log.z_pool_exhaustion_null_stats
   zvisor.libraries.heap_stats_log.no_caller:
     sysbuild: true
     platform_allow:
@@ -1295,6 +2093,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_stats_log.alloc_free_tracked
+    - lib_heap_stats_log.isr_alloc_tracked
+    - lib_heap_stats_log.thread_name_captured
+    - lib_heap_stats_log.caller_pointer_captured
+    - lib_heap_stats_log.two_threads_tracked_separately
+    - lib_heap_stats_log.inplace_realloc_updates_stats
+    - lib_heap_stats_log.non_inplace_realloc_tracked
+    - lib_heap_stats_log.stats_log_does_not_crash
+    - lib_heap_stats_log.thread_table_caps_with_real_threads
+    - lib_heap_stats_log.alloc_stress_no_stats_drift
+    - lib_heap_stats_log.z_pool_exhaustion_null_stats
   zvisor.libraries.heap_stats_log.no_runtime_stats:
     sysbuild: true
     platform_allow:
@@ -1313,6 +2123,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_stats_log.alloc_free_tracked
+    - lib_heap_stats_log.isr_alloc_tracked
+    - lib_heap_stats_log.thread_name_captured
+    - lib_heap_stats_log.caller_pointer_captured
+    - lib_heap_stats_log.two_threads_tracked_separately
+    - lib_heap_stats_log.inplace_realloc_updates_stats
+    - lib_heap_stats_log.non_inplace_realloc_tracked
+    - lib_heap_stats_log.stats_log_does_not_crash
+    - lib_heap_stats_log.thread_table_caps_with_real_threads
+    - lib_heap_stats_log.alloc_stress_no_stats_drift
+    - lib_heap_stats_log.z_pool_exhaustion_null_stats
   zvisor.libraries.heap_stats_log.no_thread_name:
     sysbuild: true
     platform_allow:
@@ -1331,6 +2153,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_stats_log.alloc_free_tracked
+    - lib_heap_stats_log.isr_alloc_tracked
+    - lib_heap_stats_log.thread_name_captured
+    - lib_heap_stats_log.caller_pointer_captured
+    - lib_heap_stats_log.two_threads_tracked_separately
+    - lib_heap_stats_log.inplace_realloc_updates_stats
+    - lib_heap_stats_log.non_inplace_realloc_tracked
+    - lib_heap_stats_log.stats_log_does_not_crash
+    - lib_heap_stats_log.thread_table_caps_with_real_threads
+    - lib_heap_stats_log.alloc_stress_no_stats_drift
+    - lib_heap_stats_log.z_pool_exhaustion_null_stats
   zvisor.libraries.heap_stats_log.no_thread_stats:
     sysbuild: true
     platform_allow:
@@ -1349,6 +2183,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_stats_log.alloc_free_tracked
+    - lib_heap_stats_log.isr_alloc_tracked
+    - lib_heap_stats_log.thread_name_captured
+    - lib_heap_stats_log.caller_pointer_captured
+    - lib_heap_stats_log.two_threads_tracked_separately
+    - lib_heap_stats_log.inplace_realloc_updates_stats
+    - lib_heap_stats_log.non_inplace_realloc_tracked
+    - lib_heap_stats_log.stats_log_does_not_crash
+    - lib_heap_stats_log.thread_table_caps_with_real_threads
+    - lib_heap_stats_log.alloc_stress_no_stats_drift
+    - lib_heap_stats_log.z_pool_exhaustion_null_stats
   zvisor.libraries.heap_stats_log.random_canary:
     sysbuild: true
     platform_allow:
@@ -1367,6 +2213,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_heap_stats_log.alloc_free_tracked
+    - lib_heap_stats_log.isr_alloc_tracked
+    - lib_heap_stats_log.thread_name_captured
+    - lib_heap_stats_log.caller_pointer_captured
+    - lib_heap_stats_log.two_threads_tracked_separately
+    - lib_heap_stats_log.inplace_realloc_updates_stats
+    - lib_heap_stats_log.non_inplace_realloc_tracked
+    - lib_heap_stats_log.stats_log_does_not_crash
+    - lib_heap_stats_log.thread_table_caps_with_real_threads
+    - lib_heap_stats_log.alloc_stress_no_stats_drift
+    - lib_heap_stats_log.z_pool_exhaustion_null_stats
   zvisor.libraries.encoding.json:
     sysbuild: true
     platform_allow:
@@ -1383,6 +2241,104 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_json_test.json_encoding
+    - lib_json_test.json_decoding
+    - lib_json_test.json_limits
+    - lib_json_test.json_float
+    - lib_json_test.json_float_format
+    - lib_json_test.json_float_nan
+    - lib_json_test.json_float_infinity
+    - lib_json_test.json_float_limits
+    - lib_json_test.json_double
+    - lib_json_test.json_double_format
+    - lib_json_test.json_double_nan
+    - lib_json_test.json_double_infinity
+    - lib_json_test.json_doubles_limits
+    - lib_json_test.json_encoding_null
+    - lib_json_test.json_encoding_array_array
+    - lib_json_test.json_decoding_array_array
+    - lib_json_test.json_obj_arr_encoding
+    - lib_json_test.json_arr_obj_decoding
+    - lib_json_test.json_arr_obj_encoding
+    - lib_json_test.json_obj_arr_decoding
+    - lib_json_test.json_2dim_arr_obj_encoding
+    - lib_json_test.json_2dim_arr_extra_obj_encoding
+    - lib_json_test.json_2dim_arr_extra_named_obj_encoding
+    - lib_json_test.json_2dim_obj_arr_decoding
+    - lib_json_test.json_string_array_size
+    - lib_json_test.json_string_array_empty
+    - lib_json_test.json_string_array_max
+    - lib_json_test.json_invalid_string
+    - lib_json_test.json_invalid_bool
+    - lib_json_test.json_invalid_null
+    - lib_json_test.json_invalid_number
+    - lib_json_test.json_missing_quote
+    - lib_json_test.json_wrong_token
+    - lib_json_test.json_item_wrong_type
+    - lib_json_test.json_key_not_in_descr
+    - lib_json_test.json_escape
+    - lib_json_test.json_escape_one
+    - lib_json_test.json_escape_empty
+    - lib_json_test.json_escape_no_op
+    - lib_json_test.json_escape_bounds_check
+    - lib_json_test.json_encode_bounds_check
+    - lib_json_test.large_descriptor
+    - lib_json_test.json_encoded_object_tok_encoding
+    - lib_json_test.json_array_alignment
+    - lib_json_test.json_array_alignment_bool
+    - lib_json_test.json_invalid_int
+    - lib_json_test.json_enums
+    - lib_json_test.json_string_nullptr
+    - lib_json_test.json_mixed_arr_parse
+    - lib_json_test.json_mixed_arr_encode
+    - lib_json_test.json_mixed_arr_encode_null
+    - lib_json_test.json_mixed_arr_empty
+    - lib_json_test.json_mixed_arr_calc_len
+    - lib_json_test.json_escape_sequence_stability
+    - lib_json_test.json_specific_escape_sequences
+    - lib_json_test.json_escape_encoding_correctness
+    - lib_json_test.json_multiple_cycle_stability
+    - lib_json_test.json_escape_sequence_regression
+    - lib_json_test.json_backslash_duplication
+    - lib_json_test.json_quote_escaping_encoding
+    - lib_json_test.json_quote_unescaping_decoding
+    - lib_json_test.json_quote_round_trip
+    - lib_json_test.json_quote_no_backslash_duplication
+    - lib_json_test.json_mixed_escape_sequences_with_quotes
+    - lib_json_test.json_quote_multiple_cycle_stability
+    - lib_json_test.json_single_quote_string
+    - lib_json_test.debug_string_types
+    - lib_json_test.json_polymorphic_id_as_string
+    - lib_json_test.json_polymorphic_id_as_number
+    - lib_json_test.json_polymorphic_id_invalid_type
+    - lib_json_test.json_polymorphic_complex_type_error_handling
+    - lib_json_test.json_obj_walk_empty
+    - lib_json_test.json_obj_walk_single
+    - lib_json_test.json_obj_walk_multiple
+    - lib_json_test.json_obj_walk_nested_object_span
+    - lib_json_test.json_obj_walk_nested_array_span
+    - lib_json_test.json_obj_walk_deep_nesting_span
+    - lib_json_test.json_obj_walk_braces_in_string_value
+    - lib_json_test.json_obj_walk_container_not_last_object
+    - lib_json_test.json_obj_walk_container_not_last_array
+    - lib_json_test.json_obj_walk_empty_containers
+    - lib_json_test.json_obj_walk_unbalanced_container
+    - lib_json_test.json_obj_walk_string_escapes
+    - lib_json_test.json_obj_walk_whitespace
+    - lib_json_test.json_obj_walk_init_not_object
+    - lib_json_test.json_obj_walk_missing_colon
+    - lib_json_test.json_obj_walk_unterminated_string
+    - lib_json_test.json_obj_walk_unbalanced_braces
+    - lib_json_test.json_obj_walk_mismatched_object_close
+    - lib_json_test.json_obj_walk_mismatched_array_close
+    - lib_json_test.json_obj_walk_interleaved_mismatch
+    - lib_json_omitted_fields.omitted_field_keeps_prior_contents
+    - lib_json_omitted_fields.bitmap_follows_descriptor_order
+    - lib_json_omitted_fields.nested_bit_does_not_cover_nested_members
+    - lib_json_omitted_fields.partial_nested_object_leaves_rest
+    - lib_json_omitted_fields.short_array_leaves_trailing_elements
+    - lib_json_omitted_fields.error_return_leaves_target_half_written
   zvisor.libraries.linear_range:
     sysbuild: true
     platform_allow:
@@ -1398,6 +2354,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - linear_range.linear_range_init
+    - linear_range.linear_range_values_count
+    - linear_range.linear_range_get_max_value
+    - linear_range.linear_range_get_value
+    - linear_range.linear_range_get_index
+    - linear_range.linear_range_get_win_index
+    - linear_range.linear_range_get_win_index_signed_value
   zvisor.libraries.lockfree:
     sysbuild: true
     platform_allow:
@@ -1414,6 +2378,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - spsc.produce_consume_size1
+    - spsc.acquirable
+    - spsc.produce_consume_wrap_around
+    - spsc.prev
+    - spsc.int_wrap_around
+    - spsc.spsc_threaded
+    - spsc.spsc_throughput
+    - mpsc.push_pop
+    - mpsc.priority_ordering
+    - mpsc.mpsc_threaded
+    - mpsc.mpsc_throughput
   zvisor.utilities.math.ilog2:
     sysbuild: true
     platform_allow:
@@ -1429,6 +2405,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - ilog2.compile_time_const_macro
+    - ilog2.constant_path
+    - ilog2.runtime_powers_of_two
+    - ilog2.runtime_arbitrary
   zvisor.utilities.math.interpolation:
     sysbuild: true
     platform_allow:
@@ -1444,6 +2425,15 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - interpolation.interpolation_oob
+    - interpolation.interpolation_on_boundary
+    - interpolation.interpolation_rounding
+    - interpolation.interpolation_simple
+    - interpolation.interpolation_negative_y
+    - interpolation.interpolation_negative_x
+    - interpolation.interpolation_negative_xy
+    - interpolation.interpolation_piecewise
   zvisor.libraries.libc.common.mem_alloc_tiny_arena:
     sysbuild: true
     platform_allow:
@@ -1537,6 +2527,25 @@ tests:
     - tier-a1
     - zvisor
     ignore_faults: true
+    testcases:
+    - lib_mem_block.mem_block_alloc_free
+    - lib_mem_block.mem_block_alloc_free_type
+    - lib_mem_block.mem_block_alloc_free_alt_buf
+    - lib_mem_block.mem_block_multi_alloc_free
+    - lib_mem_block.mem_block_multi_alloc_free_alt_buf
+    - lib_mem_block.mem_block_get
+    - lib_mem_block.mem_block_alloc_free_contiguous
+    - lib_mem_block.multi_mem_block_alloc_free
+    - lib_mem_block.mem_block_invalid_params_panic_1
+    - lib_mem_block.mem_block_invalid_params_panic_2
+    - lib_mem_block.mem_block_invalid_params_panic_3
+    - lib_mem_block.mem_block_invalid_params_panic_4
+    - lib_mem_block.mem_block_invalid_params
+    - lib_mem_block.multi_mem_block_invalid_params_panic_1
+    - lib_mem_block.multi_mem_block_invalid_params_panic_2
+    - lib_mem_block.multi_mem_block_invalid_params_panic_3
+    - lib_mem_block.multi_mem_block_invalid_params_panic_4
+    - lib_mem_block.multi_mem_block_invalid_params
   zvisor.libraries.mem_blocks.stats:
     sysbuild: true
     platform_allow:
@@ -1554,6 +2563,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_mem_blocks_stats_test.mem_blocks_stats_invalid
+    - lib_mem_blocks_stats_test.mem_blocks_runtime_stats
   zvisor.libraries.min_heap:
     sysbuild: true
     platform_allow:
@@ -1570,6 +2582,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - min_heap_api.insert
+    - min_heap_api.peek_and_pop
+    - min_heap_api.find_and_remove
   zvisor.libraries.min_heap_ref:
     sysbuild: true
     platform_allow:
@@ -1586,6 +2602,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - min_heap_ref_api.insert
+    - min_heap_ref_api.peek_and_pop
+    - min_heap_ref_api.remove
+    - min_heap_ref_api.foreach
   zvisor.libraries.mpsc_pbuf:
     sysbuild: true
     platform_allow:
@@ -1602,6 +2623,33 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - mpsc_pbuf_concurrent.stress_preemptions_low_consumer
+    - mpsc_pbuf_concurrent.stress_preemptions_mid_consumer
+    - mpsc_pbuf_concurrent.stress_preemptions_high_consumer
+    - log_buffer.item_put_no_overwrite
+    - log_buffer.item_put_overwrite
+    - log_buffer.item_put_saturate
+    - log_buffer.benchmark_item_put
+    - log_buffer.item_put_ext_no_overwrite
+    - log_buffer.item_put_word_ext_overwrite
+    - log_buffer.item_put_ext_saturate
+    - log_buffer.benchmark_item_put_ext
+    - log_buffer.benchmark_item_put_data
+    - log_buffer.put_data_overwrite
+    - log_buffer.item_alloc_commit
+    - log_buffer.item_max_alloc
+    - log_buffer.item_alloc_commit_saturate
+    - log_buffer.item_alloc_preemption
+    - log_buffer.overwrite
+    - log_buffer.overwrite_while_claimed
+    - log_buffer.overwrite_while_claimed2
+    - log_buffer.overwrite_consistency
+    - log_buffer.sema_lock
+    - log_buffer.pending_alloc
+    - log_buffer.put_while_claim
+    - log_buffer.utilization
+    - log_buffer.alloc_in_spinlock
   zvisor.libraries.multi_heap:
     sysbuild: true
     platform_allow:
@@ -1619,6 +2667,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - mheap_api.mheap_malloc_free
+    - mheap_api.mheap_realloc
+    - mheap_api.mheap_calloc
+    - mheap_api.k_aligned_alloc
+    - mheap_api.sys_heap_mem_pool_assign
+    - mheap_api.malloc_in_isr
+    - mheap_api.malloc_in_thread
+    - mheap_api.multi_heap
+    - mheap_api.mheap_malloc_align4
+    - mheap_api.mheap_threadsafe
   zvisor.libraries.net_buf.buf:
     sysbuild: true
     platform_allow:
@@ -1635,6 +2694,38 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - net_buf_tests.net_buf_1
+    - net_buf_tests.net_buf_2
+    - net_buf_tests.net_buf_3
+    - net_buf_tests.net_buf_4
+    - net_buf_tests.net_buf_big_buf
+    - net_buf_tests.net_buf_multi_frags
+    - net_buf_tests.net_buf_clone_ref_count
+    - net_buf_tests.net_buf_clone_no_ref_count
+    - net_buf_tests.net_buf_clone_reference_counted_zero_sized_buffer
+    - net_buf_tests.net_buf_clone_user_data
+    - net_buf_tests.net_buf_fixed_pool
+    - net_buf_tests.net_buf_var_pool
+    - net_buf_tests.net_buf_byte_order
+    - net_buf_tests.net_buf_user_data
+    - net_buf_tests.net_buf_user_data_copy
+    - net_buf_tests.net_buf_comparison
+    - net_buf_tests.net_buf_fixed_append
+    - net_buf_tests.net_buf_append_long_chain
+    - net_buf_tests.net_buf_linearize
+    - net_buf_tests.net_buf_skip
+    - net_buf_tests.net_buf_var_pool_aligned
+    - net_buf_tests.net_buf_take
+    - net_buf_tests.net_buf_take_plain
+    - net_buf_tests.net_buf_drop
+    - net_buf_tests.net_buf_slist_purge
+    - net_buf_tests.net_buf_fifo_purge
+    - net_buf_tests.net_buf_is_valid
+    - net_buf_tests.net_buf_double_free
+    - net_buf_tests.net_buf_ref_saturated
+    - net_buf_tests.net_buf_reuse
+    - net_buf_tests.net_buf_reuse_max_used
   zvisor.libraries.net_buf.buf.no_assert:
     sysbuild: true
     platform_allow:
@@ -1652,6 +2743,38 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - net_buf_tests.net_buf_1
+    - net_buf_tests.net_buf_2
+    - net_buf_tests.net_buf_3
+    - net_buf_tests.net_buf_4
+    - net_buf_tests.net_buf_big_buf
+    - net_buf_tests.net_buf_multi_frags
+    - net_buf_tests.net_buf_clone_ref_count
+    - net_buf_tests.net_buf_clone_no_ref_count
+    - net_buf_tests.net_buf_clone_reference_counted_zero_sized_buffer
+    - net_buf_tests.net_buf_clone_user_data
+    - net_buf_tests.net_buf_fixed_pool
+    - net_buf_tests.net_buf_var_pool
+    - net_buf_tests.net_buf_byte_order
+    - net_buf_tests.net_buf_user_data
+    - net_buf_tests.net_buf_user_data_copy
+    - net_buf_tests.net_buf_comparison
+    - net_buf_tests.net_buf_fixed_append
+    - net_buf_tests.net_buf_append_long_chain
+    - net_buf_tests.net_buf_linearize
+    - net_buf_tests.net_buf_skip
+    - net_buf_tests.net_buf_var_pool_aligned
+    - net_buf_tests.net_buf_take
+    - net_buf_tests.net_buf_take_plain
+    - net_buf_tests.net_buf_drop
+    - net_buf_tests.net_buf_slist_purge
+    - net_buf_tests.net_buf_fifo_purge
+    - net_buf_tests.net_buf_is_valid
+    - net_buf_tests.net_buf_double_free
+    - net_buf_tests.net_buf_ref_saturated
+    - net_buf_tests.net_buf_reuse
+    - net_buf_tests.net_buf_reuse_max_used
   zvisor.libraries.data_structures:
     sysbuild: true
     platform_allow:
@@ -1668,6 +2791,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - sys_notify_api.validate
+    - sys_notify_api.spinwait
+    - sys_notify_api.signal
+    - sys_notify_api.callback
   zvisor.libraries.onoff:
     sysbuild: true
     platform_allow:
@@ -1685,6 +2813,28 @@ tests:
     - tier-a1
     - timer
     - zvisor
+    testcases:
+    - onoff_api.manager_init
+    - onoff_api.mon_reg
+    - onoff_api.mon_unreg
+    - onoff_api.request
+    - onoff_api.basic_sync
+    - onoff_api.basic_async
+    - onoff_api.reset
+    - onoff_api.basic_reset
+    - onoff_api.multi_start
+    - onoff_api.indep_req
+    - onoff_api.delayed_req
+    - onoff_api.recheck_start
+    - onoff_api.recheck_stop
+    - onoff_api.rel_in_req_cb
+    - onoff_api.multi_reset
+    - onoff_api.error
+    - onoff_api.cancel_req
+    - onoff_api.cancel_delayed_req
+    - onoff_api.cancel_or_release
+    - onoff_api.sync_basic
+    - onoff_api.sync_error
   zvisor.libraries.p4wq:
     sysbuild: true
     platform_allow:
@@ -1701,6 +2851,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - lib_p4wq.stress
+    - lib_p4wq.fill_queue
+    - lib_p4wq.resubmit
+    - lib_p4wq_1cpu.p4wq_simple
   zvisor.libraries.ref:
     sysbuild: true
     platform_allow:
@@ -1717,6 +2872,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - sys_ref.refcount_init
+    - sys_ref.refcount_inc_dec
+    - sys_ref.refcount_static_init
+    - sys_ref.refcount_saturation
+    - sys_ref.ref_get_put
+    - sys_ref.ref_static_init
+    - sys_ref.ref_balanced
   zvisor.libraries.ring_buffer:
     sysbuild: true
     platform_allow:
@@ -1735,6 +2898,25 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - ringbuffer_api.ringbuffer_copy_api
+    - ringbuffer_api.ringbuffer_zero_copy
+    - ringbuffer_api.ringbuffer_put_ptr
+    - ringbuffer_api.ringbuffer_get_ptr
+    - ringbuffer_api.ringbuffer_put_ptr_offset
+    - ringbuffer_api.ringbuffer_get_ptr_offset
+    - ringbuffer_api.ringbuffer_peek
+    - ringbuffer_api.ringbuffer_peek_wrap
+    - ringbuffer_api.ringbuffer_ptr_stress
+    - ringbuffer_index_math.max_size_constants
+    - ringbuffer_index_math.init_at_max_size
+    - ringbuffer_index_math.fill_completely_max_size
+    - ringbuffer_index_math.index_at_storage_top
+    - ringbuffer_index_math.size_get_wrap_branch_at_max
+    - ringbuffer_index_math.put_size_uint32_max
+    - ringbuffer_index_math.get_size_uint32_max
+    - ringbuffer_index_math.peek_size_uint32_max
+    - ringbuffer_index_math.commit_consume_full_storage_walk
   zvisor.libraries.ring_buffer.deprecated:
     sysbuild: true
     platform_allow:
@@ -1754,6 +2936,38 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - ringbuffer_api.ringbuffer_copy_api
+    - ringbuffer_api.ringbuffer_zero_copy
+    - ringbuffer_api.ringbuffer_put_ptr
+    - ringbuffer_api.ringbuffer_get_ptr
+    - ringbuffer_api.ringbuffer_put_ptr_offset
+    - ringbuffer_api.ringbuffer_get_ptr_offset
+    - ringbuffer_api.ringbuffer_peek
+    - ringbuffer_api.ringbuffer_peek_wrap
+    - ringbuffer_api.ringbuffer_ptr_stress
+    - deprecated_ringbuffer_api.ring_buffer_main
+    - deprecated_ringbuffer_api.ringbuffer_init
+    - deprecated_ringbuffer_api.ringbuffer_declare_pow2
+    - deprecated_ringbuffer_api.ringbuffer_declare_size
+    - deprecated_ringbuffer_api.ringbuffer_put_get_thread
+    - deprecated_ringbuffer_api.ringbuffer_put_get_isr
+    - deprecated_ringbuffer_api.ringbuffer_put_get_thread_isr
+    - deprecated_ringbuffer_api.ringbuffer_put_get_discard
+    - deprecated_ringbuffer_api.ringbuffer_pow2_put_get_thread_isr
+    - deprecated_ringbuffer_api.ringbuffer_size_put_get_thread_isr
+    - deprecated_ringbuffer_api.ringbuffer_raw
+    - deprecated_ringbuffer_api.ringbuffer_alloc_put
+    - deprecated_ringbuffer_api.byte_put_free
+    - deprecated_ringbuffer_api.capacity
+    - deprecated_ringbuffer_api.size
+    - deprecated_ringbuffer_api.peek
+    - deprecated_ringbuffer_api.reset
+    - deprecated_ringbuffer_api.ringbuffer_array_perf
+    - deprecated_ringbuffer_api.ringbuffer_partial_putting
+    - deprecated_ringbuffer_api.ringbuffer_partial_getting
+    - deprecated_ringbuffer_api.ringbuffer_equal_bufs
+    - deprecated_ringbuffer_api.ringbuffer_performance
   zvisor.libraries.fifo:
     sysbuild: true
     platform_allow:
@@ -1773,6 +2987,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - sys_ringq_api.init
+    - sys_ringq_api.put_get
+    - sys_ringq_api.stress
+    - sys_ringq_api.use_static
   zvisor.libraries.smf.flat:
     sysbuild: true
     platform_allow:
@@ -1789,6 +3008,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - smf_tests.smf_flat_instrumented_normal
+    - smf_tests.smf_flat_instrumented_entry_terminate
+    - smf_tests.smf_flat_instrumented_run_terminate
+    - smf_tests.smf_flat_instrumented_exit_terminate
   zvisor.libraries.smf.hierarchical:
     sysbuild: true
     platform_allow:
@@ -1806,6 +3030,15 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - smf_tests.smf_hierarchical_instrumented_normal
+    - smf_tests.smf_hierarchical_instrumented_parent_entry_terminate
+    - smf_tests.smf_hierarchical_instrumented_child_entry_terminate
+    - smf_tests.smf_hierarchical_instrumented_parent_run_terminate
+    - smf_tests.smf_hierarchical_instrumented_parent_exit_terminate
+    - smf_tests.smf_hierarchical_instrumented_child_run_terminate
+    - smf_tests.smf_hierarchical_instrumented_child_exit_terminate
+    - smf_tests.smf_hierarchical_5_ancestors_instrumented
   zvisor.libraries.smf.hierarchical.5.ancestors:
     sysbuild: true
     platform_allow:
@@ -1823,6 +3056,15 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - smf_tests.smf_hierarchical_instrumented_normal
+    - smf_tests.smf_hierarchical_instrumented_parent_entry_terminate
+    - smf_tests.smf_hierarchical_instrumented_child_entry_terminate
+    - smf_tests.smf_hierarchical_instrumented_parent_run_terminate
+    - smf_tests.smf_hierarchical_instrumented_parent_exit_terminate
+    - smf_tests.smf_hierarchical_instrumented_child_run_terminate
+    - smf_tests.smf_hierarchical_instrumented_child_exit_terminate
+    - smf_tests.smf_hierarchical_5_ancestors_instrumented
   zvisor.libraries.smf.initial_transition:
     sysbuild: true
     platform_allow:
@@ -1840,6 +3082,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - smf_tests.smf_self_transition_instrumented_normal
+    - smf_tests.smf_self_transition_instrumented_parent_entry_terminate
+    - smf_tests.smf_self_transition_instrumented_child_entry_terminate
+    - smf_tests.smf_self_transition_instrumented_parent_run_terminate
+    - smf_tests.smf_self_transition_instrumented_parent_exit_terminate
+    - smf_tests.smf_self_transition_instrumented_child_run_terminate
+    - smf_tests.smf_self_transition_instrumented_child_exit_terminate
   zvisor.libraries.libc.picolibc.sprintf:
     sysbuild: true
     platform_allow:
@@ -1947,6 +3197,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_spsc_pbuf.spsc_pbuf_ut
+    - test_spsc_pbuf.spsc_pbuf_ut_cache
+    - test_spsc_pbuf.0cpy
+    - test_spsc_pbuf.0cpy_smaller
+    - test_spsc_pbuf.0cpy_discard
+    - test_spsc_pbuf.0cpy_corner1
+    - test_spsc_pbuf.0cpy_corner2
+    - test_spsc_pbuf.largest_alloc
+    - test_spsc_pbuf.utilization
+    - test_spsc_pbuf.stress
+    - test_spsc_pbuf.stress_0cpy
   zvisor.libraries.spsc_pbuf.nocache.:
     sysbuild: true
     platform_allow:
@@ -1964,6 +3226,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_spsc_pbuf.spsc_pbuf_ut
+    - test_spsc_pbuf.spsc_pbuf_ut_cache
+    - test_spsc_pbuf.0cpy
+    - test_spsc_pbuf.0cpy_smaller
+    - test_spsc_pbuf.0cpy_discard
+    - test_spsc_pbuf.0cpy_corner1
+    - test_spsc_pbuf.0cpy_corner2
+    - test_spsc_pbuf.largest_alloc
+    - test_spsc_pbuf.utilization
+    - test_spsc_pbuf.stress
+    - test_spsc_pbuf.stress_0cpy
   zvisor.libraries.spsc_pbuf.utilization:
     sysbuild: true
     platform_allow:
@@ -1981,6 +3255,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - test_spsc_pbuf.spsc_pbuf_ut
+    - test_spsc_pbuf.spsc_pbuf_ut_cache
+    - test_spsc_pbuf.0cpy
+    - test_spsc_pbuf.0cpy_smaller
+    - test_spsc_pbuf.0cpy_discard
+    - test_spsc_pbuf.0cpy_corner1
+    - test_spsc_pbuf.0cpy_corner2
+    - test_spsc_pbuf.largest_alloc
+    - test_spsc_pbuf.utilization
+    - test_spsc_pbuf.stress
+    - test_spsc_pbuf.stress_0cpy
   zvisor.libraries.sys_util:
     sysbuild: true
     platform_allow:
@@ -1997,6 +3283,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - sys_util.wait_for
+    - sys_util.wait_for_preempted
+    - sys_util.NUM_VA_ARGS
+    - sys_util.NUM_VA_ARGS_LESS_1
+    - sys_util.WRITE_BIT
+    - sys_util.gcd_mixed_sign
+    - sys_util.lcm_mixed_sign
   zvisor.libraries.timespec_utils:
     sysbuild: true
     platform_allow:
@@ -2013,6 +3307,12 @@ tests:
     - tier-a2
     - timeutils
     - zvisor
+    testcases:
+    - timeutil_api.timespec_sub
+    - timeutil_api.timespec_compare
+    - timeutil_api.timespec_equal
+    - timeutil_api.SYS_TICKS_TO_SECS
+    - timeutil_api.SYS_TICKS_TO_NSECS
   zvisor.libraries.timespec_utils.timeout_32bit:
     sysbuild: true
     platform_allow:
@@ -2030,6 +3330,12 @@ tests:
     - tier-a2
     - timeutils
     - zvisor
+    testcases:
+    - timeutil_api.timespec_sub
+    - timeutil_api.timespec_compare
+    - timeutil_api.timespec_equal
+    - timeutil_api.SYS_TICKS_TO_SECS
+    - timeutil_api.SYS_TICKS_TO_NSECS
   zvisor.libraries.uuid.base:
     sysbuild: true
     platform_allow:
@@ -2049,6 +3355,15 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - uuid.uuid_cmp
+    - uuid.uuid_is_nil
+    - uuid.uuid_copy
+    - uuid.uuid_from_buffer
+    - uuid.uuid_from_string
+    - uuid.uuid_from_string_errors
+    - uuid.uuid_to_buffer
+    - uuid.uuid_to_string
   zvisor.libraries.zvfs_eventfd.add_size:
     sysbuild: true
     platform_allow:
@@ -2066,6 +3381,9 @@ tests:
     - tier-a1
     - zvfs
     - zvisor
+    testcases:
+    - zvfs_eventfd_size.eventfd_size_matches_kconfig
+    - zvfs_eventfd_size.eventfd_exhaustion
   zvisor.libraries.zvfs_eventfd.ignore_min:
     sysbuild: true
     platform_allow:
@@ -2084,3 +3402,6 @@ tests:
     - tier-a1
     - zvfs
     - zvisor
+    testcases:
+    - zvfs_eventfd_size.eventfd_size_matches_kconfig
+    - zvfs_eventfd_size.eventfd_exhaustion

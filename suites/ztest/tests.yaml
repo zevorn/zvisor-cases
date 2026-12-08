@@ -18,6 +18,12 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - gen_inc_file.gen_inc_file
+    - gen_inc_file.gen_partial_inc_file
+    - gen_inc_file.gen_gz_inc_file_no_mtime
+    - gen_inc_file.gen_gz_inc_file_mtime_arg
+    - gen_inc_file.gen_gz_inc_partial_file
   zvisor.crypto.psa.with_entropy_driver:
     sysbuild: true
     platform_allow:
@@ -38,6 +44,15 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - psa_crypto_test_suite.generate_random
+    - psa_crypto_test_suite.sha1
+    - psa_crypto_test_suite.sha224
+    - psa_crypto_test_suite.sha256
+    - psa_crypto_test_suite.sha384
+    - psa_crypto_test_suite.sha512
+    - psa_crypto_test_suite.hmac_sha256
+    - psa_crypto_test_suite.aes_ecb
   zvisor.crypto.psa.without_entropy_driver:
     sysbuild: true
     platform_allow:
@@ -58,6 +73,15 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - psa_crypto_test_suite.generate_random
+    - psa_crypto_test_suite.sha1
+    - psa_crypto_test_suite.sha224
+    - psa_crypto_test_suite.sha256
+    - psa_crypto_test_suite.sha384
+    - psa_crypto_test_suite.sha512
+    - psa_crypto_test_suite.hmac_sha256
+    - psa_crypto_test_suite.aes_ecb
   zvisor.integration.kernel:
     sysbuild: true
     platform_allow:
@@ -74,6 +98,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - kernel.fifo_usage
+    - kernel.lifo_usage
+    - kernel.stack_usage
+    - kernel.mutex_usage
   zvisor.linker.iterable_sections:
     sysbuild: true
     platform_allow:
@@ -90,6 +119,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - iterable_sections.ram
+    - iterable_sections.rom
   zvisor.printk.format:
     sysbuild: true
     platform_allow:
@@ -175,6 +207,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - framework_tests.empty_test
+    - framework_tests.assert_tests
+    - framework_tests.assert_mem_equal
+    - framework_tests.assert_str_equal
+    - framework_tests.assert_str_equal_fail
+    - framework_tests.skip_config
+    - framework_tests.skip_no_config
+    - fixture_tests.fixture_pointer
+    - rules_tests.rules_before_after
+    - fail_in_setup.should_never_run
   zvisor.testing.ztest.base.verbose_0_userspace:
     sysbuild: true
     platform_allow:
@@ -194,6 +237,18 @@ tests:
     - tier-b2
     - userspace
     - zvisor
+    testcases:
+    - framework_tests.empty_test
+    - framework_tests.assert_tests
+    - framework_tests.assert_mem_equal
+    - framework_tests.assert_str_equal
+    - framework_tests.assert_str_equal_fail
+    - framework_tests.skip_config
+    - framework_tests.skip_no_config
+    - fixture_tests.fixture_pointer
+    - rules_tests.rules_before_after
+    - fail_in_setup.should_never_run
+    - framework_tests.userspace_is_user
   zvisor.testing.ztest.base.verbose_1:
     sysbuild: true
     platform_allow:
@@ -211,6 +266,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - framework_tests.empty_test
+    - framework_tests.assert_tests
+    - framework_tests.assert_mem_equal
+    - framework_tests.assert_str_equal
+    - framework_tests.assert_str_equal_fail
+    - framework_tests.skip_config
+    - framework_tests.skip_no_config
+    - fixture_tests.fixture_pointer
+    - rules_tests.rules_before_after
+    - fail_in_setup.should_never_run
   zvisor.testing.ztest.base.verbose_2:
     sysbuild: true
     platform_allow:
@@ -228,6 +294,17 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - framework_tests.empty_test
+    - framework_tests.assert_tests
+    - framework_tests.assert_mem_equal
+    - framework_tests.assert_str_equal
+    - framework_tests.assert_str_equal_fail
+    - framework_tests.skip_config
+    - framework_tests.skip_no_config
+    - fixture_tests.fixture_pointer
+    - rules_tests.rules_before_after
+    - fail_in_setup.should_never_run
   zvisor.testing.ztest.benchmark_manual:
     sysbuild: true
     platform_allow:
@@ -281,6 +358,15 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
+    testcases:
+    - error_hook_tests.catch_fatal_error
+    - error_hook_tests.catch_assert_fail
+    - error_hook_tests.catch_assert_in_isr
+    - fail_assume_in_setup.to_skip0
+    - fail_assume_in_setup.to_skip1
+    - fail_assume_in_before.to_skip0
+    - fail_assume_in_before.to_skip1
+    - fail_assume_in_test.to_skip
   zvisor.testing.ztest.summary.shared_unit_test:
     sysbuild: true
     platform_allow:
@@ -297,6 +383,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - suite1.foo
+    - suite2.foo
   zvisor.testing.ztest.expect:
     sysbuild: true
     platform_allow:
@@ -313,6 +402,32 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - expect.fail_later
+    - expect.pass_expect_true
+    - expect.fail_expect_true
+    - expect.expect_false
+    - expect.fail_expect_false
+    - expect.expect_ok
+    - expect.fail_expect_ok
+    - expect.expect_not_ok
+    - expect.fail_expect_not_ok
+    - expect.expect_is_null
+    - expect.fail_expect_is_null
+    - expect.expect_not_null
+    - expect.fail_expect_not_null
+    - expect.expect_equal
+    - expect.fail_expect_equal
+    - expect.expect_not_equal
+    - expect.fail_expect_not_equal
+    - expect.expect_equal_ptr
+    - expect.fail_expect_equal_ptr
+    - expect.expect_within
+    - expect.fail_expect_within
+    - expect.expect_between_inclusive
+    - expect.fail_expect_between_inclusive
+    - expect.expect_str_equal
+    - expect.expect_str_equal_fail
   zvisor.testing.ztest.expect_cpp:
     sysbuild: true
     platform_allow:
@@ -346,3 +461,9 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - ztress.timeout
+    - ztress.abort
+    - ztress.repeat_completion
+    - ztress.no_context_requirements
+    - ztress.too_many_threads

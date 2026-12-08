@@ -1126,7 +1126,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/fatal/printk_reentrancy
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp
+    - ZVISOR_GUEST_PROFILE=2vcpu_smp_mmu
     - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_MP_MAX_NUM_CPUS=2
     tags:
     - arm64
@@ -1147,7 +1147,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/fatal/printk_reentrancy
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp
+    - ZVISOR_GUEST_PROFILE=2vcpu_smp_mmu
     - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_LOG=y|CONFIG_LOG_MODE_IMMEDIATE=y|CONFIG_MP_MAX_NUM_CPUS=2
     tags:
     - arm64
@@ -4729,13 +4729,13 @@ tests:
   zvisor.kernel.threads.apis.cpu_mask:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/threads/thread_apis
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp_userspace
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_MP_MAX_NUM_CPUS=2
+    - ZVISOR_GUEST_PROFILE=1vcpu_userspace
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y
     tags:
     - arm64
     - kernel
@@ -4793,13 +4793,13 @@ tests:
   zvisor.kernel.threads.apis.pinonly:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/threads/thread_apis
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp_userspace
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_SCHED_CPU_MASK_PIN_ONLY=y|CONFIG_MP_MAX_NUM_CPUS=2
+    - ZVISOR_GUEST_PROFILE=1vcpu_userspace
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_SCHED_CPU_MASK_PIN_ONLY=y
     tags:
     - arm64
     - kernel

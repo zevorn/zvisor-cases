@@ -8,6 +8,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -19,13 +20,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
-    timeout: 420
   zvisor.benchmark.kernel.application.objcore.stats:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -38,13 +39,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
-    timeout: 420
   zvisor.benchmark.kernel.application.timeslicing:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -57,13 +58,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
-    timeout: 420
   zvisor.benchmark.kernel.application.user:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -76,13 +77,13 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
-    timeout: 420
   zvisor.benchmark.kernel.application.user.objcore.stats:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -96,13 +97,13 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
-    timeout: 420
   zvisor.benchmark.kernel.application.user.timeslicing:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -116,7 +117,6 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
-    timeout: 420
   zvisor.benchmark.data_structure_perf.dlist:
     sysbuild: true
     platform_allow:
@@ -159,6 +159,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -191,13 +192,13 @@ tests:
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Average Wake Latency Cycles:[ ]*[0-9]+(.*)
       - (.*)Maximum Wake Latency Cycles:[ ]*[0-9]+(.*)
-    timeout: 300
   zvisor.benchmark.ipi_metric.idle.optimize:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -230,13 +231,13 @@ tests:
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Average Wake Latency Cycles:[ ]*[0-9]+(.*)
       - (.*)Maximum Wake Latency Cycles:[ ]*[0-9]+(.*)
-    timeout: 300
   zvisor.benchmark.ipi_metric.preemptive.broadcast:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -266,13 +267,13 @@ tests:
       - (.*)Preemptive Counter Total:[ ]*[0-9]+(.*)
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
-    timeout: 300
   zvisor.benchmark.ipi_metric.preemptive.optimize:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -302,13 +303,13 @@ tests:
       - (.*)Preemptive Counter Total:[ ]*[0-9]+(.*)
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
-    timeout: 300
   zvisor.benchmark.ipi_metric.primitive.broadcast:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -335,13 +336,13 @@ tests:
       - (.*) IPI-Metric(.+) Elapsed Time:[ ]*[0-9]+(.*)
       - (.*)Schedule IPIs Issued:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
-    timeout: 300
   zvisor.benchmark.ipi_metric.primitive.directed:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -368,13 +369,13 @@ tests:
       - (.*) IPI-Metric(.+) Elapsed Time:[ ]*[0-9]+(.*)
       - (.*)Schedule IPIs Issued:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
-    timeout: 300
   zvisor.benchmark.kernel.latency.objects.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/kernel_latency
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -395,13 +396,13 @@ tests:
         - ^P,(?P<suite>[^,]+),(?P<metric>[^,]+),(?P<samples>[^,]+),(?P<min>[^,]+),(?P<p50>[^,]+),(?P<p90>[^,]+),(?P<p99>[^,]+),(?P<p999>[^,]+),(?P<p9999>[^,]+),(?P<max>[^,]+)$
       regex: &id002
       - PROJECT EXECUTION SUCCESSFUL
-    timeout: 300
   zvisor.benchmark.kernel.latency.objects.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/kernel_latency
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -419,13 +420,13 @@ tests:
       type: one_line
       record: *id001
       regex: *id002
-    timeout: 300
   zvisor.benchmark.kernel.latency.objects.simple:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/kernel_latency
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -443,7 +444,6 @@ tests:
       type: one_line
       record: *id001
       regex: *id002
-    timeout: 300
   zvisor.benchmark.kernel.latency:
     sysbuild: true
     platform_allow:
@@ -475,6 +475,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/latency_measure
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -495,13 +496,13 @@ tests:
         - (?P<metric>.*) - (?P<description>.*):(?P<cycles>.*) cycles ,(?P<nanoseconds>.*) ns
       regex:
       - PROJECT EXECUTION SUCCESSFUL
-    timeout: 300
   zvisor.benchmark.kernel.latency.userspace:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/latency_measure
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -522,13 +523,13 @@ tests:
         - (?P<metric>.*) - (?P<description>.*):(?P<cycles>.*) cycles ,(?P<nanoseconds>.*) ns
       regex:
       - PROJECT EXECUTION SUCCESSFUL
-    timeout: 300
   zvisor.benchmark.memory_allocators:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/memory_allocators
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -539,7 +540,6 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
-    timeout: 120
   zvisor.benchmark.posix.threads:
     sysbuild: true
     platform_allow:
@@ -571,6 +571,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 30
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/psa_crypto
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -582,7 +583,6 @@ tests:
     - tier-b
     - tier-b6
     - zvisor
-    timeout: 30
     modules:
     - mbedtls
   zvisor.benchmark.kernel.scheduler:
@@ -615,6 +615,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -628,13 +629,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 600
   zvisor.benchmark.smp.cpu_mask.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -648,13 +649,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 600
   zvisor.benchmark.smp.cpu_mask.pin_only:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -668,13 +669,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 600
   zvisor.benchmark.smp.cpu_mask.pin_only.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -688,13 +689,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 600
   zvisor.benchmark.smp.cpu_mask.pin_only.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -708,13 +709,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 600
   zvisor.benchmark.smp.cpu_mask.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -728,13 +729,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 600
   zvisor.benchmark.sched_queues.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_queues
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -755,13 +756,13 @@ tests:
       record: &id004
         regex:
         - 'REC: (?P<metric>.*) - (?P<description>.*):(?P<cycles>.*) cycles ,(?P<nanoseconds>.*) ns'
-    timeout: 120
   zvisor.benchmark.sched_queues.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_queues
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -779,13 +780,13 @@ tests:
       type: one_line
       regex: *id003
       record: *id004
-    timeout: 120
   zvisor.benchmark.sched_queues.simple:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_queues
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -803,13 +804,13 @@ tests:
       type: one_line
       regex: *id003
       record: *id004
-    timeout: 120
   zvisor.benchmark.kernel.scheduler_userspace:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_userspace
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -828,13 +829,13 @@ tests:
       regex:
       - SUCCESS
     slow: true
-    timeout: 300
   zvisor.benchmark.kernel.core:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sys_kernel
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -846,13 +847,13 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
-    timeout: 120
   zvisor.benchmark.thread_metric.basic:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -882,13 +883,13 @@ tests:
         - ERROR:[ ]*(?P<error_message>.*)
         - '[ ]+Average:(?P<error_details>.*)'
         merge: true
-    timeout: 300
   zvisor.benchmark.thread_metric.cooperative:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -907,13 +908,13 @@ tests:
       ordered: true
       regex: *id005
       record: *id006
-    timeout: 300
   zvisor.benchmark.thread_metric.interrupt:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -932,13 +933,13 @@ tests:
       ordered: true
       regex: *id005
       record: *id006
-    timeout: 300
   zvisor.benchmark.thread_metric.interrupt_preemption:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -957,13 +958,13 @@ tests:
       ordered: true
       regex: *id005
       record: *id006
-    timeout: 300
   zvisor.benchmark.thread_metric.memory_allocation:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -982,13 +983,13 @@ tests:
       ordered: true
       regex: *id005
       record: *id006
-    timeout: 300
   zvisor.benchmark.thread_metric.message:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -1007,13 +1008,13 @@ tests:
       ordered: true
       regex: *id005
       record: *id006
-    timeout: 300
   zvisor.benchmark.thread_metric.preemptive:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -1032,13 +1033,13 @@ tests:
       ordered: true
       regex: *id005
       record: *id006
-    timeout: 300
   zvisor.benchmark.thread_metric.synchronization:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -1057,13 +1058,13 @@ tests:
       ordered: true
       regex: *id005
       record: *id006
-    timeout: 300
   zvisor.benchmark.timeout_mgmt.simple:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/timeout_mgmt
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -1080,13 +1081,13 @@ tests:
       type: one_line
       regex:
       - PROJECT EXECUTION SUCCESSFUL
-    timeout: 120
   zvisor.benchmark.wait_queues.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/wait_queues
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -1107,13 +1108,13 @@ tests:
       record: &id008
         regex:
         - 'REC: (?P<metric>.*) - (?P<description>.*):(?P<cycles>.*) cycles ,(?P<nanoseconds>.*) ns'
-    timeout: 120
   zvisor.benchmark.wait_queues.simple:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/wait_queues
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -1131,4 +1132,3 @@ tests:
       type: one_line
       regex: *id007
       record: *id008
-    timeout: 120

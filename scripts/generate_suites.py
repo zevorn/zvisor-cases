@@ -21,6 +21,176 @@ SUITE_MAP = {
     "tests/application_development": "ztest",
 }
 
+# Inapplicable upstream paths: board/emul/native_sim peripherals, unsupported
+# hardware mechanisms, and native_sim simulated-clock-only network tests.
+EXCLUDED_PATH_PREFIXES = (
+    "tests/drivers/adc/ads1x1x",
+    "tests/drivers/audio/wm8960",
+    "tests/drivers/bbram/",
+    "tests/drivers/espi",
+    "tests/drivers/fuel_gauge/",
+    "tests/drivers/gpio/ite_it8300",
+    "tests/drivers/i2c/i2c_emul",
+    "tests/drivers/rtc/",
+    "tests/drivers/sdhc/",
+    "tests/drivers/sensor/",
+    "tests/drivers/syscon",
+    "tests/drivers/firmware/scmi",
+    "tests/drivers/modem/cellular_on_demand_connect",
+    "tests/drivers/modem/cellular_state_machine",
+    "tests/drivers/uart/uart_emul",
+    "tests/subsys/emul",
+    "tests/subsys/rtio/rtio_i2c",
+    "tests/subsys/sensing",
+    "tests/subsys/cpu_freq/cpu_freq_soc",
+    "tests/subsys/cpu_freq/policies/on_demand",
+    "tests/subsys/ipc/ipc_service",
+    "tests/lib/shared_multi_heap",
+    "tests/arch/common/irq_multilevel",
+    "tests/arch/common/irq_pending",
+    "tests/kernel/multiprocessing/mp",
+    "tests/net/dhcpv4/client",
+    "tests/net/pmtu",
+    "tests/net/lib/sntp_server",
+    "tests/net/ptp/port_events",
+    "tests/net/ptp/clock_decision",
+    "tests/net/ptp/foreign_master",
+    "tests/net/ptp/msg_post_recv",
+    "samples/sensor/",
+    "samples/subsys/rtio/sensor_batch_processing",
+    "samples/subsys/cpu_freq/",
+    "samples/subsys/ipc/ipc_service/static_vrings",
+    "samples/drivers/uart/async_api",
+    "samples/subsys/bindesc/",
+    "samples/subsys/logging/rtt",
+    "samples/net/dhcpv4_client",
+    "tests/bsim/",
+)
+
+# Pure software paths kept under an otherwise excluded parent prefix.
+ALLOWED_PATH_OVERRIDES = (
+    "tests/drivers/sensor/generic",
+)
+
+# Specific test variants excluded due to toolchain, ASAN, RTT, multi-DUT,
+# or upstream board-whitelist constraints.
+EXCLUDED_CASE_NAMES = {
+    "sample.shell.shell_module.minimal_rtt",
+    "sample.logging.rtt",
+    "sample.logging.basic.dictionary.uart_async_frontend",
+    "sample.bindesc",
+    "sample.net.dhcpv4_client.qemu",
+    "cpp.libcxx.libcxx.picolibc",
+    "net.rtp.srtp.asan",
+    "net.socket.websocket.asan",
+    "net.lwm2m.block_transfer.custom_section",
+    "net.http.server.static.fs",
+    "net.http.server.static.fs.min_response_size",
+    "multidut.basic",
+    "multidut.other_application",
+    "testing.ztest.error_hook",
+}
+
+NET_SOCKETS_SERVICE_SELECTORS = (
+    "CONFIG_NET_SOCKETS_SERVICE=y",
+    "CONFIG_DNS_RESOLVER=y",
+    "CONFIG_MDNS_RESPONDER=y",
+    "CONFIG_LLMNR_RESPONDER=y",
+    "CONFIG_HTTP_SERVER=y",
+    "CONFIG_HTTP_CLIENT=y",
+    "CONFIG_NET_DHCPV4_SERVER=y",
+    "CONFIG_SNTP_SERVER=y",
+    "CONFIG_NET_ZPERF_SERVER=y",
+    "CONFIG_NET_RTP=y",
+    "CONFIG_NET_SOCKETS_QUIC=y",
+)
+
+
+def is_excluded_case(rel_path: str, name: str) -> bool:
+    if name in EXCLUDED_CASE_NAMES:
+        return True
+    if any(rel_path == ok or rel_path.startswith(ok.rstrip("/") + "/") for ok in ALLOWED_PATH_OVERRIDES):
+        return False
+    return any(
+        rel_path == pref or rel_path.startswith(pref.rstrip("/") + "/")
+        for pref in EXCLUDED_PATH_PREFIXES
+    )
+
+
+def _set_cfg_override(extra_cfgs: list[str], sym: str, val: str) -> None:
+    prefix = f"{sym}="
+    extra_cfgs[:] = [c for c in extra_cfgs if not c.startswith(prefix)]
+    extra_cfgs.append(f"{sym}={val}")
+
+
+def _max_int_in_blob(cfg_blob: str, sym: str) -> int | None:
+    vals = [int(m.group(1)) for m in re.finditer(rf"^{sym}\s*=\s*(\d+)", cfg_blob, re.M)]
+    return max(vals) if vals else None
+
+
+def apply_zvisor_guest_config_fixes(
+    rel_path: str,
+    name: str,
+    cfg_blob: str,
+    guest_extra_cfgs: list[str],
+    entry: dict,
+) -> None:
+    is_net = rel_path.startswith("tests/net/")
+    is_modem = rel_path.startswith("tests/drivers/modem/")
+
+    # Supply software PRNG when zvisor_vm has no hardware entropy device.
+    if (is_net or is_modem) and not re.search(r"^CONFIG_TEST_RANDOM_GENERATOR\s*=", cfg_blob, re.M):
+        guest_extra_cfgs.append("CONFIG_TEST_RANDOM_GENERATOR=y")
+
+    if not is_net:
+        return
+
+    # Ensure ARM64 guest threads do not inherit 32-bit stack sizes from upstream prj.conf.
+    for sym, floor in (
+        ("CONFIG_MAIN_STACK_SIZE", 4096),
+        ("CONFIG_ZTEST_STACK_SIZE", 4096),
+        ("CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE", 4096),
+    ):
+        cur = _max_int_in_blob(cfg_blob, sym)
+        if cur is not None and cur < floor:
+            _set_cfg_override(guest_extra_cfgs, sym, str(floor))
+
+    if re.search(r"^CONFIG_ZTEST\s*=\s*y", cfg_blob, re.M):
+        cur = _max_int_in_blob(cfg_blob, "CONFIG_ZTEST_STACK_SIZE")
+        if cur is None or cur < 4096:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_ZTEST_STACK_SIZE", "4096")
+
+    has_native_net = (
+        re.search(r"^CONFIG_NETWORKING\s*=\s*y", cfg_blob, re.M) is not None
+        and re.search(r"^CONFIG_NET_NATIVE\s*=\s*n", cfg_blob, re.M) is None
+    )
+    if has_native_net:
+        cur_tx = _max_int_in_blob(cfg_blob, "CONFIG_NET_TX_STACK_SIZE")
+        if cur_tx is None or cur_tx < 4096:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_TX_STACK_SIZE", "4096")
+
+        cur_rx = _max_int_in_blob(cfg_blob, "CONFIG_NET_RX_STACK_SIZE")
+        if cur_rx is not None and cur_rx < 4096:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_RX_STACK_SIZE", "4096")
+
+        if re.search(r"^CONFIG_NET_DEDICATED_WORKQUEUE\s*=\s*n", cfg_blob, re.M) is None:
+            cur_wq = _max_int_in_blob(cfg_blob, "CONFIG_NET_DEDICATED_WORKQUEUE_STACK_SIZE")
+            if cur_wq is None or cur_wq < 4096:
+                _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_DEDICATED_WORKQUEUE_STACK_SIZE", "4096")
+
+    if (
+        re.search(r"^CONFIG_NET_MGMT_EVENT\s*=\s*y", cfg_blob, re.M) is not None
+        and re.search(r"^CONFIG_NET_MGMT_EVENT_(SYSTEM_WORKQUEUE|DIRECT)\s*=\s*y", cfg_blob, re.M) is None
+    ):
+        cur_mgmt = _max_int_in_blob(cfg_blob, "CONFIG_NET_MGMT_EVENT_STACK_SIZE")
+        if cur_mgmt is None or cur_mgmt < 4096:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_MGMT_EVENT_STACK_SIZE", "4096")
+
+    if any(re.search(rf"^{re.escape(sel)}\b", cfg_blob, re.M) for sel in NET_SOCKETS_SERVICE_SELECTORS):
+        cur_svc = _max_int_in_blob(cfg_blob, "CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE")
+        if cur_svc is None or cur_svc < 4096:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE", "4096")
+
 
 def as_list(val) -> list[str]:
     if val is None:
@@ -294,6 +464,9 @@ def main() -> None:
     for rec in cases:
         rel_path = rec["path"]
         name = rec["name"]
+        if is_excluded_case(rel_path, name):
+            stats["skipped_excluded"] += 1
+            continue
         if rel_path not in yaml_cache:
             case_dir = args.zephyr_dir / rel_path
             doc = {}
@@ -350,6 +523,16 @@ def main() -> None:
             ]
             guest_extra_cfgs.append("CONFIG_MP_MAX_NUM_CPUS=4")
 
+        entry: dict = {
+            "sysbuild": True,
+            "platform_allow": [host_platform],
+            "integration_platforms": [host_platform],
+        }
+        if spec.get("timeout"):
+            entry["timeout"] = int(spec["timeout"])
+
+        apply_zvisor_guest_config_fixes(rel_path, name, cfg_blob, guest_extra_cfgs, entry)
+
         extra_args = [
             f"ZVISOR_GUEST_PATH={rel_path}",
             f"ZVISOR_GUEST_PROFILE={profile}",
@@ -365,12 +548,7 @@ def main() -> None:
         if guest_args["file_suffix"]:
             extra_args.append(f"ZVISOR_GUEST_FILE_SUFFIX={guest_args['file_suffix']}")
 
-        entry: dict = {
-            "sysbuild": True,
-            "platform_allow": [host_platform],
-            "integration_platforms": [host_platform],
-            "extra_args": extra_args,
-        }
+        entry["extra_args"] = extra_args
 
         if profile == "4vcpu_smp":
             entry["extra_configs"] = ["CONFIG_MP_MAX_NUM_CPUS=5"]
@@ -408,8 +586,6 @@ def main() -> None:
             entry["ignore_faults"] = True
         if spec.get("slow"):
             entry["slow"] = True
-        if spec.get("timeout"):
-            entry["timeout"] = int(spec["timeout"])
 
         # Preserve required modules (so B6 cases auto-skip until fetched)
         req_mods = set(as_list(spec.get("modules")))
@@ -442,7 +618,8 @@ def main() -> None:
         (suite_dir / "tests.yaml").write_text(yaml_text, encoding="utf-8")
 
     print(f"Generated {stats['generated']} cases across {len(suites_data)} suites "
-          f"(skipped toolchain={stats['skipped_toolchain']}, no_cmake={stats['skipped_no_cmake']})")
+          f"(skipped excluded={stats['skipped_excluded']}, toolchain={stats['skipped_toolchain']}, "
+          f"no_cmake={stats['skipped_no_cmake']})")
     print("\n=== Per Suite ===")
     for k, v in sorted(stats.items()):
         if k.startswith("suite:"):

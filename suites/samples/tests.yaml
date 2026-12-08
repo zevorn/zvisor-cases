@@ -388,49 +388,6 @@ tests:
       - '.*: GCM mode DECRYPT - Match'
     modules:
     - mbedtls
-  zvisor.sample.drivers.uart.async_api:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/drivers/uart/async_api
-    - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
-    tags:
-    - arm64
-    - qemu
-    - serial
-    - tier-b
-    - tier-b4
-    - uart
-    - zvisor
-    harness: keyboard
-  zvisor.sample.drivers.uart.async_api.console:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/drivers/uart/async_api
-    - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
-    tags:
-    - arm64
-    - qemu
-    - serial
-    - tier-b
-    - tier-b4
-    - uart
-    - zvisor
-    harness: console
-    harness_config:
-      type: multi_line
-      regex:
-      - Loop (.*) Sending (.*)
-      - RX is now enabled
-      - Loop (.*) Sending (.*)
-      - RX is now disabled
   zvisor.sample.drivers.uart:
     sysbuild: true
     platform_allow:
@@ -712,28 +669,6 @@ tests:
       - control request handled
       - 'shutdown requested: result=0'
       - 'dispatcher complete: samples=4 control=1 housekeeping=[1-9][0-9]*'
-  zvisor.sample.net.dhcpv4_client.qemu:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/net/dhcpv4_client
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_NET_QEMU_USER=y
-    tags:
-    - arm64
-    - qemu
-    - tier-b
-    - tier-b5
-    - zvisor
-    harness: console
-    harness_config:
-      type: multi_line
-      regex:
-      - Run dhcpv4 client
-      - 'Address\[[0-9]+\]: 10\.0\.2\.'
   zvisor.sample.net.sockets.dumb_http_server:
     sysbuild: true
     platform_allow:
@@ -1009,97 +944,6 @@ tests:
       type: multi_line
       ordered: false
       regex: *id004
-  zvisor.sample.sensor.clock.system:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/sensor/clock
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    tags:
-    - arm64
-    - drivers
-    - qemu
-    - sensor
-    - system_clock
-    - tier-a
-    - tier-a1
-    - zvisor
-    harness: console
-    harness_config:
-      type: multi_line
-      ordered: false
-      regex:
-      - Cycles:.*
-      - Nanoseconds:.*
-  zvisor.sample.sensor.shell:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/sensor/sensor_shell
-    - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
-    tags:
-    - arm64
-    - qemu
-    - sensor
-    - shell
-    - tier-b
-    - tier-b4
-    - zvisor
-    harness: keyboard
-  zvisor.sample.sensor.shell.pytest:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/sensor/sensor_shell
-    - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
-    - ZVISOR_GUEST_EXTRA_OVERLAYS=fake_sensor.overlay
-    tags:
-    - arm64
-    - qemu
-    - sensor
-    - shell
-    - tier-b
-    - tier-b4
-    - zvisor
-    harness: pytest
-    timeout: 180
-  zvisor.sample.bindesc:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/subsys/bindesc/hello_bindesc
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    tags:
-    - arm64
-    - bindesc
-    - qemu
-    - tier-a
-    - tier-a1
-    - zvisor
-    harness: console
-    harness_config:
-      type: multi_line
-      ordered: true
-      regex:
-      - 'Zephyr version: '
-      - 'App version: 1.0.0'
-      - 'Build time: '
-      - 'Compiler: '
-      - 'my_string: Hello world!'
-      - 'my_int: 5'
-      - 'my_bytes: 01 02 03 04'
   zvisor.sample.drivers.console.echo:
     sysbuild: true
     platform_allow:
@@ -1151,59 +995,6 @@ tests:
     - tier-a1
     - zvisor
     harness: keyboard
-  zvisor.sample.cpu_freq.stub:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/subsys/cpu_freq/on_demand
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_CPU_FREQ_PSTATE_SET_STUB=y|CONFIG_MP_MAX_NUM_CPUS=2
-    tags:
-    - arm64
-    - cpu_freq
-    - qemu
-    - tier-b
-    - tier-b1
-    - zvisor
-    harness: console
-    harness_config:
-      type: multi_line
-      regex:
-      - '^.*<inf> cpu_freq_on_demand_sample: Starting CPU Freq on-demand policy Sample!'
-      - '^.*<dbg> cpu_load.cpu_load_get_cpu: CPU[0-9]+ active cycles: [0-9]+, wall cycles: [0-9]+'
-      - '^.*<dbg> cpu_freq_policy_on_demand.cpu_freq_policy_select_pstate: CPU[0-9]+ Load: [0-9]+%'
-      - '^.*<dbg> cpu_freq_policy_on_demand.cpu_freq_policy_select_pstate: On-Demand Policy: Selected P-state [0-9]+ with
-        load_threshold=[0-9]+%'
-  zvisor.sample.ipc.static_vrings:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/subsys/ipc/ipc_service/static_vrings
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    tags:
-    - arm64
-    - ipc
-    - qemu
-    - tier-b
-    - tier-b5
-    - zvisor
-    harness: console
-    harness_config:
-      type: multi_line
-      ordered: false
-      regex:
-      - IPC-service HOST \[INST 0 - ENDP A\] demo started
-      - IPC-service HOST \[INST 0 - ENDP B\] demo started
-      - IPC-service HOST \[INST 1\] demo started
-      - IPC-service HOST \[INST 0 - ENDP A\] demo ended\.
-      - IPC-service HOST \[INST 0 - ENDP B\] demo ended\.
-      - IPC-service HOST \[INST 1\] demo ended\.
   zvisor.sample.llext.modules.builtin_build:
     sysbuild: true
     platform_allow:
@@ -1247,27 +1038,6 @@ tests:
       type: one_line
       regex:
       - Hello, world, from an llext!
-  zvisor.sample.logging.basic.dictionary.uart_async_frontend:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/subsys/logging/dictionary
-    - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_LOG_BACKEND_UART=n|CONFIG_LOG_BACKEND_RTT=n|CONFIG_UART_ASYNC_API=y|CONFIG_UART_INTERRUPT_DRIVEN=n|CONFIG_LOG_FRONTEND=y|CONFIG_LOG_FRONTEND_ONLY=y|CONFIG_LOG_FRONTEND_DICT_UART=y
-    tags:
-    - arm64
-    - logging
-    - qemu
-    - tier-b
-    - tier-b4
-    - zvisor
-    harness: pytest
-    harness_config:
-      pytest_root:
-      - ../../../zephyr/samples/subsys/logging/dictionary/pytest/test_dictionary_uart.py
   zvisor.sample.logging.basic.dictionary.uart_int_frontend:
     sysbuild: true
     platform_allow:
@@ -1315,24 +1085,6 @@ tests:
       - Severity levels showcase
       - Logging performance showcase
       - Logs from external logging system showcase
-  zvisor.sample.logging.rtt:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/subsys/logging/logger
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_LOG_BACKEND_RTT=y|CONFIG_USE_SEGGER_RTT=y
-    tags:
-    - arm64
-    - logging
-    - qemu
-    - tier-a
-    - tier-a1
-    - zvisor
-    harness: keyboard
   zvisor.sample.logging.usermode:
     sysbuild: true
     platform_allow:
@@ -1700,29 +1452,6 @@ tests:
       - (.*)producer (.*) trigger
       - (.*)buf (.*), len 8
       - (.*)read result 0, cycle count is (.*)
-  zvisor.sample.rtio.sensor_batch_processing:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/subsys/rtio/sensor_batch_processing
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    tags:
-    - arm64
-    - qemu
-    - rtio
-    - tier-a
-    - tier-a1
-    - zvisor
-    harness: console
-    harness_config:
-      type: multi_line
-      regex:
-      - (.*)Submitting (.*) read requests
-      - (.*)Start processing (.*) samples
-      - (.*)Finished processing (.*) samples
   zvisor.sample.shell.devmem_load.polled:
     sysbuild: true
     platform_allow:
@@ -1823,24 +1552,6 @@ tests:
     - ZVISOR_GUEST_PATH=samples/subsys/shell/shell_module
     - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
     - ZVISOR_GUEST_CONF_FILE=prj_minimal.conf
-    tags:
-    - arm64
-    - qemu
-    - shell
-    - tier-b
-    - tier-b4
-    - zvisor
-    harness: keyboard
-  zvisor.sample.shell.shell_module.minimal_rtt:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=samples/subsys/shell/shell_module
-    - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
-    - ZVISOR_GUEST_CONF_FILE=prj_minimal_rtt.conf
     tags:
     - arm64
     - qemu

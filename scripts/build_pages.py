@@ -63,32 +63,82 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
-  header {
-    display: flex; flex-wrap: wrap; justify-content: space-between;
-    align-items: flex-end; gap: 16px; margin-bottom: 24px;
-    padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
   }
-  .header-right {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 20px;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .brand-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .nav-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    flex-shrink: 0;
   }
   .lang-switch {
     display: inline-flex;
-    background: var(--card);
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 6px;
     overflow: hidden;
+    flex-shrink: 0;
   }
   .lang-switch button {
     background: transparent;
     color: var(--muted);
     border: 0;
-    padding: 4px 10px;
+    padding: 5px 11px;
     font-size: 12px;
     font-weight: 600;
     font-family: inherit;
     cursor: pointer;
-    line-height: 1.4;
+    line-height: 1.3;
   }
   .lang-switch button + button {
     border-left: 1px solid var(--border);
@@ -100,6 +150,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .lang-switch button:not(.active):hover {
     color: var(--text);
     background: var(--card-hover);
+  }
+  @media (max-width: 760px) {
+    .nav-links, .nav-divider { display: none; }
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
+  header {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
   }
   h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
   .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 14px; }
@@ -175,19 +234,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1 id="page-title">ZVisor Cases · 每日回归看板</h1>
-      <div class="meta" id="meta-line">加载中...</div>
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span>ZVisor Cases</span>
+      <span class="brand-tag">AArch64 EL2</span>
     </div>
-    <div class="header-right">
-      <div class="meta" id="links-line"></div>
+    <div class="topbar-right">
+      <div class="nav-links" id="links-line"></div>
+      <span class="nav-divider" aria-hidden="true"></span>
       <div class="lang-switch" role="group" aria-label="Language">
         <button id="lang-zh" type="button" data-lang="zh">中文</button>
         <button id="lang-en" type="button" data-lang="en">EN</button>
       </div>
     </div>
+  </div>
+</nav>
+<div class="wrap">
+  <header>
+    <h1 id="page-title">ZVisor Cases · 每日回归看板</h1>
+    <div class="meta" id="meta-line">加载中...</div>
   </header>
 
   <section class="kpis" id="kpis"></section>

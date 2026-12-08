@@ -69,7 +69,9 @@ tests:
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_irq_affinity
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_irq_affinity_spi219.overlay
     - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_MP_MAX_NUM_CPUS=2
+    - DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay
     tags:
     - arch
     - arm64

@@ -306,6 +306,12 @@ def apply_zvisor_guest_config_fixes(
             guest_extra_overlays.append("dts/common/guest_sim_flash.overlay")
         _set_cfg_override(guest_extra_cfgs, "CONFIG_FLASH_SIMULATOR", "y")
 
+    # Expose an idle passthrough SPI at INTID 219 (GIC_SPI 187) matching
+    # find_unused_spi() under zvisor_vm's default CONFIG_NUM_IRQS=220.
+    if rel_path == "tests/arch/arm64/arm64_irq_affinity":
+        if "dts/common/guest_irq_affinity_spi219.overlay" not in guest_extra_overlays:
+            guest_extra_overlays.append("dts/common/guest_irq_affinity_spi219.overlay")
+
     # Supply software PRNG when zvisor_vm has no hardware entropy device.
     if (is_net or is_modem) and not re.search(r"^CONFIG_TEST_RANDOM_GENERATOR\s*=", cfg_blob, re.M):
         guest_extra_cfgs.append("CONFIG_TEST_RANDOM_GENERATOR=y")
@@ -641,6 +647,12 @@ def write_suite_boilerplate(suite_dir: Path, suite_name: str, host_prj_conf: str
         "#include <host_vm0_4vcpu_uart.dtsi>\n",
         encoding="utf-8",
     )
+    if suite_name == "arch":
+        (boards_dir / "host_2vcpu_irq_affinity.overlay").write_text(
+            "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
+            "#include <host_vm0_2vcpu_uart_spi219.dtsi>\n",
+            encoding="utf-8",
+        )
 
 
 def main() -> None:
@@ -754,6 +766,8 @@ def main() -> None:
         if profile == "4vcpu_smp":
             entry["extra_configs"] = ["CONFIG_MP_MAX_NUM_CPUS=5"]
             entry["extra_args"].append("DTC_OVERLAY_FILE=boards/host_4vcpu.overlay")
+        if rel_path == "tests/arch/arm64/arm64_irq_affinity":
+            entry["extra_args"].append("DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay")
 
         tier_code = rec["tier"].split("_", 1)[0].lower()
         tier_major = "tier-a" if tier_code.startswith("a") else "tier-b"

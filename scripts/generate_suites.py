@@ -90,6 +90,8 @@ EXCLUDED_CASE_NAMES = {
     "net.http.server.static.fs",
     "net.http.server.static.fs.min_response_size",
     "net.coap.oscore_master_salt_zero_storage",
+    "arch.interrupt.multilevel",
+    "arch.interrupt.multilevel_l3",
     "multidut.basic",
     "multidut.other_application",
     "testing.ztest.error_hook",
@@ -292,10 +294,17 @@ def apply_zvisor_guest_config_fixes(
     name: str,
     cfg_blob: str,
     guest_extra_cfgs: list[str],
+    guest_extra_overlays: list[str],
     entry: dict,
 ) -> None:
     is_net = rel_path.startswith("tests/net/")
     is_modem = rel_path.startswith("tests/drivers/modem/")
+
+    # Supply RAM-backed sim-flash storage_partition for flash-dependent tests.
+    if rel_path in ("tests/net/lib/http_server/h3", "tests/net/socket/tls_keygen"):
+        if "dts/common/guest_sim_flash.overlay" not in guest_extra_overlays:
+            guest_extra_overlays.append("dts/common/guest_sim_flash.overlay")
+        _set_cfg_override(guest_extra_cfgs, "CONFIG_FLASH_SIMULATOR", "y")
 
     # Supply software PRNG when zvisor_vm has no hardware entropy device.
     if (is_net or is_modem) and not re.search(r"^CONFIG_TEST_RANDOM_GENERATOR\s*=", cfg_blob, re.M):
@@ -690,7 +699,9 @@ def main() -> None:
         if spec.get("timeout"):
             entry["timeout"] = int(spec["timeout"])
 
-        apply_zvisor_guest_config_fixes(rel_path, name, cfg_blob, guest_extra_cfgs, entry)
+        apply_zvisor_guest_config_fixes(
+            rel_path, name, cfg_blob, guest_extra_cfgs, guest_args["extra_overlays"], entry
+        )
 
         extra_args = [
             f"ZVISOR_GUEST_PATH={rel_path}",

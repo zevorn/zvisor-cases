@@ -107,7 +107,8 @@ NET_SOCKETS_SERVICE_SELECTORS = (
     "CONFIG_NET_DHCPV4_SERVER=y",
     "CONFIG_SNTP_SERVER=y",
     "CONFIG_NET_ZPERF_SERVER=y",
-    "CONFIG_NET_RTP=y",
+    "CONFIG_RTP=y",
+    "CONFIG_QUIC=y",
     "CONFIG_NET_SOCKETS_QUIC=y",
 )
 
@@ -374,9 +375,46 @@ def apply_zvisor_guest_config_fixes(
             _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_MGMT_EVENT_STACK_SIZE", "4096")
 
     if any(re.search(rf"^{re.escape(sel)}\b", cfg_blob, re.M) for sel in NET_SOCKETS_SERVICE_SELECTORS):
-        cur_svc = _max_int_in_blob(cfg_blob, "CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE")
-        if cur_svc is None or cur_svc < 4096:
-            _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE", "4096")
+        svc_floor = 6144 if (
+            re.search(r"^CONFIG_RTP\s*=\s*y", cfg_blob, re.M) is not None
+            or re.search(r"^CONFIG_QUIC\s*=\s*y", cfg_blob, re.M) is not None
+        ) else 4096
+        if not (
+            re.search(r"^CONFIG_RTP\s*=\s*y", cfg_blob, re.M) is not None
+            and re.search(r"^CONFIG_RTP_TRANSPORT_SOCKET\s*=\s*n", cfg_blob, re.M) is not None
+            and re.search(r"^CONFIG_NET_SOCKETS_SERVICE\s*=\s*y", cfg_blob, re.M) is None
+        ):
+            cur_svc = _max_int_in_blob(cfg_blob, "CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE")
+            if cur_svc is None or cur_svc < svc_floor:
+                _set_cfg_override(guest_extra_cfgs, "CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE", str(svc_floor))
+
+    has_tls = (
+        re.search(r"^CONFIG_(NET_SOCKETS_SOCKOPT_TLS|MBEDTLS|QUIC)\s*=\s*y", cfg_blob, re.M) is not None
+    )
+    if re.search(r"^CONFIG_HTTP_SERVER\s*=\s*y", cfg_blob, re.M) is not None and has_tls:
+        cur_http_srv = _max_int_in_blob(cfg_blob, "CONFIG_HTTP_SERVER_STACK_SIZE")
+        if cur_http_srv is None or cur_http_srv < 8192:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_HTTP_SERVER_STACK_SIZE", "8192")
+        cur_mbedtls_heap = _max_int_in_blob(cfg_blob, "CONFIG_MBEDTLS_HEAP_SIZE")
+        if cur_mbedtls_heap is not None and cur_mbedtls_heap < 60000:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_MBEDTLS_HEAP_SIZE", "60000")
+
+    if re.search(r"^CONFIG_QUIC\s*=\s*y", cfg_blob, re.M) is not None:
+        cur_quic = _max_int_in_blob(cfg_blob, "CONFIG_QUIC_SERVICE_STACK_SIZE")
+        if cur_quic is None or cur_quic < 8192:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_QUIC_SERVICE_STACK_SIZE", "8192")
+
+    if re.search(r"^CONFIG_HTTP_CLIENT_MULTIPROTOCOL\s*=\s*y", cfg_blob, re.M) is not None and has_tls:
+        cur_http_cli = _max_int_in_blob(cfg_blob, "CONFIG_HTTP_CLIENT_WORKQUEUE_STACK_SIZE")
+        if cur_http_cli is None or cur_http_cli < 8192:
+            _set_cfg_override(guest_extra_cfgs, "CONFIG_HTTP_CLIENT_WORKQUEUE_STACK_SIZE", "8192")
+
+    # Speed up icount virtual clock so sending 128 KB finishes well within the
+    # BUILD_ASSERT-enforced 100 ms initial TCP RTO in test_client_win_scale_in_flight.
+    if name == "net.tcp.window_scale":
+        host_cfgs = list(entry.get("extra_configs", []))
+        host_cfgs.append("CONFIG_QEMU_ICOUNT_SHIFT=1")
+        entry["extra_configs"] = host_cfgs
 
 
 def as_list(val) -> list[str]:

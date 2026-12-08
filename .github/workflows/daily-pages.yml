@@ -99,14 +99,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  publish-pages:
-    name: Build & Deploy GitHub Pages
+  build-pages:
+    name: Build GitHub Pages
     needs: [run-suites]
     if: always()
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout zvisor-cases
         uses: actions/checkout@v4
@@ -154,6 +151,14 @@ jobs:
         with:
           path: site
 
+  deploy-pages:
+    name: Deploy GitHub Pages
+    needs: [build-pages]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

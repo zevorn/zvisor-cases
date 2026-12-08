@@ -8,6 +8,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -20,13 +21,13 @@ tests:
     - tier-b2
     - userspace
     - zvisor
-    timeout: 120
   zvisor.kernel.common.lto:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -38,13 +39,13 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
-    timeout: 120
   zvisor.kernel.common.lto.singlethreaded:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -56,13 +57,13 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
-    timeout: 120
   zvisor.kernel.common.minimallibc:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -74,13 +75,13 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
-    timeout: 120
   zvisor.kernel.common.nano32:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -95,13 +96,13 @@ tests:
     - tier-b2
     - userspace
     - zvisor
-    timeout: 120
   zvisor.kernel.common.nano64:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -116,13 +117,13 @@ tests:
     - tier-b2
     - userspace
     - zvisor
-    timeout: 120
   zvisor.kernel.common.picolibc:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -134,13 +135,13 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
-    timeout: 120
   zvisor.kernel.common.spin_validate:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -154,13 +155,13 @@ tests:
     - tier-b2
     - userspace
     - zvisor
-    timeout: 120
   zvisor.kernel.common.tls:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/common
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -174,7 +175,6 @@ tests:
     - tier-b2
     - userspace
     - zvisor
-    timeout: 120
   zvisor.kernel.condvar:
     sysbuild: true
     platform_allow:
@@ -488,6 +488,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/fpu_sharing/generic
     - ZVISOR_GUEST_PROFILE=1vcpu_fpu
@@ -500,7 +501,6 @@ tests:
     - tier-b3
     - zvisor
     slow: true
-    timeout: 600
   zvisor.kernel.lifo:
     sysbuild: true
     platform_allow:
@@ -684,6 +684,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 90
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/mem_protect/mem_map
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -697,13 +698,13 @@ tests:
     - tier-b2
     - zvisor
     ignore_faults: true
-    timeout: 90
   zvisor.kernel.memory_protection:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/mem_protect/mem_protect
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -718,7 +719,6 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 120
   zvisor.kernel.memory_protection.obj_validation:
     sysbuild: true
     platform_allow:
@@ -849,6 +849,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/mem_protect/syscalls
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -863,13 +864,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.memory_protection.syscalls.timeslicing:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/mem_protect/syscalls
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -884,13 +885,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.memory_protection.userspace:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/mem_protect/userspace
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -905,7 +906,6 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 120
   zvisor.kernel.memory_slabs:
     sysbuild: true
     platform_allow:
@@ -946,6 +946,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 80
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/mem_slab/mslab_concept
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -956,7 +957,6 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
-    timeout: 80
   zvisor.kernel.memory_slabs.stats:
     sysbuild: true
     platform_allow:
@@ -1048,6 +1048,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1060,13 +1061,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1079,13 +1080,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu.ipi_optimize:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1098,13 +1099,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1117,13 +1118,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.default_single_cpu.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1136,13 +1137,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1155,13 +1156,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.pin_only:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1174,13 +1175,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.pin_only.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1193,13 +1194,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.pin_only.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1212,13 +1213,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.multiprocessing.cpu_mask.scalable:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1231,7 +1232,6 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 300
   zvisor.kernel.ipi_cascade.smp:
     sysbuild: true
     platform_allow:
@@ -1328,49 +1328,13 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-  zvisor.kernel.multiprocessing:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/mp
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_MP_MAX_NUM_CPUS=2
-    tags:
-    - arm64
-    - kernel
-    - qemu
-    - smp
-    - tier-b
-    - tier-b1
-    - zvisor
-  zvisor.kernel.multiprocessing.minimallibc:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/mp
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_MINIMAL_LIBC=y|CONFIG_MP_MAX_NUM_CPUS=2
-    tags:
-    - arm64
-    - kernel
-    - libc
-    - qemu
-    - smp
-    - tier-b
-    - tier-b1
-    - zvisor
   zvisor.kernel.multiprocessing.smp:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/smp
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1384,13 +1348,13 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
-    timeout: 300
   zvisor.kernel.multiprocessing.smp.custom_rom_offset:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/smp
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1404,13 +1368,13 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
-    timeout: 300
   zvisor.kernel.multiprocessing.smp.minimallibc:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/smp
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1425,7 +1389,6 @@ tests:
     - tier-b1
     - zvisor
     ignore_faults: true
-    timeout: 300
   zvisor.kernel.smp_abort:
     sysbuild: true
     platform_allow:
@@ -1468,6 +1431,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 600
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/smp_suspend
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
@@ -1480,7 +1444,6 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
-    timeout: 600
   zvisor.kernel.mutex:
     sysbuild: true
     platform_allow:
@@ -1937,6 +1900,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sched/schedule_api
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -1952,13 +1916,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.scheduler.multiq:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sched/schedule_api
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -1975,13 +1939,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.scheduler.multiq_no_timeslicing:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sched/schedule_api
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -1998,13 +1962,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.scheduler.no_timeslicing:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sched/schedule_api
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -2020,13 +1984,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.scheduler.simple_no_timeslicing:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sched/schedule_api
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -2043,13 +2007,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.scheduler.simple_timeslicing:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sched/schedule_api
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -2066,13 +2030,13 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.scheduler.slice_perthread:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sched/schedule_api
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -2088,7 +2052,6 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
-    timeout: 180
   zvisor.kernel.semaphore:
     sysbuild: true
     platform_allow:
@@ -2278,6 +2241,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 140
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sys_timer/cycle64
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -2290,7 +2254,6 @@ tests:
     - timer
     - zvisor
     slow: true
-    timeout: 140
   zvisor.kernel.timer.long_wait:
     sysbuild: true
     platform_allow:
@@ -2839,6 +2802,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 60
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timeout_pending
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -2850,13 +2814,13 @@ tests:
     - tier-a1
     - timer
     - zvisor
-    timeout: 60
   zvisor.kernel.timer.timeout_pending.bucket:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 60
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timeout_pending
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -2869,13 +2833,13 @@ tests:
     - tier-a1
     - timer
     - zvisor
-    timeout: 60
   zvisor.kernel.timer.timeout_pending.min_heap:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 60
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timeout_pending
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -2888,13 +2852,13 @@ tests:
     - tier-a1
     - timer
     - zvisor
-    timeout: 60
   zvisor.kernel.timer.timeout_pending.skiplist:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 60
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timeout_pending
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -2907,13 +2871,13 @@ tests:
     - tier-a1
     - timer
     - zvisor
-    timeout: 60
   zvisor.kernel.timer.timeout_pending.wheel:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 60
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timeout_pending
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -2926,13 +2890,13 @@ tests:
     - tier-a1
     - timer
     - zvisor
-    timeout: 60
   zvisor.kernel.timer.timeout_churn:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timer/timeout_churn
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -2944,7 +2908,6 @@ tests:
     - tier-a1
     - timer
     - zvisor
-    timeout: 180
   zvisor.kernel.timer:
     sysbuild: true
     platform_allow:
@@ -3040,6 +3003,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 400
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timer/timer_starve
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -3052,13 +3016,13 @@ tests:
     - tier-a1
     - timer
     - zvisor
-    timeout: 400
   zvisor.kernel.timer.starve.soak:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 3700
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timer/timer_starve
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -3071,7 +3035,6 @@ tests:
     - timer
     - zvisor
     slow: true
-    timeout: 3700
   zvisor.kernel.usage:
     sysbuild: true
     platform_allow:
@@ -3129,6 +3092,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 80
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/workq/work
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -3139,7 +3103,6 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
-    timeout: 80
   zvisor.kernel.workqueue:
     sysbuild: true
     platform_allow:

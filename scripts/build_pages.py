@@ -6,432 +6,582 @@ from pathlib import Path
 
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ZVisor Cases · Daily Regression Dashboard</title>
+<title>ZVisor Cases</title>
 <style>
   :root {
-    --bg: #0d1117;
-    --card: #161b22;
-    --card-hover: #1c222b;
-    --border: #30363d;
-    --text: #e6edf3;
-    --muted: #8b949e;
-    --accent: #58a6ff;
-    --pass: #3fb950;
-    --pass-bg: rgba(63, 185, 80, 0.14);
-    --fail: #f85149;
-    --fail-bg: rgba(248, 81, 73, 0.14);
-    --err: #d29922;
-    --err-bg: rgba(210, 153, 34, 0.14);
-    --skip: #8b949e;
-    --skip-bg: rgba(139, 148, 158, 0.14);
-    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%238b949e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", Helvetica, Arial, sans-serif;
+    color-scheme: light dark;
+    --bg: #f5f5f5;
+    --card-bg: #ffffff;
+    --th-bg: #fafafa;
+    --btn-bg: #ffffff;
+    --input-bg: #ffffff;
+    --code-bg: #f6f8fa;
+    --border: #cccccc;
+    --border-light: #e6e6e6;
+    --text: #24292f;
+    --text-muted: #666666;
+    --text-dim: #8c959f;
+    --link: #0969da;
+    --hover: #eaeef2;
+    --selected: #dfe5ec;
+    --status-passed: #22863a;
+    --status-failed: #d73a49;
+    --status-error: #d67f05;
+    --status-skip: #6a737d;
+    --bar-bg: #e6e6e6;
+    --trend-area: rgba(34, 134, 58, 0.10);
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%23666666' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
-  @media (prefers-color-scheme: light) {
+  @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #f6f8fa;
-      --card: #ffffff;
-      --card-hover: #f3f4f6;
-      --border: #d0d7de;
-      --text: #1f2328;
-      --muted: #656d76;
-      --accent: #0969da;
-      --pass: #1a7f37;
-      --pass-bg: rgba(26, 127, 55, 0.12);
-      --fail: #cf222e;
-      --fail-bg: rgba(207, 34, 46, 0.12);
-      --err: #9a6700;
-      --err-bg: rgba(154, 103, 0, 0.12);
-      --skip: #57606a;
-      --skip-bg: rgba(87, 96, 106, 0.12);
-      --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%23656d76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --th-bg: #161b22;
+      --btn-bg: #21262d;
+      --input-bg: #0d1117;
+      --code-bg: #161b22;
+      --border: #30363d;
+      --border-light: #21262d;
+      --text: #c9d1d9;
+      --text-muted: #8b949e;
+      --text-dim: #6e7681;
+      --link: #58a6ff;
+      --hover: #21262d;
+      --selected: #262c36;
+      --status-passed: #3fb950;
+      --status-failed: #f85149;
+      --status-error: #d29922;
+      --status-skip: #8b949e;
+      --bar-bg: #21262d;
+      --trend-area: rgba(63, 185, 80, 0.12);
+      --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%238b949e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     }
   }
+
   * { box-sizing: border-box; }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    font-size: 14px;
-    line-height: 1.5;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: var(--card);
-    border-bottom: 1px solid var(--border);
-  }
-  .topbar-inner {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 0 20px;
-    min-height: 52px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 14px;
-    color: var(--text);
-    white-space: nowrap;
-  }
-  .brand-tag {
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--muted);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 1px 8px;
-  }
-  .topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-left: auto;
-    flex-shrink: 0;
-  }
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    position: relative;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Noto Sans SC", monospace;
     font-size: 13px;
-    color: var(--muted);
+    line-height: 1.45;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 14px 16px 48px;
+    background-color: var(--bg);
+    color: var(--text);
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Sashiko-style top title bar */
+  .title-bar {
+    margin: 0 0 16px 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
     flex-wrap: wrap;
-    justify-content: flex-end;
   }
-  .nav-divider {
-    width: 1px;
-    height: 16px;
-    background: var(--border);
-    flex-shrink: 0;
+  .title-bar h1 {
+    margin: 0;
+    font-size: 1.75em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    cursor: pointer;
   }
+  .title-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    font-size: 12px;
+  }
+  .title-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-muted);
+  }
+  .title-links a { color: var(--text-muted); }
+  .title-links a:hover { color: var(--link); }
   .lang-switch {
     display: inline-flex;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
   }
   .lang-switch button {
     background: transparent;
-    color: var(--muted);
-    border: 0;
-    padding: 5px 11px;
-    font-size: 12px;
-    font-weight: 600;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 2px 8px;
     font-family: inherit;
+    font-size: 11px;
+    line-height: 1.4;
     cursor: pointer;
-    line-height: 1.3;
+    color: var(--text-muted);
   }
-  .lang-switch button + button {
-    border-left: 1px solid var(--border);
+  .lang-switch button:hover {
+    background: var(--hover);
+    color: var(--text);
   }
   .lang-switch button.active {
-    background: var(--accent);
-    color: #ffffff;
-  }
-  .lang-switch button:not(.active):hover {
+    background: var(--selected);
     color: var(--text);
-    background: var(--card-hover);
+    font-weight: 700;
   }
-  @media (max-width: 760px) {
-    .nav-links, .nav-divider { display: none; }
+
+  /* Compact Sashiko stat cards */
+  .stat-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
   }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
-  header {
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border);
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
   }
-  h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-  .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 14px; }
-  .meta code { font-family: var(--mono); background: var(--card); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--text); }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 24px; }
-  .kpi {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 16px;
+  .stat-card .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
   }
-  .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .kpi .val { font-size: 28px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .c-pass { color: var(--pass); }
-  .c-fail { color: var(--fail); }
-  .c-err { color: var(--err); }
-  .c-skip { color: var(--skip); }
-  .panel {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 18px 20px; margin-bottom: 20px;
+  .stat-card .value {
+    font-size: 1.45em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
   }
-  .panel h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .trend-box { width: 100%; overflow-x: auto; }
-  .trend-svg { width: 100%; height: 190px; display: block; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
-  tr.clickable { cursor: pointer; }
-  tr.clickable:hover td { background: var(--card-hover); }
-  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 13px; }
-  .bar {
-    height: 10px; border-radius: 5px; background: var(--skip-bg); overflow: hidden;
-    display: flex; min-width: 120px;
+  .c-passed { color: var(--status-passed) !important; }
+  .c-failed { color: var(--status-failed) !important; }
+  .c-error { color: var(--status-error) !important; }
+  .c-skip { color: var(--status-skip) !important; }
+
+  /* Sections */
+  .section {
+    margin-bottom: 18px;
   }
-  .bar-p { background: var(--pass); }
-  .bar-f { background: var(--fail); }
-  .bar-e { background: var(--err); }
+  .section-head {
+    font-size: 1.05em;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-meta {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  /* Trend chart */
+  .chart-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    padding: 8px 10px;
+    overflow-x: auto;
+  }
+  .trend-svg {
+    width: 100%;
+    height: 150px;
+    display: block;
+  }
+
+  /* Sashiko controls bar */
   .controls {
-    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    align-items: center;
   }
-  .controls input, .controls select {
-    background-color: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 7px 12px; font-size: 13px; font-family: inherit;
+  .controls input[type="search"],
+  .controls input[type="text"] {
+    flex: 1 1 220px;
+    min-width: 180px;
+    background: var(--input-bg);
+    color: var(--text);
+    padding: 4px 8px;
+    font-family: inherit;
+    font-size: inherit;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+  .controls button,
+  button,
+  select {
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: inherit;
+    border: 1px solid var(--border);
+    background: var(--btn-bg);
+    color: var(--text);
+    border-radius: 3px;
+    cursor: pointer;
   }
   .controls select {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    padding: 7px 36px 7px 12px;
+    padding: 4px 28px 4px 8px;
+    background-color: var(--btn-bg);
     background-image: var(--select-chevron);
     background-repeat: no-repeat;
-    background-position: right 14px center;
-    background-size: 12px 12px;
-    cursor: pointer;
+    background-position: right 10px center;
+    background-size: 11px 11px;
   }
-  .controls input { flex: 1 1 260px; min-width: 200px; }
-  .pill {
-    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px;
-    font-weight: 600; text-transform: uppercase; font-family: var(--mono);
+  .controls button:hover,
+  button:hover,
+  select:hover {
+    background-color: var(--hover);
   }
-  .pill.passed { color: var(--pass); background: var(--pass-bg); }
-  .pill.failed { color: var(--fail); background: var(--fail-bg); }
-  .pill.error { color: var(--err); background: var(--err-bg); }
-  .pill.not_run, .pill.skipped { color: var(--skip); background: var(--skip-bg); }
-  .mono { font-family: var(--mono); font-size: 12.5px; word-break: break-word; }
-  .reason { color: var(--muted); font-family: var(--mono); font-size: 12px; max-width: 440px; word-break: break-word; }
-  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--muted); font-size: 13px; }
-  .pager button {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 12px; cursor: pointer; font-size: 13px;
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
-  .pager button:disabled { opacity: 0.4; cursor: default; }
-  .empty { text-align: center; padding: 28px; color: var(--muted); }
+
+  /* Sashiko tables */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--card-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th, td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: top;
+  }
+  th {
+    font-weight: 600;
+    background: var(--th-bg);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  tbody tr { cursor: pointer; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background-color: var(--hover); }
+  tbody tr.selected {
+    background-color: var(--selected);
+    outline: 1px solid var(--border);
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .reason {
+    color: var(--text-muted);
+    max-width: 360px;
+    word-break: break-word;
+  }
+  .case-name {
+    word-break: break-word;
+  }
+
+  /* Horizontal distribution bar */
+  .bar {
+    height: 8px;
+    border-radius: 3px;
+    background: var(--bar-bg);
+    overflow: hidden;
+    display: flex;
+    min-width: 120px;
+    margin-top: 5px;
+  }
+  .bar-p { background: var(--status-passed); }
+  .bar-f { background: var(--status-failed); }
+  .bar-e { background: var(--status-error); }
+
+  /* Sashiko status badge (# status, no heavy pill background) */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .status-badge::before {
+    content: "#";
+    color: currentColor;
+  }
+  .status-passed { color: var(--status-passed); }
+  .status-failed { color: var(--status-failed); }
+  .status-error { color: var(--status-error); }
+  .status-not_run, .status-skipped { color: var(--status-skip); }
+
+  /* Pagination */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Case detail view (#/case/...) */
+  .nav {
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .detail-title {
+    font-size: 1.35em;
+    font-weight: 700;
+    margin: 0 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    word-break: break-word;
+  }
+  .kv {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 6px 12px;
+    margin-bottom: 14px;
+  }
+  .kv .label {
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 12px;
+    overflow-x: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .copy-btn {
+    padding: 2px 7px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  /* Sashiko bottom stats bar */
+  .stats-container {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 18px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .stats-sep {
+    width: 1px;
+    height: 13px;
+    background: var(--border);
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    background: currentColor;
+    margin-right: 4px;
+  }
+
+  /* Subtle keyboard hint */
+  .kbd-hint {
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    background: var(--text);
+    color: var(--bg);
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    opacity: 0.55;
+  }
+  .kbd-hint:hover { opacity: 0.95; }
+  kbd {
+    background: rgba(127, 127, 127, 0.25);
+    padding: 0 4px;
+    border-radius: 2px;
+    margin: 0 2px;
+  }
+  .empty {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-muted);
+  }
+  @media (max-width: 700px) {
+    .title-links { display: none; }
+    .kbd-hint { display: none; }
+  }
 </style>
 </head>
 <body>
-<nav class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <span>ZVisor Cases</span>
-      <span class="brand-tag">AArch64 EL2</span>
-    </div>
-    <div class="topbar-right">
-      <div class="nav-links" id="links-line"></div>
-      <span class="nav-divider" aria-hidden="true"></span>
+  <div class="title-bar">
+    <h1 id="site-title">ZVisor Cases</h1>
+    <div class="title-actions">
+      <div class="title-links" id="title-links"></div>
       <div class="lang-switch" role="group" aria-label="Language">
-        <button id="lang-zh" type="button" data-lang="zh">中文</button>
         <button id="lang-en" type="button" data-lang="en">EN</button>
+        <button id="lang-zh" type="button" data-lang="zh">中文</button>
       </div>
     </div>
   </div>
-</nav>
-<div class="wrap">
-  <header>
-    <h1 id="page-title">ZVisor Cases · 每日回归看板</h1>
-    <div class="meta" id="meta-line">加载中...</div>
-  </header>
 
-  <section class="kpis" id="kpis"></section>
+  <div id="app"></div>
 
-  <section class="panel">
-    <h2><span id="trend-title">近 30 日通过率趋势</span><span class="meta" id="trend-caption"></span></h2>
-    <div class="trend-box" id="trend-box"></div>
-  </section>
-
-  <section class="panel">
-    <h2><span id="suite-title">分域测试套汇总（点击行筛选明细）</span><span class="meta" id="suite-caption"></span></h2>
-    <div style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr>
-            <th id="th-s-suite">测试套</th>
-            <th id="th-s-total" class="num">总数</th>
-            <th id="th-s-passed" class="num">通过</th>
-            <th id="th-s-failed" class="num">失败</th>
-            <th id="th-s-error" class="num">编译错误</th>
-            <th id="th-s-notrun" class="num">未运行</th>
-            <th id="th-s-rate" class="num">通过率</th>
-            <th id="th-s-dist">分布</th>
-          </tr>
-        </thead>
-        <tbody id="suite-tbody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2><span id="detail-title">用例明细</span><span class="meta" id="detail-count"></span></h2>
-    <div class="controls">
-      <input id="q" type="search" placeholder="搜索用例名、上游路径或错误原因..." />
-      <select id="f-suite"><option value="">全部测试套</option></select>
-      <select id="f-status">
-        <option value="">全部状态</option>
-        <option value="passed">passed</option>
-        <option value="failed">failed</option>
-        <option value="error">error</option>
-        <option value="not run">not run</option>
-      </select>
-      <select id="f-plat">
-        <option value="">全部平台</option>
-        <option value="el2">el2 (1 vCPU)</option>
-        <option value="smp_el2">smp_el2 (SMP)</option>
-      </select>
-    </div>
-    <div style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr>
-            <th id="th-d-status">状态</th>
-            <th id="th-d-id">用例 ID</th>
-            <th id="th-d-suite">测试套</th>
-            <th id="th-d-plat">平台</th>
-            <th id="th-d-sub" class="num">子项</th>
-            <th id="th-d-dur" class="num">耗时(s)</th>
-            <th id="th-d-reason">原因 / 备注</th>
-          </tr>
-        </thead>
-        <tbody id="detail-tbody"></tbody>
-      </table>
-    </div>
-    <div class="pager">
-      <span id="page-info"></span>
-      <div style="display:flex;gap:8px">
-        <button id="prev-btn">上一页</button>
-        <button id="next-btn">下一页</button>
-      </div>
-    </div>
-  </section>
-</div>
+  <div class="kbd-hint" id="kbd-hint"></div>
 
 <script>
 const PAGE_SIZE = 50;
 const LANG_STORAGE_KEY = "zvisor_cases_lang";
 
 const I18N = {
-  zh: {
-    htmlLang: "zh-CN",
-    docTitle: "ZVisor Cases · 每日回归看板",
-    pageTitle: "ZVisor Cases · 每日回归看板",
-    loading: "加载中...",
-    loadError: err => `加载数据失败: ${err}`,
-    dateLabel: "日期",
-    updatedLabel: "更新时间",
-    ghLogs: "GitHub Actions 日志",
-    kpiTotal: "配置总数",
-    kpiTotalSub: n => `${n} 个测试套`,
-    kpiPassed: "通过配置",
-    kpiPassedSub: rate => `总通过率 ${rate}%`,
-    kpiExecRate: "QEMU 运行通过率",
-    kpiExecRateSub: (p, t) => `${p} / ${t} 运行项`,
-    kpiFailed: "运行失败 / 超时",
-    kpiFailedSub: "QEMU 运行阶段失败",
-    kpiError: "编译错误",
-    kpiErrorSub: "CMake / 编译失败",
-    kpiSubtests: "单个子用例通过",
-    kpiSubtestsSub: total => `共 ${total} 个 ZTest 子项`,
-    trendTitle: "近 30 日通过率趋势",
-    trendEmpty: "暂无历史记录",
-    trendDays: n => `已记录 ${n} 天`,
-    suiteTitle: "分域测试套汇总（点击行筛选明细）",
-    thSuite: "测试套",
-    thTotal: "总数",
-    thPassed: "通过",
-    thFailed: "失败",
-    thError: "编译错误",
-    thNotRun: "未运行",
-    thRate: "通过率",
-    thDist: "分布",
-    detailTitle: "用例明细",
-    searchPlaceholder: "搜索用例名、测试套或错误原因...",
-    allSuites: "全部测试套",
-    allStatuses: "全部状态",
-    allPlatforms: "全部平台",
-    thStatus: "状态",
-    thCaseId: "用例 ID",
-    thPlatform: "平台",
-    thSubtests: "子项",
-    thDuration: "耗时(s)",
-    thReason: "原因 / 备注",
-    matchedCount: (n, all) => `匹配 ${n} / ${all} 项`,
-    pageInfo: (p, pages, total) => `第 ${p} / ${pages} 页（共 ${total} 项）`,
-    prevPage: "上一页",
-    nextPage: "下一页",
-    emptyCases: "无匹配用例"
-  },
   en: {
     htmlLang: "en",
-    docTitle: "ZVisor Cases · Daily Regression Dashboard",
-    pageTitle: "ZVisor Cases · Daily Regression Dashboard",
+    docTitle: "ZVisor Cases",
     loading: "Loading...",
     loadError: err => `Failed to load data: ${err}`,
-    dateLabel: "Date",
-    updatedLabel: "Updated",
-    ghLogs: "GitHub Actions Logs",
-    kpiTotal: "Total Configs",
-    kpiTotalSub: n => `${n} test suites`,
+    linkActions: "Actions",
+    linkRepo: "zvisor-cases",
+    linkZephyr: "zephyr@zvisor",
+    linkJson: "JSON",
+    kpiTotal: "Total",
     kpiPassed: "Passed",
-    kpiPassedSub: rate => `Overall pass rate ${rate}%`,
-    kpiExecRate: "QEMU Pass Rate",
-    kpiExecRateSub: (p, t) => `${p} / ${t} executed`,
-    kpiFailed: "Failed / Timeout",
-    kpiFailedSub: "QEMU runtime failures",
-    kpiError: "Build Errors",
-    kpiErrorSub: "CMake / build failures",
-    kpiSubtests: "Subtests Passed",
-    kpiSubtestsSub: total => `${total} ZTest subtests total`,
-    trendTitle: "30-Day Pass Rate Trend",
-    trendEmpty: "No history recorded yet",
-    trendDays: n => `${n} day${n === 1 ? "" : "s"} recorded`,
-    suiteTitle: "Suite Breakdown (click a row to filter details)",
+    kpiRate: "Pass Rate",
+    kpiFailed: "Failed",
+    kpiError: "Build Error",
+    kpiSubtests: "Subtests",
+    trendTitle: "30-Day Pass Rate",
+    trendEmpty: "No history",
+    suiteTitle: "Suites",
+    casesTitle: "Cases",
     thSuite: "Suite",
     thTotal: "Total",
     thPassed: "Passed",
     thFailed: "Failed",
-    thError: "Build Error",
+    thError: "Error",
     thNotRun: "Not Run",
-    thRate: "Pass Rate",
+    thRate: "Rate",
     thDist: "Distribution",
-    detailTitle: "Test Case Details",
-    searchPlaceholder: "Search test case ID, suite, or failure reason...",
     allSuites: "All Suites",
-    allStatuses: "All Statuses",
+    allStatuses: "All Status",
     allPlatforms: "All Platforms",
-    thStatus: "Status",
-    thCaseId: "Test Case ID",
+    searchPlaceholder: "Search case, suite, or reason...",
+    clearBtn: "Clear",
+    thCase: "Case",
     thPlatform: "Platform",
     thSubtests: "Subtests",
-    thDuration: "Duration (s)",
-    thReason: "Reason / Notes",
-    matchedCount: (n, all) => `Matched ${n} / ${all}`,
-    pageInfo: (p, pages, total) => `Page ${p} / ${pages} (${total} items)`,
-    prevPage: "Previous",
-    nextPage: "Next",
-    emptyCases: "No matching test cases"
+    thTime: "Time(s)",
+    thStatus: "Status",
+    thReason: "Reason",
+    emptyCases: "No matching cases",
+    first: "First",
+    prev: "Prev",
+    next: "Next",
+    last: "Last",
+    pageOf: (p, pages, total) => `Page ${p} of ${pages} (${total})`,
+    backToList: "← Back",
+    kvSuite: "Suite",
+    kvPlatform: "Platform",
+    kvStatus: "Status",
+    kvSubtests: "Subtests",
+    kvExecTime: "Exec Time",
+    kvBuildTime: "Build Time",
+    kvReason: "Reason",
+    kvRepro: "Reproduce",
+    copy: "Copy",
+    copied: "Copied",
+    notFound: "Case not found",
+    kbdSearch: "search",
+    kbdNav: "nav",
+    kbdOpen: "open",
+    kbdBack: "back"
+  },
+  zh: {
+    htmlLang: "zh-CN",
+    docTitle: "ZVisor Cases",
+    loading: "加载中...",
+    loadError: err => `加载失败: ${err}`,
+    linkActions: "Actions",
+    linkRepo: "zvisor-cases",
+    linkZephyr: "zephyr@zvisor",
+    linkJson: "JSON",
+    kpiTotal: "总数",
+    kpiPassed: "通过",
+    kpiRate: "通过率",
+    kpiFailed: "失败",
+    kpiError: "编译错误",
+    kpiSubtests: "子用例",
+    trendTitle: "近 30 日通过率",
+    trendEmpty: "暂无历史",
+    suiteTitle: "测试套",
+    casesTitle: "用例",
+    thSuite: "测试套",
+    thTotal: "总数",
+    thPassed: "通过",
+    thFailed: "失败",
+    thError: "错误",
+    thNotRun: "未运行",
+    thRate: "通过率",
+    thDist: "分布",
+    allSuites: "全部测试套",
+    allStatuses: "全部状态",
+    allPlatforms: "全部平台",
+    searchPlaceholder: "搜索用例、测试套或原因...",
+    clearBtn: "清空",
+    thCase: "用例",
+    thPlatform: "平台",
+    thSubtests: "子项",
+    thTime: "耗时(s)",
+    thStatus: "状态",
+    thReason: "原因",
+    emptyCases: "无匹配用例",
+    first: "首页",
+    prev: "上一页",
+    next: "下一页",
+    last: "末页",
+    pageOf: (p, pages, total) => `第 ${p} / ${pages} 页（${total}）`,
+    backToList: "← 返回",
+    kvSuite: "测试套",
+    kvPlatform: "平台",
+    kvStatus: "状态",
+    kvSubtests: "子项",
+    kvExecTime: "运行耗时",
+    kvBuildTime: "编译耗时",
+    kvReason: "原因",
+    kvRepro: "复现命令",
+    copy: "复制",
+    copied: "已复制",
+    notFound: "未找到该用例",
+    kbdSearch: "搜索",
+    kbdNav: "上下",
+    kbdOpen: "打开",
+    kbdBack: "返回"
   }
 };
 
@@ -444,143 +594,83 @@ function detectInitialLang() {
     const saved = localStorage.getItem(LANG_STORAGE_KEY);
     if (saved === "zh" || saved === "en") return saved;
   } catch (_) {}
-  const nav = (navigator.language || "zh").toLowerCase();
+  const nav = (navigator.language || "en").toLowerCase();
   return nav.startsWith("zh") ? "zh" : "en";
 }
 
-let LANG = detectInitialLang();
-let LATEST = null;
-let HISTORY = [];
-let FILTERED = [];
-let PAGE = 1;
+const state = {
+  lang: detectInitialLang(),
+  latest: null,
+  history: [],
+  q: "",
+  suite: "",
+  status: "",
+  platform: "",
+  page: 1,
+  selectedIdx: -1,
+  filtered: []
+};
 
 function t() {
-  return I18N[LANG] || I18N.zh;
+  return I18N[state.lang] || I18N.en;
 }
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
   }[c]));
 }
 
-function applyStaticLabels() {
-  const s = t();
-  document.documentElement.lang = s.htmlLang;
-  document.title = s.docTitle;
-  document.getElementById("page-title").textContent = s.pageTitle;
-  document.getElementById("trend-title").textContent = s.trendTitle;
-  document.getElementById("suite-title").textContent = s.suiteTitle;
-  document.getElementById("th-s-suite").textContent = s.thSuite;
-  document.getElementById("th-s-total").textContent = s.thTotal;
-  document.getElementById("th-s-passed").textContent = s.thPassed;
-  document.getElementById("th-s-failed").textContent = s.thFailed;
-  document.getElementById("th-s-error").textContent = s.thError;
-  document.getElementById("th-s-notrun").textContent = s.thNotRun;
-  document.getElementById("th-s-rate").textContent = s.thRate;
-  document.getElementById("th-s-dist").textContent = s.thDist;
-  document.getElementById("detail-title").textContent = s.detailTitle;
-  document.getElementById("q").placeholder = s.searchPlaceholder;
-  document.getElementById("f-status").options[0].textContent = s.allStatuses;
-  document.getElementById("f-plat").options[0].textContent = s.allPlatforms;
-  const suiteOpt0 = document.getElementById("f-suite").options[0];
-  if (suiteOpt0) suiteOpt0.textContent = s.allSuites;
-  document.getElementById("th-d-status").textContent = s.thStatus;
-  document.getElementById("th-d-id").textContent = s.thCaseId;
-  document.getElementById("th-d-suite").textContent = s.thSuite;
-  document.getElementById("th-d-plat").textContent = s.thPlatform;
-  document.getElementById("th-d-sub").textContent = s.thSubtests;
-  document.getElementById("th-d-dur").textContent = s.thDuration;
-  document.getElementById("th-d-reason").textContent = s.thReason;
-  document.getElementById("prev-btn").textContent = s.prevPage;
-  document.getElementById("next-btn").textContent = s.nextPage;
-  document.getElementById("lang-zh").classList.toggle("active", LANG === "zh");
-  document.getElementById("lang-en").classList.toggle("active", LANG === "en");
-  document.getElementById("lang-zh").setAttribute("aria-pressed", String(LANG === "zh"));
-  document.getElementById("lang-en").setAttribute("aria-pressed", String(LANG === "en"));
+function renderTopBar() {
+  const l = t();
+  document.documentElement.lang = l.htmlLang;
+  document.title = l.docTitle;
+  document.getElementById("lang-en").classList.toggle("active", state.lang === "en");
+  document.getElementById("lang-zh").classList.toggle("active", state.lang === "zh");
+  document.getElementById("lang-en").setAttribute("aria-pressed", String(state.lang === "en"));
+  document.getElementById("lang-zh").setAttribute("aria-pressed", String(state.lang === "zh"));
+
+  const links = [];
+  if (state.latest && state.latest.run_url) {
+    links.push(`<a href="${esc(state.latest.run_url)}" target="_blank" rel="noopener">${l.linkActions}</a>`);
+  }
+  links.push(`<a href="https://github.com/zevorn/zvisor-cases" target="_blank" rel="noopener">${l.linkRepo}</a>`);
+  links.push(`<a href="https://github.com/zevorn/zephyr/tree/zvisor" target="_blank" rel="noopener">${l.linkZephyr}</a>`);
+  links.push(`<a href="data/latest.json" target="_blank" rel="noopener">${l.linkJson}</a>`);
+  document.getElementById("title-links").innerHTML = links.join("");
+
+  document.getElementById("kbd-hint").innerHTML =
+    `<kbd>/</kbd> ${l.kbdSearch} <kbd>j</kbd><kbd>k</kbd> ${l.kbdNav} <kbd>Enter</kbd> ${l.kbdOpen} <kbd>q</kbd> ${l.kbdBack}`;
 }
 
 function setLang(nextLang) {
   if (nextLang !== "zh" && nextLang !== "en") return;
-  LANG = nextLang;
-  try { localStorage.setItem(LANG_STORAGE_KEY, LANG); } catch (_) {}
+  state.lang = nextLang;
+  try { localStorage.setItem(LANG_STORAGE_KEY, state.lang); } catch (_) {}
   try {
     const url = new URL(window.location.href);
-    url.searchParams.set("lang", LANG);
+    url.searchParams.set("lang", state.lang);
     window.history.replaceState(null, "", url.toString());
   } catch (_) {}
-  applyStaticLabels();
-  if (LATEST) {
-    renderHeader(LATEST);
-    renderKpis(LATEST);
-    renderTrend(HISTORY);
-    renderSuites(LATEST, true);
-    renderTable();
-  } else {
-    document.getElementById("meta-line").textContent = t().loading;
-  }
+  renderTopBar();
+  route();
 }
 
-function renderHeader(d) {
-  const s = t();
-  const meta = document.getElementById("meta-line");
-  const links = document.getElementById("links-line");
-  const updatedVal = LANG === "en" ? (d.generated_at_utc || d.generated_at_cst) : (d.generated_at_cst || d.generated_at_utc);
-  meta.innerHTML = [
-    `${s.dateLabel}: <code>${esc(d.run_date)}</code>`,
-    `${s.updatedLabel}: <code>${esc(updatedVal)}</code>`,
-    `Zephyr (zvisor): <code>${esc((d.zephyr_sha || "unknown").slice(0, 11))}</code>`,
-    `zvisor-cases: <code>${esc((d.repo_sha || "unknown").slice(0, 11))}</code>`
-  ].join("");
-  const items = [];
-  if (d.run_url) items.push(`<a href="${esc(d.run_url)}" target="_blank" rel="noopener">${s.ghLogs}</a>`);
-  items.push(`<a href="https://github.com/zevorn/zvisor-cases" target="_blank" rel="noopener">zevorn/zvisor-cases</a>`);
-  items.push(`<a href="https://github.com/zevorn/zephyr/tree/zvisor" target="_blank" rel="noopener">zevorn/zephyr@zvisor</a>`);
-  items.push(`<a href="data/latest.json" target="_blank" rel="noopener">latest.json</a>`);
-  links.innerHTML = items.join("");
-}
-
-function renderKpis(d) {
+function buildTrendSvg(hist) {
   const l = t();
-  const s = d.summary;
-  const rate = s.total ? (100 * s.passed / s.total).toFixed(1) : "0.0";
-  const execTotal = s.passed + s.failed;
-  const execRate = execTotal ? (100 * s.passed / execTotal).toFixed(1) : "0.0";
-  const cards = [
-    { label: l.kpiTotal, val: s.total, sub: l.kpiTotalSub(Object.keys(d.by_suite).length), cls: "" },
-    { label: l.kpiPassed, val: s.passed, sub: l.kpiPassedSub(rate), cls: "c-pass" },
-    { label: l.kpiExecRate, val: `${execRate}%`, sub: l.kpiExecRateSub(s.passed, execTotal), cls: "c-pass" },
-    { label: l.kpiFailed, val: s.failed, sub: l.kpiFailedSub, cls: "c-fail" },
-    { label: l.kpiError, val: s.error, sub: l.kpiErrorSub, cls: "c-err" },
-    { label: l.kpiSubtests, val: s.subtests_passed, sub: l.kpiSubtestsSub(s.subtests_total), cls: "" }
-  ];
-  document.getElementById("kpis").innerHTML = cards.map(c =>
-    `<div class="kpi"><div class="label">${c.label}</div><div class="val ${c.cls}">${c.val}</div><div class="sub">${c.sub}</div></div>`
-  ).join("");
-}
-
-function renderTrend(hist) {
-  const l = t();
-  const box = document.getElementById("trend-box");
-  const cap = document.getElementById("trend-caption");
   const recent = hist.slice(-30);
-  if (!recent.length) {
-    cap.textContent = "";
-    box.innerHTML = `<div class="empty">${l.trendEmpty}</div>`;
-    return;
-  }
-  cap.textContent = l.trendDays(recent.length);
-  const W = 900, H = 185, PL = 46, PR = 20, PT = 16, PB = 30;
+  if (!recent.length) return `<div class="empty">${l.trendEmpty}</div>`;
+  const W = 960, H = 150, PL = 42, PR = 16, PT = 14, PB = 26;
   const innerW = W - PL - PR, innerH = H - PT - PB;
   const n = recent.length;
   const xAt = i => n === 1 ? PL + innerW / 2 : PL + (i / (n - 1)) * innerW;
   const yAt = r => PT + innerH * (1 - Math.max(0, Math.min(100, r)) / 100);
 
   let grid = "";
-  for (const pct of [0, 25, 50, 75, 100]) {
+  for (const pct of [0, 50, 100]) {
     const y = yAt(pct);
-    grid += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3" />`;
-    grid += `<text x="${PL - 8}" y="${y + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${pct}%</text>`;
+    grid += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="var(--border-light)" stroke-dasharray="3 3" />`;
+    grid += `<text x="${PL - 6}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="10">${pct}%</text>`;
   }
   const pts = recent.map((item, i) => [xAt(i), yAt(item.pass_rate), item]);
   const poly = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
@@ -590,139 +680,407 @@ function renderTrend(hist) {
   const dots = pts.map(([x, y, item], i) => {
     const showLabel = n <= 12 || i === 0 || i === n - 1 || i % Math.ceil(n / 8) === 0;
     const lbl = showLabel
-      ? `<text x="${x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="10">${esc(item.date.slice(5))}</text>`
+      ? `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${esc(item.date.slice(5))}</text>`
       : "";
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--pass)">
-      <title>${esc(item.date)}: ${item.passed}/${item.total} (${item.pass_rate.toFixed(1)}%) | zephyr ${(item.zephyr_sha || "").slice(0,8)}</title>
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="var(--status-passed)">
+      <title>${esc(item.date)}: ${item.passed}/${item.total} (${item.pass_rate.toFixed(1)}%)</title>
     </circle>${lbl}`;
   }).join("");
 
-  box.innerHTML = `<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  return `<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     ${grid}
-    ${area ? `<polygon points="${area}" fill="var(--pass-bg)" />` : ""}
-    ${n > 1 ? `<polyline fill="none" stroke="var(--pass)" stroke-width="2.5" points="${poly}" />` : ""}
+    ${area ? `<polygon points="${area}" fill="var(--trend-area)" />` : ""}
+    ${n > 1 ? `<polyline fill="none" stroke="var(--status-passed)" stroke-width="2" points="${poly}" />` : ""}
     ${dots}
   </svg>`;
 }
 
-function renderSuites(d, preserveSelection = false) {
-  const suites = Object.entries(d.by_suite).sort((a, b) => a[0].localeCompare(b[0]));
-  const tbody = document.getElementById("suite-tbody");
-  const sel = document.getElementById("f-suite");
-  const prevSuite = preserveSelection ? sel.value : "";
-  sel.innerHTML = `<option value="">${esc(t().allSuites)}</option>` + suites.map(([k]) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
-  if (preserveSelection && prevSuite) sel.value = prevSuite;
-
-  tbody.innerHTML = suites.map(([name, s]) => {
-    const rate = s.total ? (100 * s.passed / s.total).toFixed(1) : "0.0";
-    const wp = s.total ? (100 * s.passed / s.total) : 0;
-    const wf = s.total ? (100 * s.failed / s.total) : 0;
-    const we = s.total ? (100 * s.error / s.total) : 0;
-    return `<tr class="clickable" data-suite="${esc(name)}">
-      <td class="mono"><strong>${esc(name)}</strong></td>
-      <td class="num">${s.total}</td>
-      <td class="num c-pass">${s.passed}</td>
-      <td class="num c-fail">${s.failed}</td>
-      <td class="num c-err">${s.error}</td>
-      <td class="num c-skip">${s.not_run}</td>
-      <td class="num">${rate}%</td>
-      <td><div class="bar"><div class="bar-p" style="width:${wp}%"></div><div class="bar-f" style="width:${wf}%"></div><div class="bar-e" style="width:${we}%"></div></div></td>
-    </tr>`;
-  }).join("");
-
-  tbody.querySelectorAll("tr").forEach(tr => {
-    tr.addEventListener("click", () => {
-      const s = tr.getAttribute("data-suite");
-      sel.value = sel.value === s ? "" : s;
-      applyFilters();
-    });
-  });
+function buildFooterHtml(d) {
+  const s = d.summary;
+  const updated = state.lang === "en" ? (d.generated_at_utc || d.generated_at_cst) : (d.generated_at_cst || d.generated_at_utc);
+  return `<div class="stats-container">
+    <span>${esc(updated)}</span>
+    <span class="stats-sep"></span>
+    <span>zephyr ${esc((d.zephyr_sha || "unknown").slice(0, 10))}</span>
+    <span class="stats-sep"></span>
+    <span>cases ${esc((d.repo_sha || "unknown").slice(0, 10))}</span>
+    <span class="stats-sep"></span>
+    <span class="c-passed"><span class="status-dot"></span>${s.passed}</span>
+    <span class="c-failed"><span class="status-dot"></span>${s.failed}</span>
+    <span class="c-error"><span class="status-dot"></span>${s.error}</span>
+  </div>`;
 }
 
-function applyFilters() {
-  const q = document.getElementById("q").value.trim().toLowerCase();
-  const fs = document.getElementById("f-suite").value;
-  const fst = document.getElementById("f-status").value;
-  const fp = document.getElementById("f-plat").value;
-
-  FILTERED = LATEST.cases.filter(c => {
-    if (fs && c.suite !== fs) return false;
-    if (fst && c.status !== fst) return false;
-    if (fp && c.platform !== fp) return false;
+function filterCases() {
+  const q = state.q.trim().toLowerCase();
+  state.filtered = state.latest.cases.filter(c => {
+    if (state.suite && c.suite !== state.suite) return false;
+    if (state.status && c.status !== state.status) return false;
+    if (state.platform && c.platform !== state.platform) return false;
     if (q) {
       const hay = `${c.name} ${c.suite} ${c.reason || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
-  PAGE = 1;
-  renderTable();
 }
 
-function renderTable() {
+function renderListView() {
   const l = t();
-  const tbody = document.getElementById("detail-tbody");
-  const total = FILTERED.length;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  PAGE = Math.min(Math.max(1, PAGE), pages);
-  const start = (PAGE - 1) * PAGE_SIZE;
-  const slice = FILTERED.slice(start, start + PAGE_SIZE);
+  const d = state.latest;
+  const s = d.summary;
+  const rate = s.total ? (100 * s.passed / s.total).toFixed(1) : "0.0";
+  const suites = Object.entries(d.by_suite).sort((a, b) => a[0].localeCompare(b[0]));
 
-  document.getElementById("detail-count").textContent = l.matchedCount(total, LATEST.cases.length);
-  document.getElementById("page-info").textContent = l.pageInfo(PAGE, pages, total);
-  document.getElementById("prev-btn").disabled = PAGE <= 1;
-  document.getElementById("next-btn").disabled = PAGE >= pages;
+  const kpiHtml = [
+    { label: l.kpiTotal, val: s.total, cls: "" },
+    { label: l.kpiPassed, val: s.passed, cls: "c-passed" },
+    { label: l.kpiRate, val: `${rate}%`, cls: "c-passed" },
+    { label: l.kpiFailed, val: s.failed, cls: "c-failed" },
+    { label: l.kpiError, val: s.error, cls: "c-error" },
+    { label: l.kpiSubtests, val: `${s.subtests_passed}/${s.subtests_total}`, cls: "" }
+  ].map(c => `<div class="stat-card"><div class="label">${c.label}</div><div class="value ${c.cls}">${c.val}</div></div>`).join("");
 
-  if (!slice.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty">${l.emptyCases}</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = slice.map(c => {
-    const pcls = c.status.replace(/\s+/g, "_");
-    const sub = c.subtests_total ? `${c.subtests_passed}/${c.subtests_total}` : "-";
-    const dur = c.execution_time ? Number(c.execution_time).toFixed(2) : "-";
-    return `<tr>
-      <td><span class="pill ${esc(pcls)}">${esc(c.status)}</span></td>
-      <td class="mono">${esc(c.name)}</td>
-      <td class="mono">${esc(c.suite)}</td>
-      <td class="mono">${esc(c.platform)}</td>
-      <td class="num">${sub}</td>
-      <td class="num">${dur}</td>
-      <td class="reason">${esc(c.reason || "")}</td>
+  const suiteRows = suites.map(([name, st]) => {
+    const sr = st.total ? (100 * st.passed / st.total).toFixed(1) : "0.0";
+    const wp = st.total ? (100 * st.passed / st.total) : 0;
+    const wf = st.total ? (100 * st.failed / st.total) : 0;
+    const we = st.total ? (100 * st.error / st.total) : 0;
+    const selCls = state.suite === name ? "selected" : "";
+    return `<tr class="${selCls}" data-suite="${esc(name)}">
+      <td>${esc(name)}</td>
+      <td class="num">${st.total}</td>
+      <td class="num c-passed">${st.passed}</td>
+      <td class="num c-failed">${st.failed}</td>
+      <td class="num c-error">${st.error}</td>
+      <td class="num c-skip">${st.not_run}</td>
+      <td class="num">${sr}%</td>
+      <td><div class="bar"><div class="bar-p" style="width:${wp}%"></div><div class="bar-f" style="width:${wf}%"></div><div class="bar-e" style="width:${we}%"></div></div></td>
     </tr>`;
   }).join("");
+
+  const suiteOpts = `<option value="">${esc(l.allSuites)}</option>` +
+    suites.map(([k]) => `<option value="${esc(k)}"${state.suite === k ? " selected" : ""}>${esc(k)}</option>`).join("");
+
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div class="stat-card-grid">${kpiHtml}</div>
+
+    <div class="section">
+      <div class="section-head"><span>${l.trendTitle}</span></div>
+      <div class="chart-box">${buildTrendSvg(state.history)}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><span>${l.suiteTitle}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${l.thSuite}</th>
+              <th class="num">${l.thTotal}</th>
+              <th class="num">${l.thPassed}</th>
+              <th class="num">${l.thFailed}</th>
+              <th class="num">${l.thError}</th>
+              <th class="num">${l.thNotRun}</th>
+              <th class="num">${l.thRate}</th>
+              <th>${l.thDist}</th>
+            </tr>
+          </thead>
+          <tbody id="suite-tbody">${suiteRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>${l.casesTitle}</span>
+        <span class="section-meta" id="case-count"></span>
+      </div>
+      <div class="controls">
+        <select id="f-suite">${suiteOpts}</select>
+        <select id="f-status">
+          <option value="">${esc(l.allStatuses)}</option>
+          <option value="passed"${state.status === "passed" ? " selected" : ""}>passed</option>
+          <option value="failed"${state.status === "failed" ? " selected" : ""}>failed</option>
+          <option value="error"${state.status === "error" ? " selected" : ""}>error</option>
+          <option value="not run"${state.status === "not run" ? " selected" : ""}>not run</option>
+        </select>
+        <select id="f-plat">
+          <option value="">${esc(l.allPlatforms)}</option>
+          <option value="el2"${state.platform === "el2" ? " selected" : ""}>el2</option>
+          <option value="smp_el2"${state.platform === "smp_el2" ? " selected" : ""}>smp_el2</option>
+        </select>
+        <input id="q" type="search" placeholder="${esc(l.searchPlaceholder)}" value="${esc(state.q)}" />
+        <button id="clear-btn" type="button">${l.clearBtn}</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${l.thCase}</th>
+              <th>${l.thSuite}</th>
+              <th>${l.thPlatform}</th>
+              <th class="num">${l.thSubtests}</th>
+              <th class="num">${l.thTime}</th>
+              <th>${l.thStatus}</th>
+              <th>${l.thReason}</th>
+            </tr>
+          </thead>
+          <tbody id="case-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    ${buildFooterHtml(d)}
+  `;
+
+  document.getElementById("suite-tbody").querySelectorAll("tr").forEach(tr => {
+    tr.addEventListener("click", () => {
+      const clicked = tr.getAttribute("data-suite");
+      state.suite = state.suite === clicked ? "" : clicked;
+      state.page = 1;
+      state.selectedIdx = -1;
+      document.getElementById("f-suite").value = state.suite;
+      document.getElementById("suite-tbody").querySelectorAll("tr").forEach(r => {
+        r.classList.toggle("selected", r.getAttribute("data-suite") === state.suite);
+      });
+      renderCaseRows();
+    });
+  });
+
+  document.getElementById("f-suite").addEventListener("change", e => {
+    state.suite = e.target.value;
+    state.page = 1;
+    state.selectedIdx = -1;
+    document.getElementById("suite-tbody").querySelectorAll("tr").forEach(r => {
+      r.classList.toggle("selected", r.getAttribute("data-suite") === state.suite);
+    });
+    renderCaseRows();
+  });
+  document.getElementById("f-status").addEventListener("change", e => {
+    state.status = e.target.value;
+    state.page = 1;
+    state.selectedIdx = -1;
+    renderCaseRows();
+  });
+  document.getElementById("f-plat").addEventListener("change", e => {
+    state.platform = e.target.value;
+    state.page = 1;
+    state.selectedIdx = -1;
+    renderCaseRows();
+  });
+  document.getElementById("q").addEventListener("input", e => {
+    state.q = e.target.value;
+    state.page = 1;
+    state.selectedIdx = -1;
+    renderCaseRows();
+  });
+  document.getElementById("clear-btn").addEventListener("click", () => {
+    state.q = "";
+    state.suite = "";
+    state.status = "";
+    state.platform = "";
+    state.page = 1;
+    state.selectedIdx = -1;
+    renderListView();
+  });
+
+  renderCaseRows();
 }
 
+function renderCaseRows() {
+  const l = t();
+  filterCases();
+  const total = state.filtered.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  state.page = Math.min(Math.max(1, state.page), pages);
+  const start = (state.page - 1) * PAGE_SIZE;
+  const slice = state.filtered.slice(start, start + PAGE_SIZE);
+
+  document.getElementById("case-count").textContent = `${total} / ${state.latest.cases.length}`;
+
+  const tbody = document.getElementById("case-tbody");
+  if (!slice.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">${l.emptyCases}</td></tr>`;
+  } else {
+    tbody.innerHTML = slice.map((c, idx) => {
+      const scls = c.status.replace(/\s+/g, "_");
+      const sub = c.subtests_total ? `${c.subtests_passed}/${c.subtests_total}` : "-";
+      const dur = c.execution_time ? Number(c.execution_time).toFixed(2) : "-";
+      const selCls = idx === state.selectedIdx ? "selected" : "";
+      return `<tr class="${selCls}" data-idx="${idx}" data-plat="${esc(c.platform)}" data-name="${esc(c.name)}">
+        <td class="case-name">${esc(c.name)}</td>
+        <td>${esc(c.suite)}</td>
+        <td>${esc(c.platform)}</td>
+        <td class="num">${sub}</td>
+        <td class="num">${dur}</td>
+        <td><span class="status-badge status-${esc(scls)}">${esc(c.status)}</span></td>
+        <td class="reason">${esc(c.reason || "")}</td>
+      </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("tr").forEach(tr => {
+      tr.addEventListener("click", () => {
+        const plat = tr.getAttribute("data-plat");
+        const name = tr.getAttribute("data-name");
+        window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
+      });
+    });
+  }
+
+  const pag = document.getElementById("pagination");
+  pag.innerHTML = `
+    <button id="pg-first" type="button" ${state.page <= 1 ? "disabled" : ""}>${l.first}</button>
+    <button id="pg-prev" type="button" ${state.page <= 1 ? "disabled" : ""}>${l.prev}</button>
+    <span>${l.pageOf(state.page, pages, total)}</span>
+    <button id="pg-next" type="button" ${state.page >= pages ? "disabled" : ""}>${l.next}</button>
+    <button id="pg-last" type="button" ${state.page >= pages ? "disabled" : ""}>${l.last}</button>
+  `;
+  document.getElementById("pg-first").addEventListener("click", () => { state.page = 1; state.selectedIdx = -1; renderCaseRows(); });
+  document.getElementById("pg-prev").addEventListener("click", () => { state.page--; state.selectedIdx = -1; renderCaseRows(); });
+  document.getElementById("pg-next").addEventListener("click", () => { state.page++; state.selectedIdx = -1; renderCaseRows(); });
+  document.getElementById("pg-last").addEventListener("click", () => { state.page = pages; state.selectedIdx = -1; renderCaseRows(); });
+}
+
+function renderCaseDetail(plat, name) {
+  const l = t();
+  const c = state.latest.cases.find(item => item.platform === plat && item.name === name);
+  const app = document.getElementById("app");
+  if (!c) {
+    app.innerHTML = `
+      <div class="nav"><a href="#/">${l.backToList}</a></div>
+      <div class="empty">${l.notFound}</div>
+    `;
+    return;
+  }
+  const scls = c.status.replace(/\s+/g, "_");
+  const sub = c.subtests_total ? `${c.subtests_passed}/${c.subtests_total}` : "-";
+  const dur = c.execution_time ? `${Number(c.execution_time).toFixed(2)}s` : "-";
+  const bdur = c.build_time ? `${Number(c.build_time).toFixed(2)}s` : "-";
+  const repro = `west twister -p qemu_cortex_a53/qemu_cortex_a53/${c.platform} -T zvisor_cases/suites/${c.suite} -s ${c.name}`;
+
+  const rows = [
+    [l.kvStatus, `<span class="status-badge status-${esc(scls)}">${esc(c.status)}</span>`],
+    [l.kvSuite, esc(c.suite)],
+    [l.kvPlatform, esc(c.platform)],
+    [l.kvSubtests, esc(sub)],
+    [l.kvExecTime, esc(dur)],
+    [l.kvBuildTime, esc(bdur)]
+  ];
+  if (c.reason) rows.push([l.kvReason, esc(c.reason)]);
+
+  app.innerHTML = `
+    <div class="nav"><a href="#/" id="back-link">${l.backToList}</a></div>
+    <div class="detail-title">${esc(c.name)}</div>
+    <div class="kv">
+      ${rows.map(([k, v]) => `<div class="label">${k}</div><div>${v}</div>`).join("")}
+    </div>
+    <div class="section">
+      <div class="section-head"><span>${l.kvRepro}</span></div>
+      <div class="code-block">
+        <code>${esc(repro)}</code>
+        <button id="copy-repro" class="copy-btn" type="button">${l.copy}</button>
+      </div>
+    </div>
+    ${buildFooterHtml(state.latest)}
+  `;
+
+  document.getElementById("copy-repro").addEventListener("click", async () => {
+    const btn = document.getElementById("copy-repro");
+    try {
+      await navigator.clipboard.writeText(repro);
+      btn.textContent = l.copied;
+      setTimeout(() => { btn.textContent = t().copy; }, 1200);
+    } catch (_) {}
+  });
+}
+
+function route() {
+  if (!state.latest) return;
+  const hash = window.location.hash || "";
+  const m = hash.match(/^#\/case\/([^/]+)\/(.+)$/);
+  if (m) {
+    renderCaseDetail(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+  } else {
+    renderListView();
+  }
+}
+
+document.addEventListener("keydown", e => {
+  const tag = (e.target && e.target.tagName || "").toLowerCase();
+  const inInput = tag === "input" || tag === "textarea" || tag === "select";
+
+  if (e.key === "Escape") {
+    if (inInput) {
+      e.target.blur();
+    } else if (window.location.hash.startsWith("#/case/")) {
+      window.location.hash = "#/";
+    }
+    return;
+  }
+  if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
+
+  if (e.key === "/") {
+    const q = document.getElementById("q");
+    if (q) {
+      e.preventDefault();
+      q.focus();
+      q.select();
+    }
+    return;
+  }
+  if (e.key === "q" && window.location.hash.startsWith("#/case/")) {
+    e.preventDefault();
+    window.location.hash = "#/";
+    return;
+  }
+  const tbody = document.getElementById("case-tbody");
+  if (!tbody) return;
+  const rows = Array.from(tbody.querySelectorAll("tr[data-idx]"));
+  if (!rows.length) return;
+
+  if (e.key === "j" || e.key === "ArrowDown") {
+    e.preventDefault();
+    state.selectedIdx = Math.min(rows.length - 1, state.selectedIdx + 1);
+    rows.forEach((r, i) => r.classList.toggle("selected", i === state.selectedIdx));
+    rows[state.selectedIdx].scrollIntoView({ block: "nearest" });
+  } else if (e.key === "k" || e.key === "ArrowUp") {
+    e.preventDefault();
+    state.selectedIdx = Math.max(0, state.selectedIdx <= 0 ? 0 : state.selectedIdx - 1);
+    rows.forEach((r, i) => r.classList.toggle("selected", i === state.selectedIdx));
+    rows[state.selectedIdx].scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter" && state.selectedIdx >= 0 && rows[state.selectedIdx]) {
+    e.preventDefault();
+    rows[state.selectedIdx].click();
+  }
+});
+
 async function init() {
-  applyStaticLabels();
-  document.getElementById("meta-line").textContent = t().loading;
-  document.getElementById("lang-zh").addEventListener("click", () => setLang("zh"));
+  renderTopBar();
+  document.getElementById("site-title").addEventListener("click", () => {
+    window.location.hash = "#/";
+    route();
+  });
   document.getElementById("lang-en").addEventListener("click", () => setLang("en"));
+  document.getElementById("lang-zh").addEventListener("click", () => setLang("zh"));
+  document.getElementById("app").innerHTML = `<div class="empty">${t().loading}</div>`;
 
   const [latestRes, histRes] = await Promise.all([
     fetch("data/latest.json"),
     fetch("data/history.json").catch(() => null)
   ]);
-  LATEST = await latestRes.json();
-  HISTORY = histRes && histRes.ok ? await histRes.json() : [];
+  state.latest = await latestRes.json();
+  state.history = histRes && histRes.ok ? await histRes.json() : [];
 
-  renderHeader(LATEST);
-  renderKpis(LATEST);
-  renderTrend(HISTORY);
-  renderSuites(LATEST);
-
-  ["q", "f-suite", "f-status", "f-plat"].forEach(id => {
-    document.getElementById(id).addEventListener("input", applyFilters);
-    document.getElementById(id).addEventListener("change", applyFilters);
-  });
-  document.getElementById("prev-btn").addEventListener("click", () => { PAGE--; renderTable(); });
-  document.getElementById("next-btn").addEventListener("click", () => { PAGE++; renderTable(); });
-
-  applyFilters();
+  renderTopBar();
+  window.addEventListener("hashchange", route);
+  route();
 }
 
 init().catch(err => {
-  document.getElementById("meta-line").textContent = t().loadError(err);
+  document.getElementById("app").innerHTML = `<div class="empty">${t().loadError(err)}</div>`;
 });
 </script>
 </body>

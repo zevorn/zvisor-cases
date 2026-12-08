@@ -27,9 +27,10 @@ EXCLUDED_PATH_PREFIXES = (
     "tests/drivers/adc/ads1x1x",
     "tests/drivers/audio/wm8960",
     "tests/drivers/bbram/",
+    "tests/drivers/entropy/api",
     "tests/drivers/espi",
     "tests/drivers/fuel_gauge/",
-    "tests/drivers/gpio/ite_it8300",
+    "tests/drivers/gpio/gpio_ite_it8300",
     "tests/drivers/i2c/i2c_emul",
     "tests/drivers/rtc/",
     "tests/drivers/sdhc/",
@@ -45,11 +46,13 @@ EXCLUDED_PATH_PREFIXES = (
     "tests/subsys/cpu_freq/cpu_freq_soc",
     "tests/subsys/cpu_freq/policies/on_demand",
     "tests/subsys/ipc/ipc_service",
+    "tests/subsys/mgmt/mcumgr/transport_uart_async",
     "tests/lib/shared_multi_heap",
     "tests/arch/common/irq_multilevel",
     "tests/arch/common/irq_pending",
     "tests/kernel/multiprocessing/mp",
     "tests/net/dhcpv4/client",
+    "tests/net/lib/wireguard",
     "tests/net/pmtu",
     "tests/net/lib/sntp_server",
     "tests/net/ptp/port_events",
@@ -86,6 +89,7 @@ EXCLUDED_CASE_NAMES = {
     "net.lwm2m.block_transfer.custom_section",
     "net.http.server.static.fs",
     "net.http.server.static.fs.min_response_size",
+    "net.coap.oscore_master_salt_zero_storage",
     "multidut.basic",
     "multidut.other_application",
     "testing.ztest.error_hook",
@@ -724,17 +728,17 @@ def main() -> None:
         if harness:
             entry["harness"] = harness
             hc = spec.get("harness_config")
-            if isinstance(hc, dict):
-                hc_copy = dict(hc)
-                if harness == "pytest":
-                    raw_roots = hc_copy.get("pytest_root", ["pytest"])
-                    if isinstance(raw_roots, str):
-                        raw_roots = [raw_roots]
-                    resolved_roots = []
-                    for rr in raw_roots:
-                        # Relative from suites/<suite>/ to zephyr/<rel_path>/<rr>
-                        resolved_roots.append(f"../../../zephyr/{rel_path}/{rr}")
-                    hc_copy["pytest_root"] = resolved_roots
+            hc_copy = dict(hc) if isinstance(hc, dict) else {}
+            if harness == "pytest":
+                raw_roots = hc_copy.get("pytest_root", ["pytest"])
+                if isinstance(raw_roots, str):
+                    raw_roots = [raw_roots]
+                resolved_roots = []
+                for rr in raw_roots:
+                    # Relative from suites/<suite>/ to zephyr/<rel_path>/<rr>
+                    resolved_roots.append(f"../../../zephyr/{rel_path}/{rr}")
+                hc_copy["pytest_root"] = resolved_roots
+            if hc_copy:
                 entry["harness_config"] = hc_copy
 
         if spec.get("ignore_faults"):

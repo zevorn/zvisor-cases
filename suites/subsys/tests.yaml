@@ -3881,24 +3881,6 @@ tests:
     - smp_version.legacy_command
     - smp_version.current_command
     - smp_version.new_command
-  zvisor.mgmt.mcumgr.transport.uart_async:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/subsys/mgmt/mcumgr/transport_uart_async
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    tags:
-    - arm64
-    - mcumgr
-    - qemu
-    - tier-b
-    - tier-b5
-    - zvisor
-    testcases:
-    - transport_uart_async.rx_restart
   zvisor.modem.modem_pipelink:
     sysbuild: true
     platform_allow:

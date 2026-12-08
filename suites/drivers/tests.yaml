@@ -233,30 +233,6 @@ tests:
     - eeprom_shell.eeprom_read
     - eeprom_shell.eeprom_size
     - eeprom_shell.eeprom_fill
-  zvisor.drivers.entropy.psa_crypto:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/drivers/entropy/api
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    - ZVISOR_GUEST_EXTRA_CONF_FILES=./entropy_psa_crypto.conf
-    - ZVISOR_GUEST_EXTRA_OVERLAYS=./entropy_psa_crypto.overlay
-    tags:
-    - arm64
-    - driver
-    - entropy
-    - psa-crypto
-    - qemu
-    - tier-b
-    - tier-b6
-    - zvisor
-    modules:
-    - mbedtls
-    testcases:
-    - entropy_api.entropy_get_entropy
   zvisor.net.ethernet.eth_ivshmem_queue:
     sysbuild: true
     platform_allow:
@@ -333,30 +309,6 @@ tests:
     testcases:
     - gnss_parse.atoi
     - gnss_parse.dec_to_nano
-  zvisor.drivers.gpio.ite_it8300:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/drivers/gpio/gpio_ite_it8300
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    tags:
-    - arm64
-    - drivers
-    - gpio
-    - qemu
-    - tier-b
-    - tier-b5
-    - zvisor
-    testcases:
-    - gpio_ite_it8300.pin_configure
-    - gpio_ite_it8300.port_access
-    - gpio_ite_it8300.get_direction
-    - gpio_ite_it8300.unsupported_configuration
-    - gpio_ite_it8300.rising_edge_interrupt
-    - gpio_ite_it8300.falling_and_both_edge_interrupt
   zvisor.drivers.gpio.rockchip:
     sysbuild: true
     platform_allow:

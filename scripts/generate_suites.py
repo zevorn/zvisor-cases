@@ -524,6 +524,7 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
         wants_userspace
         or re.search(r"CONFIG_ARM_MMU=y|CONFIG_MMU=y|CONFIG_DEMAND_PAGING=y", cfg_blob) is not None
         or "mmu" in tags
+        or rec["path"] == "tests/kernel/mem_protect/protection"
     )
     wants_fpu = (
         re.search(r"CONFIG_FPU=y|CONFIG_FPU_SHARING=y|CONFIG_FP_HARDABI=y", cfg_blob) is not None
@@ -589,7 +590,10 @@ def write_suite_boilerplate(suite_dir: Path, suite_name: str, host_prj_conf: str
         "zvisor_case_sysbuild_main()\n",
         encoding="utf-8",
     )
-    (suite_dir / "prj.conf").write_text(host_prj_conf, encoding="utf-8")
+    suite_prj_conf = host_prj_conf
+    if suite_name == "benchmarks":
+        suite_prj_conf = suite_prj_conf.rstrip() + "\n\n# Disable icount for macro benchmark suites.\nCONFIG_QEMU_ICOUNT=n\n"
+    (suite_dir / "prj.conf").write_text(suite_prj_conf, encoding="utf-8")
     (boards_dir / "qemu_cortex_a53_qemu_cortex_a53_el2.overlay").write_text(
         "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
         "#include <host_vm0_1vcpu_16m_uart.dtsi>\n",

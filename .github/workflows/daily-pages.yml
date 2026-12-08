@@ -197,6 +197,7 @@ jobs:
   deploy-pages:
     name: Deploy GitHub Pages
     needs: [build-pages]
+    if: needs.build-pages.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

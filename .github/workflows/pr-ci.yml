@@ -101,8 +101,6 @@ jobs:
             -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
             -T "zvisor_cases/suites/${{ matrix.suite }}" \
             ${SUBSET_ARG} \
-            --retry-failed 1 \
-            --retry-interval 5 \
             --no-detailed-test-id
 
       - name: Upload Twister report (${{ matrix.id }})

@@ -19,6 +19,9 @@ tests:
     - tier-a1
     - zvisor
     harness: ztest
+    testcases:
+    - dmic_util.io_cfg_get
+    - dmic_util.channel_query
   zvisor.drivers.can.shell:
     sysbuild: true
     platform_allow:
@@ -37,6 +40,48 @@ tests:
     - tier-b
     - tier-b4
     - zvisor
+    testcases:
+    - can_shell.can_start
+    - can_shell.can_stop
+    - can_shell.can_show
+    - can_shell.can_bitrate_missing_value
+    - can_shell.can_bitrate
+    - can_shell.can_bitrate_sample_point
+    - can_shell.can_dbitrate_missing_value
+    - can_shell.can_dbitrate
+    - can_shell.can_dbitrate_sample_point
+    - can_shell.can_timing
+    - can_shell.can_timing_missing_value
+    - can_shell.can_dtiming
+    - can_shell.can_dtiming_missing_value
+    - can_shell.can_mode_missing_value
+    - can_shell.can_mode_unknown
+    - can_shell.can_mode_raw_value
+    - can_shell.can_mode_fd
+    - can_shell.can_mode_listen_only
+    - can_shell.can_mode_loopback
+    - can_shell.can_mode_normal
+    - can_shell.can_mode_one_shot
+    - can_shell.can_mode_triple_sampling
+    - can_shell.can_mode_combined
+    - can_shell.can_send_missing_id
+    - can_shell.can_send_std_id
+    - can_shell.can_send_ext_id
+    - can_shell.can_send_no_data
+    - can_shell.can_send_rtr
+    - can_shell.can_send_fd
+    - can_shell.can_send_fd_brs
+    - can_shell.can_send_data_all_options
+    - can_shell.can_filter_add_missing_id
+    - can_shell.can_filter_add_std_id
+    - can_shell.can_filter_add_std_id_mask
+    - can_shell.can_filter_add_ext_id
+    - can_shell.can_filter_add_ext_id_mask
+    - can_shell.can_filter_add_all_options
+    - can_shell.can_filter_remove_missing_value
+    - can_shell.can_filter_remove
+    - can_shell.can_recover
+    - can_shell.can_recover_timeout
   zvisor.drivers.console.uart:
     sysbuild: true
     platform_allow:
@@ -130,6 +175,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - counter_conversions.us_to_ticks_exact
+    - counter_conversions.us_to_ticks_saturation
+    - counter_conversions.ns_to_ticks_exact
+    - counter_conversions.ns_to_ticks_saturation
+    - counter_conversions.zero_freq
+    - counter_conversions.64bit_variants_unchanged
+    - counter_conversions.uint64_getters_no_enotsup
   zvisor.drivers.counter.conversions.64bits_freq:
     sysbuild: true
     platform_allow:
@@ -148,6 +201,14 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - counter_conversions.us_to_ticks_exact
+    - counter_conversions.us_to_ticks_saturation
+    - counter_conversions.ns_to_ticks_exact
+    - counter_conversions.ns_to_ticks_saturation
+    - counter_conversions.zero_freq
+    - counter_conversions.64bit_variants_unchanged
+    - counter_conversions.uint64_getters_no_enotsup
   zvisor.drivers.eeprom.shell:
     sysbuild: true
     platform_allow:
@@ -166,6 +227,12 @@ tests:
     - tier-b
     - tier-b4
     - zvisor
+    testcases:
+    - eeprom_shell.eeprom_write
+    - eeprom_shell.eeprom_write_failed_verification
+    - eeprom_shell.eeprom_read
+    - eeprom_shell.eeprom_size
+    - eeprom_shell.eeprom_fill
   zvisor.drivers.entropy.psa_crypto:
     sysbuild: true
     platform_allow:
@@ -188,6 +255,8 @@ tests:
     - zvisor
     modules:
     - mbedtls
+    testcases:
+    - entropy_api.entropy_get_entropy
   zvisor.net.ethernet.eth_ivshmem_queue:
     sysbuild: true
     platform_allow:
@@ -205,6 +274,13 @@ tests:
     - zvisor
     modules:
     - open-amp
+    testcases:
+    - eth_ivshmem_queue_tests.init
+    - eth_ivshmem_queue_tests.simple_send_receive
+    - eth_ivshmem_queue_tests.send_receive_both_directions
+    - eth_ivshmem_queue_tests.queue_empty
+    - eth_ivshmem_queue_tests.queue_descriptors_full
+    - eth_ivshmem_queue_tests.queue_shmem_full
   zvisor.drivers.gnss.gnss_nmea0183:
     sysbuild: true
     platform_allow:
@@ -224,6 +300,18 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - gnss_nmea0183.ddmm_mmmm
+    - gnss_nmea0183.knots_to_mms
+    - gnss_nmea0183.hhmmss
+    - gnss_nmea0183.ddmmyy
+    - gnss_nmea0183.parse_rmc_no_fix
+    - gnss_nmea0183.parse_gga_no_fix
+    - gnss_nmea0183.parse_rmc_fix
+    - gnss_nmea0183.parse_gga_fix
+    - gnss_nmea0183.snprintk
+    - gnss_nmea0183.gsv_parse_headers
+    - gnss_nmea0183.gsv_parse_satellites
   zvisor.drivers.gnss.gnss_parse:
     sysbuild: true
     platform_allow:
@@ -242,6 +330,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - gnss_parse.atoi
+    - gnss_parse.dec_to_nano
   zvisor.drivers.gpio.ite_it8300:
     sysbuild: true
     platform_allow:
@@ -259,6 +350,13 @@ tests:
     - tier-b
     - tier-b5
     - zvisor
+    testcases:
+    - gpio_ite_it8300.pin_configure
+    - gpio_ite_it8300.port_access
+    - gpio_ite_it8300.get_direction
+    - gpio_ite_it8300.unsupported_configuration
+    - gpio_ite_it8300.rising_edge_interrupt
+    - gpio_ite_it8300.falling_and_both_edge_interrupt
   zvisor.drivers.gpio.rockchip:
     sysbuild: true
     platform_allow:
@@ -276,6 +374,13 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - gpio_rockchip.pin_configure_output_and_input
+    - gpio_rockchip.port_read_write_and_toggle
+    - gpio_rockchip.port_get_direction
+    - gpio_rockchip.interrupt_configuration
+    - gpio_rockchip.isr_and_callbacks
+    - gpio_rockchip.version_id_check
   zvisor.drivers.hwinfo.api:
     sysbuild: true
     platform_allow:
@@ -293,6 +398,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - hwinfo_device_id_api.device_id_get
+    - hwinfo_device_id_api.get_reset_cause
+    - hwinfo_device_id_api.clear_reset_cause
+    - hwinfo_device_id_api.get_supported_reset_cause
   zvisor.drivers.i2c.regset_target_lib:
     sysbuild: true
     platform_allow:
@@ -310,6 +420,12 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - regset_target_lib.init_and_register
+    - regset_target_lib.host_read_write_data
+    - regset_target_lib.i2c_pio_8bit_no_api
+    - regset_target_lib.i2c_pio_16bit
+    - regset_target_lib.api_callbacks
   zvisor.drivers.i2c.regset_target_lib.buf:
     sysbuild: true
     platform_allow:
@@ -328,6 +444,12 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - regset_target_lib.init_and_register
+    - regset_target_lib.host_read_write_data
+    - regset_target_lib.i2c_pio_8bit_no_api
+    - regset_target_lib.i2c_pio_16bit
+    - regset_target_lib.api_callbacks
   zvisor.drivers.ipc.mailbox:
     sysbuild: true
     platform_allow:
@@ -376,6 +498,16 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - bc66x_parsing_suite.strip_quotes_standard
+    - bc66x_parsing_suite.strip_quotes_null
+    - bc66x_parsing_suite.strip_quotes_empty_string
+    - bc66x_parsing_suite.strip_quotes_empty_quotes
+    - bc66x_parsing_suite.strip_quotes_missing_trailing
+    - bc66x_parsing_suite.strip_quotes_missing_leading
+    - bc66x_parsing_suite.strip_quotes_single_quote
+    - bc66x_parsing_suite.strip_quotes_no_quotes
+    - bc66x_parsing_suite.strip_quotes_internal_quotes
   zvisor.drivers.sensor.generic:
     sysbuild: true
     platform_allow:
@@ -393,6 +525,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - sensor_api.sensor_get_channels
+    - sensor_api.sensor_handle_triggers
+    - sensor_api.sensor_unit_conversion
   zvisor.drivers.sensor.generic.fpu:
     sysbuild: true
     platform_allow:
@@ -411,6 +547,10 @@ tests:
     - tier-b
     - tier-b3
     - zvisor
+    testcases:
+    - sensor_api.sensor_get_channels
+    - sensor_api.sensor_handle_triggers
+    - sensor_api.sensor_unit_conversion
   zvisor.drivers.smbus.pec:
     sysbuild: true
     platform_allow:
@@ -427,6 +567,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - smbus_pec.smbus_pec
+    - smbus_pec.smbus_read_check_pec
   zvisor.drivers.uart.async_rx:
     sysbuild: true
     platform_allow:
@@ -444,6 +587,12 @@ tests:
     - tier-a1
     - uart
     - zvisor
+    testcases:
+    - uart_async_rx.rx
+    - uart_async_rx.rx_late_consume
+    - uart_async_rx.rx_reclaim_empty_completed_buffers
+    - uart_async_rx.rx_ztress_no_chunks
+    - uart_async_rx.rx_ztress_with_chunks
   zvisor.drivers.uart.basic_api:
     sysbuild: true
     platform_allow:

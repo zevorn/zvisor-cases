@@ -135,6 +135,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - dlist_perf.dlist_container
+    - dlist_perf.dlist_for_each
+    - dlist_perf.dlist_peak_head_tail
+    - dlist_perf.dlist_insert_and_remove
   zvisor.benchmark.data_structure_perf.rbtree:
     sysbuild: true
     platform_allow:
@@ -153,6 +158,9 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - rbtree_perf.rbtree_container
+    - rbtree_perf.rbtree_perf
   zvisor.benchmark.ipi_metric.idle.ipi_optimize_idle:
     sysbuild: true
     platform_allow:

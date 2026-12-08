@@ -128,6 +128,161 @@ def _max_int_in_blob(cfg_blob: str, sym: str) -> int | None:
     return max(vals) if vals else None
 
 
+ZTEST_NEW_RE = re.compile(
+    r"^\s*(?:static\s+)?(?:ZTEST|ZTEST_F|ZTEST_USER|ZTEST_USER_F)\("
+    r"\s*([a-zA-Z0-9_]+)\s*,\s*([a-zA-Z0-9_]+)(?![a-zA-Z0-9_#])\s*"
+)
+PP_IF_RE = re.compile(r"^\s*#\s*(if|ifdef|ifndef)\b")
+PP_ENDIF_RE = re.compile(r"^\s*#\s*endif\b")
+CMAKE_SRC_FILE_RE = re.compile(r"(?:src/)?[A-Za-z0-9_./-]+\.(?:c|cc|cpp|cxx)\b")
+
+
+def _cfg_symbol_enabled(sym: str, cfg_blob: str, profile: str) -> bool:
+    if sym == "CONFIG_USERSPACE":
+        return "userspace" in profile or re.search(r"^CONFIG_USERSPACE\s*=\s*y", cfg_blob, re.M) is not None
+    if sym == "CONFIG_SMP":
+        return "smp" in profile or re.search(r"^CONFIG_SMP\s*=\s*y", cfg_blob, re.M) is not None
+    if sym == "CONFIG_FPU":
+        return "fpu" in profile or re.search(r"^CONFIG_FPU\s*=\s*y", cfg_blob, re.M) is not None
+    if sym == "CONFIG_PRINTK":
+        return re.search(r"^CONFIG_PRINTK\s*=\s*n", cfg_blob, re.M) is None
+    if sym == "CONFIG_IRQ_OFFLOAD":
+        return re.search(r"^CONFIG_IRQ_OFFLOAD\s*=\s*y", cfg_blob, re.M) is not None
+    if sym == "CONFIG_NET_TEST":
+        return re.search(r"^CONFIG_NET_TEST\s*=\s*y", cfg_blob, re.M) is not None
+    return re.search(rf"^{re.escape(sym)}\s*=\s*y", cfg_blob, re.M) is not None
+
+
+def _select_active_cmake_sources(case_dir: Path, cfg_blob: str, profile: str) -> list[Path]:
+    cmake_path = case_dir / "CMakeLists.txt"
+    all_c_files = sorted(
+        p for p in case_dir.rglob("*")
+        if p.is_file() and p.suffix in (".c", ".cc", ".cpp", ".cxx")
+    )
+    if not cmake_path.is_file():
+        return all_c_files
+
+    cmake_text = read_text_safe(cmake_path)
+    # Strip CMake line comments
+    clean_lines = [re.sub(r"#.*$", "", ln) for ln in cmake_text.splitlines()]
+    clean_text = "\n".join(clean_lines)
+
+    # If CMakeLists.txt uses FILE(GLOB ...) and has no conditional target_sources, scan all C files.
+    has_glob = re.search(r"\bfile\s*\(\s*GLOB", clean_text, re.I) is not None
+    has_cond_sources = re.search(
+        r"\b(?:target_sources_ifn?def|zephyr_library_sources_ifn?def)\b|\bif\s*\(",
+        clean_text,
+        re.I,
+    ) is not None
+    if has_glob and not has_cond_sources:
+        return all_c_files
+
+    # Parse CMake statements cleanly to separate unconditional and conditional source files.
+    # Normalize statement boundaries across multiline calls.
+    stmt_re = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(([^()]*)\)", re.S)
+    selected: list[Path] = []
+    cond_stack: list[tuple[bool, bool]] = []  # (branch_active, any_branch_taken_in_chain)
+
+    def _eval_cmake_cond(expr: str) -> bool | None:
+        expr = expr.strip()
+        if re.fullmatch(r"CONFIG_[A-Za-z0-9_]+", expr):
+            return _cfg_symbol_enabled(expr, cfg_blob, profile)
+        m_not = re.fullmatch(r"NOT\s+(CONFIG_[A-Za-z0-9_]+)", expr)
+        if m_not:
+            return not _cfg_symbol_enabled(m_not.group(1), cfg_blob, profile)
+        if "unit_testing" in expr:
+            return False
+        return None
+
+    def _chain_active() -> bool:
+        return all(active for active, _ in cond_stack)
+
+    for m in stmt_re.finditer(clean_text):
+        cmd = m.group(1).lower()
+        body = m.group(2)
+        if cmd == "if":
+            val = _eval_cmake_cond(body)
+            active = True if val is None else val
+            cond_stack.append((active, active))
+        elif cmd == "elseif":
+            if cond_stack:
+                _, taken = cond_stack.pop()
+                if taken:
+                    cond_stack.append((False, True))
+                else:
+                    val = _eval_cmake_cond(body)
+                    active = False if val is None else val
+                    cond_stack.append((active, active))
+        elif cmd == "else":
+            if cond_stack:
+                _, taken = cond_stack.pop()
+                cond_stack.append((not taken, True))
+        elif cmd == "endif":
+            if cond_stack:
+                cond_stack.pop()
+        elif cmd in ("target_sources", "zephyr_library_sources"):
+            if _chain_active():
+                for fn in CMAKE_SRC_FILE_RE.findall(body):
+                    cand = case_dir / fn
+                    if cand.is_file():
+                        selected.append(cand)
+        elif cmd in ("target_sources_ifdef", "target_sources_ifndef",
+                     "zephyr_library_sources_ifdef", "zephyr_library_sources_ifndef"):
+            if not _chain_active():
+                continue
+            tokens = body.split()
+            if not tokens:
+                continue
+            sym = tokens[0]
+            enabled = _cfg_symbol_enabled(sym, cfg_blob, profile)
+            want = (not enabled) if cmd.endswith("ifndef") else enabled
+            if want:
+                for fn in CMAKE_SRC_FILE_RE.findall(" ".join(tokens[1:])):
+                    cand = case_dir / fn
+                    if cand.is_file():
+                        selected.append(cand)
+
+    if selected:
+        return list(dict.fromkeys(selected))
+    return all_c_files
+
+
+def extract_ztest_subcases(
+    zephyr_dir: Path,
+    rel_path: str,
+    spec: dict,
+    cfg_blob: str,
+    profile: str,
+) -> list[str]:
+    # Non-ztest harnesses (console, pytest, shell, etc.) expect Twister's single default case.
+    harness = spec.get("harness")
+    if harness and harness not in ("ztest", "test"):
+        return []
+
+    explicit = as_list(spec.get("testcases"))
+    if explicit:
+        return explicit
+
+    case_dir = zephyr_dir / rel_path
+    active_files = _select_active_cmake_sources(case_dir, cfg_blob, profile)
+    uncond: list[str] = []
+    for cf in active_files:
+        txt = read_text_safe(cf)
+        depth = 0
+        for ln in txt.splitlines():
+            if PP_IF_RE.match(ln):
+                depth += 1
+                continue
+            if PP_ENDIF_RE.match(ln):
+                depth = max(0, depth - 1)
+                continue
+            m = ZTEST_NEW_RE.match(ln)
+            if m and depth == 0:
+                ts_name, tc_name = m.group(1), m.group(2)
+                uncond.append(f"{ts_name}.{tc_name.replace('test_', '', 1)}")
+    return list(dict.fromkeys(uncond))
+
+
 def apply_zvisor_guest_config_fixes(
     rel_path: str,
     name: str,
@@ -596,6 +751,11 @@ def main() -> None:
         if req_mods:
             entry["modules"] = sorted(req_mods)
 
+        subcases = extract_ztest_subcases(args.zephyr_dir, rel_path, spec, cfg_blob, profile)
+        if subcases:
+            entry["testcases"] = subcases
+            stats["with_testcases"] += 1
+
         suite_name = suite_for_top(rec["top"])
         tid = sanitize_test_id(name, used_ids[suite_name])
         suites_data[suite_name][tid] = entry
@@ -618,8 +778,8 @@ def main() -> None:
         (suite_dir / "tests.yaml").write_text(yaml_text, encoding="utf-8")
 
     print(f"Generated {stats['generated']} cases across {len(suites_data)} suites "
-          f"(skipped excluded={stats['skipped_excluded']}, toolchain={stats['skipped_toolchain']}, "
-          f"no_cmake={stats['skipped_no_cmake']})")
+          f"(with_testcases={stats['with_testcases']}, skipped excluded={stats['skipped_excluded']}, "
+          f"toolchain={stats['skipped_toolchain']}, no_cmake={stats['skipped_no_cmake']})")
     print("\n=== Per Suite ===")
     for k, v in sorted(stats.items()):
         if k.startswith("suite:"):

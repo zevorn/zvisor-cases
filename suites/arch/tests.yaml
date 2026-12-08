@@ -17,6 +17,10 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - early_mem_funcs.unaligned_dst
+    - early_mem_funcs.aligned_dst
+    - early_mem_funcs.zero_length
   zvisor.arch.arm64.esr:
     sysbuild: true
     platform_allow:
@@ -33,6 +37,11 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - arm64_esr.ec_and_iss_decode
+    - arm64_esr.data_abort_iss_decode
+    - arm64_esr.wfx_and_sysreg_iss_decode
+    - arm64_esr.fault_ipa
   zvisor.arch.arm64.fwargs:
     sysbuild: true
     platform_allow:
@@ -49,6 +58,8 @@ tests:
     - tier-a
     - tier-a2
     - zvisor
+    testcases:
+    - arm64_fwargs.arch_calls_fwargs_handler
   zvisor.arch.arm64.irq_affinity:
     sysbuild: true
     platform_allow:
@@ -68,6 +79,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - arm64_irq_affinity.irq_affinity
   zvisor.arch.arm64.isa_features:
     sysbuild: true
     platform_allow:
@@ -83,6 +96,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - arm64_isa_features.arm64_feature_detection
   zvisor.arch.arm64.mmu:
     sysbuild: true
     platform_allow:
@@ -98,6 +113,12 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - arm64_mmu.arm64_mmu_01_single_page
+    - arm64_mmu.arm64_mmu_02_single_block
+    - arm64_mmu.arm64_mmu_03_block_and_page
+    - arm64_mmu.arm64_mmu_04_page_and_block
+    - arm64_mmu.arm64_mmu_05_hole_in_block
   zvisor.arch.arm64.mmu.userspace:
     sysbuild: true
     platform_allow:
@@ -114,6 +135,15 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - arm64_mmu_domain.partition_keeps_output_address
+    - arm64_mmu_domain.partition_keeps_memory_type
+    - arm64_mmu_domain.partition_read_only
+    - arm64_mmu_domain.partition_over_unmapped_range
+    - arm64_mmu_domain.partition_remove_restores_entry
+    - arm64_mmu_domain.partition_over_part_of_a_block
+    - arm64_mmu_domain.partition_over_block_without_tables
+    - arm64_mmu_domain.thread_move_without_tables
   zvisor.arch.arm64.svc_el0_gate:
     sysbuild: true
     platform_allow:
@@ -132,6 +162,8 @@ tests:
     - userspace
     - zvisor
     ignore_faults: true
+    testcases:
+    - svc_el0_gate.el0_cannot_trigger_irq_offload
   zvisor.arch.cache.api:
     sysbuild: true
     platform_allow:
@@ -149,6 +181,10 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - cache_api.instr_cache_api
+    - cache_api.data_cache_api
+    - cache_api.data_cache_api_user
   zvisor.arch.cache.api.minimallibc:
     sysbuild: true
     platform_allow:
@@ -168,6 +204,10 @@ tests:
     - tier-b
     - tier-b2
     - zvisor
+    testcases:
+    - cache_api.instr_cache_api
+    - cache_api.data_cache_api
+    - cache_api.data_cache_api_user
   zvisor.arch.common.cpu_id:
     sysbuild: true
     platform_allow:
@@ -184,6 +224,10 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - arch_cpu_id.arch_num_cpus_within_configured_range
+    - arch_cpu_id.arch_proc_id_stable_with_interrupts_locked
+    - arch_cpu_id.arch_proc_id_isr_matches_thread
   zvisor.arch.common.cpu_id.smp:
     sysbuild: true
     platform_allow:
@@ -202,6 +246,10 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    testcases:
+    - arch_cpu_id.arch_num_cpus_within_configured_range
+    - arch_cpu_id.arch_proc_id_stable_with_interrupts_locked
+    - arch_cpu_id.arch_proc_id_isr_matches_thread
   zvisor.arch.interrupt.multilevel:
     sysbuild: true
     platform_allow:
@@ -221,6 +269,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - interrupt_feature.prevent_interruption
+    - interrupt_feature.isr_offload_job_multiple
+    - interrupt_feature.isr_offload_job_identi
+    - interrupt_feature.isr_offload_job
   zvisor.arch.interrupt.multilevel_l3:
     sysbuild: true
     platform_allow:
@@ -240,6 +293,11 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - interrupt_feature.prevent_interruption
+    - interrupt_feature.isr_offload_job_multiple
+    - interrupt_feature.isr_offload_job_identi
+    - interrupt_feature.isr_offload_job
   zvisor.arch.common.nocache_init:
     sysbuild: true
     platform_allow:
@@ -257,6 +315,8 @@ tests:
     - tier-a
     - tier-a1
     - zvisor
+    testcases:
+    - nocache_init.initial_values
   zvisor.arch.common.stack_unwind.arm64:
     sysbuild: true
     platform_allow:
@@ -386,6 +446,8 @@ tests:
     - tier-b3
     - timing
     - zvisor
+    testcases:
+    - arch_timing.arch_timing
   zvisor.arch.common.timing.smp:
     sysbuild: true
     platform_allow:
@@ -405,3 +467,5 @@ tests:
     - tier-b3
     - timing
     - zvisor
+    testcases:
+    - arch_timing.arch_timing

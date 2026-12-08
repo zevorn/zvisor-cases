@@ -108,7 +108,7 @@ runs:
         cd "${WS}"
         west init -l zvisor_cases
         if [ "${{ steps.cache-modules.outputs.cache-hit }}" = "true" ] && [ -d modules ]; then
-          git -C zephyr update-ref refs/west/manifest-rev HEAD
+          git -C zephyr update-ref refs/heads/manifest-rev HEAD
           echo "West modules cache hit (${{ steps.zephyr-fetch.outputs.modules_hash }}); skipping full west update."
         else
           west update --narrow -o=--depth=1

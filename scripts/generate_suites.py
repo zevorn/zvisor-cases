@@ -519,13 +519,21 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
         or re.search(r"CONFIG_MP_MAX_NUM_CPUS\s*>\s*2", cfg_blob) is not None
         or re.search(r"CONFIG_MP_MAX_NUM_CPUS\s*>=\s*[34]", cfg_blob) is not None
     )
+    explicit_1cpu = (
+        re.search(r"^CONFIG_MP_MAX_NUM_CPUS\s*=\s*1\b", cfg_blob, re.M) is not None
+        and re.search(r"^CONFIG_MP_MAX_NUM_CPUS\s*=\s*[2-9]\b", cfg_blob, re.M) is None
+        and re.search(r"^CONFIG_SMP\s*=\s*y\b", cfg_blob, re.M) is None
+    )
     wants_smp = (
-        wants_4vcpu
-        or (rec["smp_ok"] and not rec["a53_ok"])
-        or re.search(r"CONFIG_SMP=y|CONFIG_MP_MAX_NUM_CPUS=[2-9]", cfg_blob) is not None
-        or "smp" in tags
-        or "ipi_metric" in rec["path"]
-        or "_smp_" in name
+        not explicit_1cpu
+        and (
+            wants_4vcpu
+            or (rec["smp_ok"] and not rec["a53_ok"])
+            or re.search(r"CONFIG_SMP=y|CONFIG_MP_MAX_NUM_CPUS=[2-9]", cfg_blob) is not None
+            or "smp" in tags
+            or "ipi_metric" in rec["path"]
+            or "_smp_" in name
+        )
     )
 
     wants_userspace = (
@@ -539,6 +547,7 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
         or "mmu" in tags
         or rec["path"] in (
             "tests/kernel/mem_protect/protection",
+            "tests/kernel/fatal/printk_reentrancy",
             "tests/subsys/debug/coredump",
         )
     )
@@ -557,6 +566,8 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
     if wants_smp:
         if wants_userspace:
             return "2vcpu_smp_userspace", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
+        if wants_mmu:
+            return "2vcpu_smp_mmu", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
         if wants_fpu:
             return "2vcpu_smp_fpu", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
         return "2vcpu_smp", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"

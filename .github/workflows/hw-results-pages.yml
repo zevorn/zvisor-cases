@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - hw-results
+  workflow_run:
+    workflows:
+      - Run Radxa ROCK 5B+ Hardware Tests
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:

@@ -81,27 +81,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          NOTES=$(python3 -c '
+          NOTES=$(python3 - <<'PY'
           import json
-          m = json.load(open("ws/rock5b-bundle/manifest.json"))
+          with open("ws/rock5b-bundle/manifest.json", encoding="utf-8") as fh:
+              m = json.load(fh)
           s = m["summary"]
-          print(f"Radxa ROCK 5B+ (`{m[\"board\"]}`) ZVisor bundle")
-          print(f"- Built: {s[\"built\"]}/{s[\"total\"]} ({s[\"error\"]} errors)")
-          print(f"- Suites: {\", \".join(m[\"suites\"])}")
-          print(f"- Zephyr SHA: `{m[\"zephyr_sha\"][:12]}`")
-          print(f"- Cases SHA: `{m[\"repo_sha\"][:12]}`")
-          print(f"- Built at: {m[\"built_at_utc\"]}")
-          ')
-          if gh release view rock5b-latest >/dev/null 2>&1; then
-            gh release upload rock5b-latest \
+          board = m["board"]
+          suites = ", ".join(m["suites"])
+          zsha = m["zephyr_sha"][:12]
+          rsha = m["repo_sha"][:12]
+          built_at = m["built_at_utc"]
+          print(f"Radxa ROCK 5B+ (`{board}`) ZVisor bundle")
+          print(f"- Built: {s['built']}/{s['total']} ({s['error']} errors)")
+          print(f"- Suites: {suites}")
+          print(f"- Zephyr SHA: `{zsha}`")
+          print(f"- Cases SHA: `{rsha}`")
+          print(f"- Built at: {built_at}")
+          PY
+          )
+          if gh release view rock5b-latest -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload rock5b-latest -R "${GITHUB_REPOSITORY}" \
               ws/zvisor-rock5b-bundle.tar.gz \
               ws/rock5b-bundle/manifest.json \
               --clobber
-            gh release edit rock5b-latest \
+            gh release edit rock5b-latest -R "${GITHUB_REPOSITORY}" \
               --title "ROCK 5B+ ZVisor Latest Bundle" \
               --notes "${NOTES}"
           else
-            gh release create rock5b-latest \
+            gh release create rock5b-latest -R "${GITHUB_REPOSITORY}" \
               ws/zvisor-rock5b-bundle.tar.gz \
               ws/rock5b-bundle/manifest.json \
               --title "ROCK 5B+ ZVisor Latest Bundle" \

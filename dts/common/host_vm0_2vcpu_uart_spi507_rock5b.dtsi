@@ -1,0 +1,31 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Reusable ZVisor Host devicetree fragment: 2-vCPU SMP VM0 (16 MiB RAM)
+ * with direct RK3588 UART2 passthrough plus an idle passthrough SPI at
+ * INTID 507 (GIC_SPI 475, matching ROCK 5B+ Guest CONFIG_NUM_IRQS - 1) for
+ * tests/arch/arm64/arm64_irq_affinity.
+ */
+
+#include <host_vm0_2vcpu_uart_rock5b.dtsi>
+
+/ {
+	irq_affinity_spi: rtc@feb40000 {
+		compatible = "arm,pl031";
+		reg = <0xfeb40000 0x1000>;
+		interrupts = <GIC_SPI 475 IRQ_TYPE_EDGE IRQ_DEFAULT_PRIORITY>;
+		status = "disabled";
+	};
+};
+
+&vm0 {
+	zephyr,zvisor-passthrough = <&vm0_uart &uart2>,
+				    <&vm0_irq_affinity_spi &irq_affinity_spi>;
+
+	vm0_irq_affinity_spi: rtc@9010000 {
+		compatible = "arm,pl031";
+		reg = <0x0 0x09010000 0x0 0x00001000>;
+		interrupt-parent = <&vm0_gic>;
+		interrupts = <GIC_SPI 475 IRQ_TYPE_EDGE IRQ_DEFAULT_PRIORITY>;
+	};
+};

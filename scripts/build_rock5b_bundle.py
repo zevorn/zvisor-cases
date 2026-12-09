@@ -14,10 +14,7 @@ import yaml
 
 
 UNSUPPORTED_HARNESSES = {"pytest", "shell"}
-EXCLUDED_ROCK5B_CASES = {
-    # Uses QEMU-specific idle passthrough SPI 219 overlay.
-    "zvisor.arch.arm64.irq_affinity",
-}
+EXCLUDED_ROCK5B_CASES: set[str] = set()
 
 
 def sanitize_filename(name: str) -> str:
@@ -221,15 +218,93 @@ def build_case(
     return True, dt, bin_path, ""
 
 
+def merge_bundles(bundle_dirs: list[Path], out_dir: Path, tar_out: Path | None) -> None:
+    bins_dir = out_dir / "bins"
+    bins_dir.mkdir(parents=True, exist_ok=True)
+    merged_cases: list[dict] = []
+    seen: set[str] = set()
+    suites_all: list[str] = []
+    board = "rock_5b_plus/rk3588/smp"
+    zephyr_sha = "unknown"
+    repo_sha = "unknown"
+    run_url = ""
+
+    for bdir in sorted(bundle_dirs):
+        mpath = bdir / "manifest.json"
+        if not mpath.is_file():
+            continue
+        m = json.loads(mpath.read_text(encoding="utf-8"))
+        board = m.get("board") or board
+        if zephyr_sha == "unknown" and m.get("zephyr_sha"):
+            zephyr_sha = m["zephyr_sha"]
+        if repo_sha == "unknown" and m.get("repo_sha"):
+            repo_sha = m["repo_sha"]
+        if not run_url and m.get("run_url"):
+            run_url = m["run_url"]
+        for s in m.get("suites") or []:
+            if s not in suites_all:
+                suites_all.append(s)
+        for c in m.get("cases") or []:
+            cname = c["name"]
+            if cname in seen:
+                continue
+            seen.add(cname)
+            rel = c.get("bin_relpath") or ""
+            if rel:
+                src_bin = bdir / rel
+                if src_bin.is_file():
+                    dst_bin = out_dir / rel
+                    dst_bin.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src_bin, dst_bin)
+            merged_cases.append(c)
+
+    built_ok = sum(1 for c in merged_cases if c.get("build_status") == "built")
+    built_err = len(merged_cases) - built_ok
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    manifest = {
+        "schema_version": 1,
+        "board": board,
+        "zephyr_sha": zephyr_sha,
+        "repo_sha": repo_sha,
+        "run_url": run_url,
+        "built_at_utc": now_utc.strftime("%Y-%m-%d %H:%M UTC"),
+        "suites": suites_all,
+        "summary": {
+            "total": len(merged_cases),
+            "built": built_ok,
+            "error": built_err,
+        },
+        "cases": merged_cases,
+    }
+    manifest_path = out_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    if tar_out is not None:
+        tar_out = tar_out.resolve()
+        tar_out.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(tar_out, "w:gz") as tf:
+            tf.add(manifest_path, arcname="manifest.json")
+            for bf in sorted(bins_dir.glob("*.bin")):
+                tf.add(bf, arcname=f"bins/{bf.name}")
+        print(f"Packed merged bundle archive: {tar_out} ({tar_out.stat().st_size} bytes)", flush=True)
+
+    print(
+        f"Merged bundle in {out_dir}: {built_ok}/{len(merged_cases)} built, {built_err} errors",
+        flush=True,
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Build a Radxa ROCK 5B+ ZVisor binary bundle for minilab hardware execution."
     )
-    parser.add_argument("--zephyr-dir", type=Path, required=True)
-    parser.add_argument("--module-dir", type=Path, required=True)
+    parser.add_argument("--zephyr-dir", type=Path, default=None)
+    parser.add_argument("--module-dir", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--merge-bundles", nargs="+", type=Path, default=None)
     parser.add_argument("--suites", nargs="+", default=["smoke", "arch"])
     parser.add_argument("--cases", nargs="*", default=None)
+    parser.add_argument("--shard", default="", help="Optional 1-based shard spec like 1/3")
     parser.add_argument("--max-cases", type=int, default=None)
     parser.add_argument("--board", default="rock_5b_plus/rk3588/smp")
     parser.add_argument("--python-exe", default=sys.executable)
@@ -240,6 +315,12 @@ def main() -> None:
     parser.add_argument("--keep-build", action="store_true")
     args = parser.parse_args()
 
+    if args.merge_bundles:
+        merge_bundles([p.resolve() for p in args.merge_bundles], args.out_dir.resolve(), args.tar_out)
+        return
+    if args.zephyr_dir is None or args.module_dir is None:
+        parser.error("--zephyr-dir and --module-dir are required unless --merge-bundles is set")
+
     zephyr_dir = args.zephyr_dir.resolve()
     module_dir = args.module_dir.resolve()
     out_dir = args.out_dir.resolve()
@@ -247,7 +328,15 @@ def main() -> None:
 
     available_modules = discover_available_modules(ws_dir)
     case_filter = set(args.cases) if args.cases else None
-    cases = load_cases(module_dir, args.suites, case_filter, available_modules, args.max_cases)
+    cases = load_cases(module_dir, args.suites, case_filter, available_modules, None)
+    if args.shard:
+        idx_s, total_s = args.shard.split("/", 1)
+        shard_idx, shard_total = int(idx_s), int(total_s)
+        if shard_idx < 1 or shard_idx > shard_total:
+            parser.error(f"Invalid --shard value: {args.shard}")
+        cases = [c for i, c in enumerate(cases) if (i % shard_total) == (shard_idx - 1)]
+    if args.max_cases is not None:
+        cases = cases[: args.max_cases]
     if not cases:
         print("ERROR: No matching cases selected for ROCK 5B+ build.", file=sys.stderr)
         sys.exit(2)

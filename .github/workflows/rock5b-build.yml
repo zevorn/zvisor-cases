@@ -2,20 +2,15 @@ name: Build Radxa ROCK 5B+ Bundle
 
 on:
   schedule:
-    # Build daily at 18:30 UTC (02:30 UTC+8) after QEMU daily regression starts
+    # Build daily at 18:30 UTC (02:30 UTC+8)
     - cron: "30 18 * * *"
   workflow_dispatch:
     inputs:
       suites:
-        description: Space-separated suites to build (e.g. "smoke arch" or "smoke arch kernel")
+        description: Optional space-separated suites filter (empty = all suites + smoke)
         type: string
         required: false
-        default: "smoke arch"
-      max_cases:
-        description: Optional cap on number of cases (0 = unlimited)
-        type: string
-        required: false
-        default: "0"
+        default: ""
 
 permissions:
   contents: write
@@ -25,55 +20,164 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-rock5b:
-    name: Build ROCK 5B+ ZVisor Bundle
+  build-shards:
+    name: Build ROCK 5B+ (${{ matrix.id }})
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: smoke-arch
+            suites: "smoke arch"
+            shard: ""
+          - id: ztest
+            suites: "ztest"
+            shard: ""
+          - id: benchmarks
+            suites: "benchmarks"
+            shard: ""
+          - id: drivers
+            suites: "drivers"
+            shard: ""
+          - id: samples
+            suites: "samples"
+            shard: ""
+          - id: lib-1
+            suites: "lib"
+            shard: "1/2"
+          - id: lib-2
+            suites: "lib"
+            shard: "2/2"
+          - id: kernel-1
+            suites: "kernel"
+            shard: "1/3"
+          - id: kernel-2
+            suites: "kernel"
+            shard: "2/3"
+          - id: kernel-3
+            suites: "kernel"
+            shard: "3/3"
+          - id: subsys-1
+            suites: "subsys"
+            shard: "1/3"
+          - id: subsys-2
+            suites: "subsys"
+            shard: "2/3"
+          - id: subsys-3
+            suites: "subsys"
+            shard: "3/3"
+          - id: net-1
+            suites: "net"
+            shard: "1/4"
+          - id: net-2
+            suites: "net"
+            shard: "2/4"
+          - id: net-3
+            suites: "net"
+            shard: "3/4"
+          - id: net-4
+            suites: "net"
+            shard: "4/4"
     steps:
+      - name: Check suite filter
+        id: filter
+        run: |
+          WANT="${{ inputs.suites }}"
+          if [ -z "${WANT}" ]; then
+            echo "run=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          MATCH=false
+          for s in ${{ matrix.suites }}; do
+            for w in ${WANT}; do
+              if [ "${s}" = "${w}" ]; then
+                MATCH=true
+              fi
+            done
+          done
+          echo "run=${MATCH}" >> "${GITHUB_OUTPUT}"
+
       - name: Checkout zvisor-cases into workspace
+        if: steps.filter.outputs.run == 'true'
         uses: actions/checkout@v4
         with:
           path: ws/zvisor_cases
 
       - name: Setup ZVisor Zephyr environment
+        if: steps.filter.outputs.run == 'true'
         id: env
         uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
         with:
-          ccache-key: rock5b-build
+          ccache-key: rock5b-${{ matrix.id }}
 
-      - name: Build ROCK 5B+ ZVisor binary bundle
+      - name: Build ROCK 5B+ shard (${{ matrix.id }})
+        if: steps.filter.outputs.run == 'true'
         working-directory: ws
         run: |
           set -euo pipefail
-          SUITES="${{ inputs.suites || 'smoke arch' }}"
-          MAX_CASES="${{ inputs.max_cases || '0' }}"
-          EXTRA_ARGS=()
-          if [ "${MAX_CASES}" != "0" ] && [ -n "${MAX_CASES}" ]; then
-            EXTRA_ARGS+=(--max-cases "${MAX_CASES}")
+          SHARD_ARGS=()
+          if [ -n "${{ matrix.shard }}" ]; then
+            SHARD_ARGS=(--shard "${{ matrix.shard }}")
           fi
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           python3 zvisor_cases/scripts/build_rock5b_bundle.py \
             --zephyr-dir zephyr \
             --module-dir zvisor_cases \
-            --out-dir rock5b-bundle \
-            --tar-out zvisor-rock5b-bundle.tar.gz \
-            --suites ${SUITES} \
+            --out-dir "bundle-${{ matrix.id }}" \
+            --suites ${{ matrix.suites }} \
+            "${SHARD_ARGS[@]}" \
             --zephyr-sha "${{ steps.env.outputs.zephyr-sha }}" \
             --repo-sha "${GITHUB_SHA}" \
-            --run-url "${RUN_URL}" \
-            "${EXTRA_ARGS[@]}"
+            --run-url "${RUN_URL}"
 
       - name: Show ccache statistics
-        if: always()
+        if: always() && steps.filter.outputs.run == 'true'
         run: ccache -s || true
 
-      - name: Upload ROCK 5B+ bundle artifact
+      - name: Upload shard bundle (${{ matrix.id }})
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rock5b-shard-${{ matrix.id }}
+          path: ws/bundle-${{ matrix.id }}
+          retention-days: 7
+
+  publish-bundle:
+    name: Merge & Publish ROCK 5B+ Bundle
+    needs: [build-shards]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout zvisor-cases
+        uses: actions/checkout@v4
+
+      - name: Download all ROCK 5B+ shard bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: rock5b-shard-*
+          path: shards
+
+      - name: Merge shard bundles into zvisor-rock5b-bundle.tar.gz
+        run: |
+          set -euo pipefail
+          DIRS=$(find shards -mindepth 1 -maxdepth 1 -type d | sort)
+          if [ -z "${DIRS}" ]; then
+            echo "No ROCK 5B+ shard artifacts found."
+            exit 1
+          fi
+          python3 scripts/build_rock5b_bundle.py \
+            --merge-bundles ${DIRS} \
+            --out-dir merged-bundle \
+            --tar-out zvisor-rock5b-bundle.tar.gz
+
+      - name: Upload merged bundle artifact
         uses: actions/upload-artifact@v4
         with:
           name: zvisor-rock5b-bundle
           path: |
-            ws/zvisor-rock5b-bundle.tar.gz
-            ws/rock5b-bundle/manifest.json
+            zvisor-rock5b-bundle.tar.gz
+            merged-bundle/manifest.json
           retention-days: 14
 
       - name: Publish rolling release (rock5b-latest)
@@ -83,7 +187,7 @@ jobs:
           set -euo pipefail
           NOTES=$(python3 - <<'PY'
           import json
-          with open("ws/rock5b-bundle/manifest.json", encoding="utf-8") as fh:
+          with open("merged-bundle/manifest.json", encoding="utf-8") as fh:
               m = json.load(fh)
           s = m["summary"]
           board = m["board"]
@@ -101,16 +205,16 @@ jobs:
           )
           if gh release view rock5b-latest -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload rock5b-latest -R "${GITHUB_REPOSITORY}" \
-              ws/zvisor-rock5b-bundle.tar.gz \
-              ws/rock5b-bundle/manifest.json \
+              zvisor-rock5b-bundle.tar.gz \
+              merged-bundle/manifest.json \
               --clobber
             gh release edit rock5b-latest -R "${GITHUB_REPOSITORY}" \
               --title "ROCK 5B+ ZVisor Latest Bundle" \
               --notes "${NOTES}"
           else
             gh release create rock5b-latest -R "${GITHUB_REPOSITORY}" \
-              ws/zvisor-rock5b-bundle.tar.gz \
-              ws/rock5b-bundle/manifest.json \
+              zvisor-rock5b-bundle.tar.gz \
+              merged-bundle/manifest.json \
               --title "ROCK 5B+ ZVisor Latest Bundle" \
               --notes "${NOTES}" \
               --prerelease

@@ -67,6 +67,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
@@ -74,7 +75,7 @@ tests:
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
     - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_irq_affinity_spi219.overlay
     - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_MP_MAX_NUM_CPUS=2
-    - DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay
     tags:
     - arch
     - arm64
@@ -413,6 +414,26 @@ tests:
     - arch
     - arm64
     - qemu
+    - tier-b
+    - tier-b3
+    - timing
+    - zvisor
+    testcases:
+    - arch_timing.arch_timing
+  zvisor.arch.common.timing.smp:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/arch/common/timing
+    - ZVISOR_GUEST_PROFILE=2vcpu_smp_fpu
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_MP_MAX_NUM_CPUS=2
+    tags:
+    - arch
+    - arm64
+    - smp
     - tier-b
     - tier-b3
     - timing

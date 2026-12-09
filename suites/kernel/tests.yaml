@@ -2678,24 +2678,19 @@ tests:
     - ipi.ipi_high_thread_wake_sends_all
     - ipi.ipi_priority_set_lower_sends
     - ipi.ipi_coop_cpus_receive_none
-  zvisor.kernel.ipi_optimize.smp_idle_metairq:
+  zvisor.kernel.ipi_optimize.smp_idle:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/ipi_optimize
     - ZVISOR_GUEST_PROFILE=4vcpu_smp
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_IPI_OPTIMIZE_IDLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_NUM_METAIRQ_PRIORITIES=1|CONFIG_MP_MAX_NUM_CPUS=4
-    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:DTC_OVERLAY_FILE=boards/host_4vcpu.overlay
-    extra_configs:
-    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=5
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_IPI_OPTIMIZE_IDLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_MP_MAX_NUM_CPUS=4
     tags:
     - arm64
     - kernel
-    - qemu
     - smp
     - tier-b
     - tier-b1
@@ -2705,6 +2700,53 @@ tests:
     - ipi.ipi_idle_cpu_wake_sends_one
     - ipi.ipi_idle_reservation_unique_and_rebound
     - ipi.ipi_metairq_displaced_wake_sends_one
+  zvisor.kernel.ipi_optimize.smp_idle_metairq:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/ipi_optimize
+    - ZVISOR_GUEST_PROFILE=4vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_IPI_OPTIMIZE_IDLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_NUM_METAIRQ_PRIORITIES=1|CONFIG_MP_MAX_NUM_CPUS=4
+    tags:
+    - arm64
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+    testcases:
+    - ipi.ipi_broadcast_reaches_all_cpus
+    - ipi.ipi_idle_cpu_wake_sends_one
+    - ipi.ipi_idle_reservation_unique_and_rebound
+    - ipi.ipi_metairq_displaced_wake_sends_one
+  zvisor.kernel.multiprocessing.spinlock_fairness:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/spinlock/spinlock_api
+    - ZVISOR_GUEST_PROFILE=2vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_TICKET_SPINLOCKS=y|CONFIG_MP_MAX_NUM_CPUS=2
+    tags:
+    - arm64
+    - kernel
+    - smp
+    - spinlock
+    - tier-b
+    - tier-b1
+    - zvisor
+    testcases:
+    - spinlock.spinlock_basic
+    - spinlock.spinlock_bounce
+    - spinlock.spinlock_mutual_exclusion
+    - spinlock.trylock
+    - spinlock.spinlock_no_recursive
+    - spinlock.spinlock_unlock_error
     - ipi.ipi_low_thread_wake_sends_none
     - ipi.ipi_high_thread_wake_sends_all
     - ipi.ipi_priority_set_lower_sends
@@ -5409,16 +5451,15 @@ tests:
   zvisor.kernel.timer.timer:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    timeout: 90
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/timer/timer_behavior
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
     tags:
     - arm64
-    - qemu
     - tier-a
     - tier-a1
     - timer

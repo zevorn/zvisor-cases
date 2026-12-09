@@ -2442,7 +2442,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/lib/mem_alloc
-    - ZVISOR_GUEST_PROFILE=1vcpu_userspace
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
     - ZVISOR_GUEST_CONF_FILE=prj_tiny_arena.conf
     tags:
     - arm64

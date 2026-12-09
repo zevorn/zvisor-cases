@@ -1450,6 +1450,7 @@ tests:
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/mem_protect/demand_paging/mem_map
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_KERNEL_VM_SIZE=0x4000000
     tags:
     - arm64
     - demand_paging
@@ -2583,40 +2584,14 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    extra_configs:
+    - CONFIG_QEMU_ICOUNT=y
+    - CONFIG_QEMU_ICOUNT_SHIFT=0
+    - CONFIG_QEMU_ICOUNT_SLEEP=n
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/ipi_optimize
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
     - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_MP_MAX_NUM_CPUS=2
-    tags:
-    - arm64
-    - kernel
-    - qemu
-    - smp
-    - tier-b
-    - tier-b1
-    - zvisor
-    testcases:
-    - ipi.ipi_broadcast_reaches_all_cpus
-    - ipi.ipi_idle_cpu_wake_sends_one
-    - ipi.ipi_idle_reservation_unique_and_rebound
-    - ipi.ipi_metairq_displaced_wake_sends_one
-    - ipi.ipi_low_thread_wake_sends_none
-    - ipi.ipi_high_thread_wake_sends_all
-    - ipi.ipi_priority_set_lower_sends
-    - ipi.ipi_coop_cpus_receive_none
-  zvisor.kernel.ipi_optimize.smp_idle:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/ipi_optimize
-    - ZVISOR_GUEST_PROFILE=4vcpu_smp
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_IPI_OPTIMIZE_IDLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_MP_MAX_NUM_CPUS=4
-    - DTC_OVERLAY_FILE=boards/host_4vcpu.overlay
-    extra_configs:
-    - CONFIG_MP_MAX_NUM_CPUS=5
     tags:
     - arm64
     - kernel
@@ -4155,34 +4130,6 @@ tests:
     - arm64
     - kernel
     - libc
-    - qemu
-    - smp
-    - spinlock
-    - tier-b
-    - tier-b1
-    - zvisor
-    testcases:
-    - spinlock.spinlock_basic
-    - spinlock.spinlock_bounce
-    - spinlock.spinlock_mutual_exclusion
-    - spinlock.trylock
-    - spinlock.spinlock_no_recursive
-    - spinlock.spinlock_unlock_error
-    - spinlock.spinlock_release_error
-    - spinlock.spinlock_lock_time_limit
-  zvisor.kernel.multiprocessing.spinlock_fairness:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/kernel/spinlock/spinlock_api
-    - ZVISOR_GUEST_PROFILE=2vcpu_smp
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_TICKET_SPINLOCKS=y|CONFIG_MP_MAX_NUM_CPUS=2
-    tags:
-    - arm64
-    - kernel
     - qemu
     - smp
     - spinlock

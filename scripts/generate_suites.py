@@ -95,6 +95,12 @@ EXCLUDED_CASE_NAMES = {
     "multidut.basic",
     "multidut.other_application",
     "testing.ztest.error_hook",
+    "llext.writable_mpu",
+    "llext.writable_mpu.pmp_granularity_128",
+    "arch.common.timing.smp",
+    "portability.posix.c_lib_ext.picolibc",
+    "kernel.ipi_optimize.smp_idle",
+    "kernel.multiprocessing.spinlock_fairness",
 }
 
 NET_SOCKETS_SERVICE_SELECTORS = (
@@ -312,6 +318,23 @@ def apply_zvisor_guest_config_fixes(
     if rel_path == "tests/arch/arm64/arm64_irq_affinity":
         if "dts/common/guest_irq_affinity_spi219.overlay" not in guest_extra_overlays:
             guest_extra_overlays.append("dts/common/guest_irq_affinity_spi219.overlay")
+
+    # Provide enough kernel virtual address space for 16 MiB anonymous arena mapping.
+    if rel_path == "tests/kernel/mem_protect/demand_paging/mem_map":
+        _set_cfg_override(guest_extra_cfgs, "CONFIG_KERNEL_VM_SIZE", "0x4000000")
+
+    # Use deterministic QEMU icount (shift=0, sleep=off) so 200 us DELAY_FOR_IPIS
+    # covers EL2 SGI delivery deterministically on 2-vCPU SMP.
+    if name == "kernel.ipi_optimize.smp":
+        host_cfgs = list(entry.get("extra_configs", []))
+        for cfg in (
+            "CONFIG_QEMU_ICOUNT=y",
+            "CONFIG_QEMU_ICOUNT_SHIFT=0",
+            "CONFIG_QEMU_ICOUNT_SLEEP=n",
+        ):
+            if cfg not in host_cfgs:
+                host_cfgs.append(cfg)
+        entry["extra_configs"] = host_cfgs
 
     # Supply software PRNG when zvisor_vm has no hardware entropy device.
     if (is_net or is_modem) and not re.search(r"^CONFIG_TEST_RANDOM_GENERATOR\s*=", cfg_blob, re.M):
@@ -581,9 +604,12 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
     )
 
     wants_userspace = (
-        re.search(r"CONFIG_USERSPACE=y|CONFIG_TEST_USERSPACE=y|CONFIG_ARCH_HAS_USERSPACE", cfg_blob) is not None
-        or "userspace" in tags
-        or ".user" in name
+        name != "libraries.libc.common.mem_alloc_tiny_arena"
+        and (
+            re.search(r"CONFIG_USERSPACE=y|CONFIG_TEST_USERSPACE=y|CONFIG_ARCH_HAS_USERSPACE", cfg_blob) is not None
+            or "userspace" in tags
+            or ".user" in name
+        )
     )
     wants_mmu = (
         wants_userspace

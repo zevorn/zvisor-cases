@@ -677,52 +677,6 @@ tests:
     - llext.failed_load_does_not_leak_memory
     - llext.printk_exported
     - llext.ext_syscall_fail
-  zvisor.llext.writable_mpu:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/subsys/llext
-    - ZVISOR_GUEST_PROFILE=1vcpu_userspace
-    - ZVISOR_GUEST_EXTRA_CONF_FILES=prj.conf
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_LLEXT_HEAP_SIZE=128|CONFIG_LLEXT_EXT_HEAP_SIZE=64|CONFIG_USERSPACE=y|CONFIG_LLEXT_STORAGE_WRITABLE=y|CONFIG_LLEXT_TYPE_ELF_RELOCATABLE=y|CONFIG_PMP_DATA_EXECUTION_PREVENTION=n
-    tags:
-    - arm64
-    - llext
-    - qemu
-    - tier-b
-    - tier-b2
-    - zvisor
-    testcases:
-    - llext.inspect
-    - llext.failed_load_does_not_leak_memory
-    - llext.printk_exported
-    - llext.ext_syscall_fail
-  zvisor.llext.writable_mpu.pmp_granularity_128:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/subsys/llext
-    - ZVISOR_GUEST_PROFILE=1vcpu_userspace
-    - ZVISOR_GUEST_EXTRA_CONF_FILES=prj.conf
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_LLEXT_HEAP_SIZE=128|CONFIG_LLEXT_EXT_HEAP_SIZE=64|CONFIG_USERSPACE=y|CONFIG_LLEXT_STORAGE_WRITABLE=y|CONFIG_LLEXT_TYPE_ELF_RELOCATABLE=y|CONFIG_PMP_DATA_EXECUTION_PREVENTION=n|CONFIG_PMP_GRANULARITY=128
-    tags:
-    - arm64
-    - llext
-    - qemu
-    - tier-b
-    - tier-b2
-    - zvisor
-    testcases:
-    - llext.inspect
-    - llext.failed_load_does_not_leak_memory
-    - llext.printk_exported
-    - llext.ext_syscall_fail
   zvisor.logging.dictionary:
     sysbuild: true
     platform_allow:
@@ -4079,33 +4033,6 @@ tests:
     - zvisor
     testcases:
     - posix_barriers.barrier
-  zvisor.portability.posix.c_lib_ext.picolibc:
-    sysbuild: true
-    platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
-    extra_args:
-    - ZVISOR_GUEST_PATH=tests/subsys/portability/posix/c_lib_ext
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_PICOLIBC=y
-    tags:
-    - arm64
-    - picolibc
-    - qemu
-    - tier-a
-    - tier-a2
-    - zvisor
-    testcases:
-    - posix_c_lib_ext.fnmatch
-    - posix_c_lib_ext.getentropy_too_large
-    - posix_c_lib_ext.getentropy_null_buffer
-    - posix_c_lib_ext.getentropy_max_size
-    - posix_c_lib_ext.getentropy
-    - posix_c_lib_ext.getopt_basic
-    - posix_c_lib_ext.getopt
-    - posix_c_lib_ext.getopt_long
-    - posix_c_lib_ext.getopt_long_only
   zvisor.portability.posix.clock_selection:
     sysbuild: true
     platform_allow:

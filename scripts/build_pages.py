@@ -1302,13 +1302,17 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
     )
 
 
-def merge_cases(base_cases: list[dict], incoming_cases: list[dict]) -> list[dict]:
+def merge_cases(
+    base_cases: list[dict],
+    incoming_cases: list[dict],
+    replace_incoming_platforms: bool = True,
+) -> list[dict]:
     incoming_plats = {c["platform"] for c in incoming_cases}
     dedup: dict[tuple[str, str], dict] = {}
     for c in base_cases:
         norm = dict(c)
         norm["platform"] = normalize_platform(norm.get("platform", ""))
-        if norm["platform"] in incoming_plats:
+        if replace_incoming_platforms and norm["platform"] in incoming_plats:
             continue
         dedup[(norm["name"], norm["platform"])] = norm
     for c in incoming_cases:
@@ -1463,6 +1467,17 @@ def main() -> None:
     parser.add_argument("--hw-twister-json", type=Path, default=None)
     parser.add_argument("--hw-meta-json", type=Path, default=None)
     parser.add_argument("--hw-history-in", type=Path, default=None)
+    parser.add_argument(
+        "--merge-cases",
+        action="store_true",
+        help="Merge incoming cases by (name, platform) without dropping existing cases of the same platform",
+    )
+    parser.add_argument(
+        "--preserve-other-platforms",
+        type=Path,
+        default=None,
+        help="Optional published latest.json whose non-overlapping platforms are preserved when rebuilding",
+    )
     args = parser.parse_args()
 
     merge_paths: list[Path] = []
@@ -1490,7 +1505,11 @@ def main() -> None:
         prev = json.loads(args.reuse_latest.read_text(encoding="utf-8"))
         base_cases = prev.get("cases") or []
         incoming_cases = load_twister_cases(merge_paths, extra_case_meta=hw_meta) if merge_paths else []
-        cases = merge_cases(base_cases, incoming_cases)
+        cases = merge_cases(
+            base_cases,
+            incoming_cases,
+            replace_incoming_platforms=not args.merge_cases,
+        )
         latest = build_latest_payload(
             cases=cases,
             run_date=prev.get("run_date") or hw_meta.get("run_date") or default_date,
@@ -1510,8 +1529,25 @@ def main() -> None:
                 history = []
     else:
         base_cases = load_twister_cases(args.twister_jsons or [])
+        if args.preserve_other_platforms and args.preserve_other_platforms.is_file():
+            try:
+                prev_doc = json.loads(args.preserve_other_platforms.read_text(encoding="utf-8"))
+                base_plats = {c["platform"] for c in base_cases}
+                preserved = []
+                for c in prev_doc.get("cases") or []:
+                    norm = dict(c)
+                    norm["platform"] = normalize_platform(norm.get("platform", ""))
+                    if norm["platform"] not in base_plats:
+                        preserved.append(norm)
+                base_cases = preserved + base_cases
+            except Exception:
+                pass
         incoming_cases = load_twister_cases(merge_paths, extra_case_meta=hw_meta) if merge_paths else []
-        cases = merge_cases(base_cases, incoming_cases)
+        cases = merge_cases(
+            base_cases,
+            incoming_cases,
+            replace_incoming_platforms=not args.merge_cases,
+        )
         latest = build_latest_payload(
             cases=cases,
             run_date=hw_meta.get("run_date") if (not base_cases and hw_meta.get("run_date")) else default_date,

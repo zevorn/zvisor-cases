@@ -143,13 +143,6 @@ jobs:
         with:
           ref: main
 
-      - name: Checkout hardware results branch (hw-results) if present
-        uses: actions/checkout@v4
-        continue-on-error: true
-        with:
-          ref: hw-results
-          path: hw-results
-
       - name: Download all daily suite reports
         if: inputs.pages_only != true
         uses: actions/download-artifact@v4
@@ -157,14 +150,10 @@ jobs:
           pattern: daily-twister-*
           path: reports
 
-      - name: Fetch previous daily history from GitHub Pages
+      - name: Fetch published Pages state (latest.json, history.json, logs.tar.gz)
         run: |
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
             -o prev_history.json || echo "[]" > prev_history.json
-
-      - name: Fetch published latest.json and logs archive when rebuilding Pages UI only
-        if: inputs.pages_only == true
-        run: |
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
             -o prev_latest.json || true
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/logs.tar.gz" \
@@ -172,15 +161,9 @@ jobs:
 
       - name: Generate static Pages dashboard and job summary
         run: |
-          HW_ARGS=()
-          if [ -f "hw-results/rock5b/twister.json" ]; then
-            HW_ARGS+=(--hw-twister-json hw-results/rock5b/twister.json)
-            if [ -f "hw-results/rock5b/meta.json" ]; then
-              HW_ARGS+=(--hw-meta-json hw-results/rock5b/meta.json)
-            fi
-            if [ -f "hw-results/rock5b/history.json" ]; then
-              HW_ARGS+=(--hw-history-in hw-results/rock5b/history.json)
-            fi
+          REUSE_LOGS_ARGS=()
+          if [ -f "prev_logs.tar.gz" ]; then
+            REUSE_LOGS_ARGS=(--reuse-logs-tar prev_logs.tar.gz)
           fi
 
           if [ "${{ inputs.pages_only }}" = "true" ]; then
@@ -188,12 +171,9 @@ jobs:
             if [ -f "prev_latest.json" ]; then
               REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
             fi
-            if [ -f "prev_logs.tar.gz" ]; then
-              REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)
-            fi
             python3 scripts/build_pages.py \
               "${REUSE_ARGS[@]}" \
-              "${HW_ARGS[@]}" \
+              "${REUSE_LOGS_ARGS[@]}" \
               --out-dir site
             exit 0
           fi
@@ -207,6 +187,10 @@ jobs:
           if [ -n "${LOG_JSONS}" ]; then
             LOG_ARGS=(--logs-jsons ${LOG_JSONS})
           fi
+          PRESERVE_ARGS=()
+          if [ -f "prev_latest.json" ]; then
+            PRESERVE_ARGS=(--preserve-other-platforms prev_latest.json)
+          fi
           SHA_FILE=$(find reports -name zephyr_sha.txt | head -n 1)
           ZEPHYR_SHA="unknown"
           if [ -n "${SHA_FILE}" ] && [ -f "${SHA_FILE}" ]; then
@@ -216,8 +200,9 @@ jobs:
           python3 scripts/build_pages.py \
             --twister-jsons ${JSONS} \
             "${LOG_ARGS[@]}" \
+            "${PRESERVE_ARGS[@]}" \
+            "${REUSE_LOGS_ARGS[@]}" \
             --history-in prev_history.json \
-            "${HW_ARGS[@]}" \
             --out-dir site \
             --zephyr-sha "${ZEPHYR_SHA}" \
             --repo-sha "${GITHUB_SHA}" \

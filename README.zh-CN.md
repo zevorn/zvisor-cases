@@ -155,7 +155,7 @@ python3 scripts/run_rock5b_minilab.py \
   --push-results
 ```
 
-- **自动合并渲染（[`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml)）**：推送至 `hw-results` 分支后自动复用已发布的 QEMU 数据并合并 `rock5b/twister.json`，在 GitHub Pages 顶部提供 `QEMU` / `ROCK 5B+ (HW)` 切换视图。
+- **自动合并渲染（[`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml)）**：推送至 `hw-results` 分支后自动复用已发布的 QEMU 数据并合并 `rock5b/twister.json` 至同一份 `latest.json`，所有用例统一展示并通过 Platform 下拉框按 `qemu_cortex_a53/el2`、`qemu_cortex_a53/smp_el2`、`rock_5b_plus/rk3588/smp` 筛选。
 
 ## 许可证
 

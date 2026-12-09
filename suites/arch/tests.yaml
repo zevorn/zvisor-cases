@@ -6,6 +6,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -25,6 +26,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -46,6 +48,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -87,6 +90,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -104,6 +108,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -125,6 +130,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -150,6 +156,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -170,6 +177,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -191,6 +199,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -214,6 +223,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -234,6 +244,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
@@ -256,6 +267,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -275,6 +287,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -300,6 +313,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
@@ -330,6 +344,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
@@ -360,6 +375,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:
@@ -387,6 +403,7 @@ tests:
     sysbuild: true
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/el2
     extra_args:

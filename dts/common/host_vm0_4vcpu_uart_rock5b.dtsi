@@ -1,0 +1,38 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Reusable ZVisor Host devicetree fragment: 4-vCPU SMP VM0 (16 MiB RAM)
+ * with direct RK3588 UART2 (NS16550) passthrough on rock_5b_plus/rk3588/smp.
+ */
+
+#include <host_vm0_2vcpu_uart_rock5b.dtsi>
+
+&vm0 {
+	zephyr,zvisor-vcpus = <&vm0_cpu0 &a55_cpu1>,
+			      <&vm0_cpu1 &a55_cpu2>,
+			      <&vm0_cpu2 &a55_cpu3>,
+			      <&vm0_cpu3 &a76_cpu0>;
+
+	cpus {
+		vm0_cpu2: cpu@2 {
+			compatible = "arm,cortex-a53";
+			reg = <2>;
+			device_type = "cpu";
+			timebase-frequency = <24000000>;
+			enable-method = "psci";
+		};
+
+		vm0_cpu3: cpu@3 {
+			compatible = "arm,cortex-a53";
+			reg = <3>;
+			device_type = "cpu";
+			timebase-frequency = <24000000>;
+			enable-method = "psci";
+		};
+	};
+};
+
+&vm0_gic {
+	reg = <0x0 0x08000000 0x0 0x00010000>,
+	      <0x0 0x080a0000 0x0 0x00080000>;
+};

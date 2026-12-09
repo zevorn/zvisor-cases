@@ -9,6 +9,7 @@ tests:
       - zvisor
     platform_allow:
       - qemu_cortex_a53/qemu_cortex_a53/el2
+      - rock_5b_plus/rk3588/smp
     integration_platforms:
       - qemu_cortex_a53/qemu_cortex_a53/el2
     harness: console

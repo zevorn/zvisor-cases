@@ -110,12 +110,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .title-links a { color: var(--text-muted); }
   .title-links a:hover { color: var(--link); }
-  .lang-switch {
+  .lang-switch,
+  .target-switch {
     display: inline-flex;
     align-items: center;
     gap: 4px;
   }
-  .lang-switch button {
+  .lang-switch button,
+  .target-switch button {
     background: transparent;
     border: 1px solid var(--border);
     border-radius: 3px;
@@ -126,11 +128,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     cursor: pointer;
     color: var(--text-muted);
   }
-  .lang-switch button:hover {
+  .lang-switch button:hover,
+  .target-switch button:hover {
     background: var(--hover);
     color: var(--text);
   }
-  .lang-switch button.active {
+  .lang-switch button.active,
+  .target-switch button.active {
     background: var(--selected);
     color: var(--text);
     font-weight: 700;
@@ -378,6 +382,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     align-items: center;
     gap: 10px;
   }
+  .log-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    overflow-x: auto;
+    max-height: 420px;
+    white-space: pre;
+    margin: 0;
+  }
   .copy-btn {
     padding: 2px 7px;
     font-size: 11px;
@@ -445,6 +461,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <h1 id="site-title">ZVisor Cases</h1>
     <div class="title-actions">
       <div class="title-links" id="title-links"></div>
+      <div class="target-switch" id="target-switch" role="group" aria-label="Target"></div>
       <div class="lang-switch" role="group" aria-label="Language">
         <button id="lang-en" type="button" data-lang="en">EN</button>
         <button id="lang-zh" type="button" data-lang="zh">中文</button>
@@ -514,6 +531,9 @@ const I18N = {
     kvBuildTime: "Build Time",
     kvReason: "Reason",
     kvRepro: "Reproduce",
+    kvLog: "Serial Output",
+    kvBoard: "Hardware",
+    kvRunner: "Runner",
     copy: "Copy",
     copied: "Copied",
     notFound: "Case not found",
@@ -575,6 +595,9 @@ const I18N = {
     kvBuildTime: "编译耗时",
     kvReason: "原因",
     kvRepro: "复现命令",
+    kvLog: "串口日志",
+    kvBoard: "硬件板卡",
+    kvRunner: "运行宿主机",
     copy: "复制",
     copied: "已复制",
     notFound: "未找到该用例",
@@ -600,6 +623,9 @@ function detectInitialLang() {
 
 const state = {
   lang: detectInitialLang(),
+  targets: [],
+  activeTarget: "qemu",
+  dataCache: {},
   latest: null,
   history: [],
   q: "",
@@ -634,13 +660,70 @@ function renderTopBar() {
   if (state.latest && state.latest.run_url) {
     links.push(`<a href="${esc(state.latest.run_url)}" target="_blank" rel="noopener">${l.linkActions}</a>`);
   }
+  const activeMeta = state.targets.find(item => item.id === state.activeTarget);
+  const jsonHref = activeMeta ? activeMeta.latest : "data/latest.json";
   links.push(`<a href="https://github.com/zevorn/zvisor-cases" target="_blank" rel="noopener">${l.linkRepo}</a>`);
   links.push(`<a href="https://github.com/zevorn/zephyr/tree/zvisor" target="_blank" rel="noopener">${l.linkZephyr}</a>`);
-  links.push(`<a href="data/latest.json" target="_blank" rel="noopener">${l.linkJson}</a>`);
+  links.push(`<a href="${esc(jsonHref)}" target="_blank" rel="noopener">${l.linkJson}</a>`);
   document.getElementById("title-links").innerHTML = links.join("");
+
+  const tsEl = document.getElementById("target-switch");
+  if (state.targets.length > 0) {
+    tsEl.innerHTML = state.targets.map(item =>
+      `<button type="button" data-target="${esc(item.id)}" class="${item.id === state.activeTarget ? "active" : ""}" aria-pressed="${String(item.id === state.activeTarget)}">${esc(item.label)}</button>`
+    ).join("");
+    tsEl.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => switchTarget(btn.getAttribute("data-target")));
+    });
+  } else {
+    tsEl.innerHTML = "";
+  }
 
   document.getElementById("kbd-hint").innerHTML =
     `<kbd>/</kbd> ${l.kbdSearch} <kbd>j</kbd><kbd>k</kbd> ${l.kbdNav} <kbd>Enter</kbd> ${l.kbdOpen} <kbd>q</kbd> ${l.kbdBack}`;
+}
+
+async function loadTargetData(targetId) {
+  if (state.dataCache[targetId]) {
+    return state.dataCache[targetId];
+  }
+  const meta = state.targets.find(item => item.id === targetId);
+  const latestUrl = meta ? meta.latest : "data/latest.json";
+  const histUrl = meta ? meta.history : "data/history.json";
+  const [latestRes, histRes] = await Promise.all([
+    fetch(latestUrl),
+    fetch(histUrl).catch(() => null)
+  ]);
+  const latest = await latestRes.json();
+  const history = histRes && histRes.ok ? await histRes.json() : [];
+  const bundle = { latest, history };
+  state.dataCache[targetId] = bundle;
+  return bundle;
+}
+
+async function switchTarget(nextTarget) {
+  if (!nextTarget || nextTarget === state.activeTarget) return;
+  if (!state.targets.some(item => item.id === nextTarget)) return;
+  state.activeTarget = nextTarget;
+  state.q = "";
+  state.suite = "";
+  state.status = "";
+  state.platform = "";
+  state.page = 1;
+  state.selectedIdx = -1;
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("target", state.activeTarget);
+    window.history.replaceState(null, "", url.toString());
+  } catch (_) {}
+  if (window.location.hash.startsWith("#/case/")) {
+    window.location.hash = "#/";
+  }
+  const bundle = await loadTargetData(state.activeTarget);
+  state.latest = bundle.latest;
+  state.history = bundle.history;
+  renderTopBar();
+  route();
 }
 
 function setLang(nextLang) {
@@ -698,8 +781,12 @@ function buildTrendSvg(hist) {
 function buildFooterHtml(d) {
   const s = d.summary;
   const updated = state.lang === "en" ? (d.generated_at_utc || d.generated_at_cst) : (d.generated_at_cst || d.generated_at_utc);
+  const hwExtra = d.board_id
+    ? `<span class="stats-sep"></span><span>${esc(d.board_id)}${d.runner_host ? ` @ ${esc(d.runner_host)}` : ""}</span>`
+    : "";
   return `<div class="stats-container">
     <span>${esc(updated)}</span>
+    ${hwExtra}
     <span class="stats-sep"></span>
     <span>zephyr ${esc((d.zephyr_sha || "unknown").slice(0, 10))}</span>
     <span class="stats-sep"></span>
@@ -761,6 +848,9 @@ function renderListView() {
 
   const suiteOpts = `<option value="">${esc(l.allSuites)}</option>` +
     suites.map(([k]) => `<option value="${esc(k)}"${state.suite === k ? " selected" : ""}>${esc(k)}</option>`).join("");
+  const plats = Array.from(new Set(d.cases.map(c => c.platform).filter(Boolean))).sort();
+  const platOpts = `<option value="">${esc(l.allPlatforms)}</option>` +
+    plats.map(p => `<option value="${esc(p)}"${state.platform === p ? " selected" : ""}>${esc(p)}</option>`).join("");
 
   const app = document.getElementById("app");
   app.innerHTML = `
@@ -806,11 +896,7 @@ function renderListView() {
           <option value="error"${state.status === "error" ? " selected" : ""}>error</option>
           <option value="not run"${state.status === "not run" ? " selected" : ""}>not run</option>
         </select>
-        <select id="f-plat">
-          <option value="">${esc(l.allPlatforms)}</option>
-          <option value="el2"${state.platform === "el2" ? " selected" : ""}>el2</option>
-          <option value="smp_el2"${state.platform === "smp_el2" ? " selected" : ""}>smp_el2</option>
-        </select>
+        <select id="f-plat">${platOpts}</select>
         <input id="q" type="search" placeholder="${esc(l.searchPlaceholder)}" value="${esc(state.q)}" />
         <button id="clear-btn" type="button">${l.clearBtn}</button>
       </div>
@@ -959,7 +1045,14 @@ function renderCaseDetail(plat, name) {
   const sub = c.subtests_total ? `${c.subtests_passed}/${c.subtests_total}` : "-";
   const dur = c.execution_time ? `${Number(c.execution_time).toFixed(2)}s` : "-";
   const bdur = c.build_time ? `${Number(c.build_time).toFixed(2)}s` : "-";
-  const repro = `west twister -p qemu_cortex_a53/qemu_cortex_a53/${c.platform} -T zvisor_cases/suites/${c.suite} -s ${c.name}`;
+  let repro = `west twister -p qemu_cortex_a53/qemu_cortex_a53/${c.platform} -T zvisor_cases/suites/${c.suite} -s ${c.name}`;
+  if (state.latest.target_id === "rock5b" || c.platform.startsWith("rock_5b_plus")) {
+    const appPath = c.suite === "smoke" ? "zvisor_cases/cases/smoke/hello_world" : `zvisor_cases/suites/${c.suite}`;
+    const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
+    const boardId = state.latest.board_id || "radxa-rock-5b-plus-00";
+    const appName = appPath.split("/").pop();
+    repro = `west build -b rock_5b_plus/rk3588/smp --sysbuild ${appPath}${extraD ? " -- " + extraD : ""} && board flash ${boardId} build/${appName}/zephyr/zephyr.bin`;
+  }
 
   const rows = [
     [l.kvStatus, `<span class="status-badge status-${esc(scls)}">${esc(c.status)}</span>`],
@@ -969,7 +1062,16 @@ function renderCaseDetail(plat, name) {
     [l.kvExecTime, esc(dur)],
     [l.kvBuildTime, esc(bdur)]
   ];
+  if (state.latest.board_id) rows.push([l.kvBoard, esc(state.latest.board_id)]);
+  if (state.latest.runner_host) rows.push([l.kvRunner, esc(state.latest.runner_host)]);
   if (c.reason) rows.push([l.kvReason, esc(c.reason)]);
+
+  const logSection = c.log_tail
+    ? `<div class="section">
+        <div class="section-head"><span>${l.kvLog}</span></div>
+        <pre class="log-block">${esc(c.log_tail)}</pre>
+      </div>`
+    : "";
 
   app.innerHTML = `
     <div class="nav"><a href="#/" id="back-link">${l.backToList}</a></div>
@@ -984,6 +1086,7 @@ function renderCaseDetail(plat, name) {
         <button id="copy-repro" class="copy-btn" type="button">${l.copy}</button>
       </div>
     </div>
+    ${logSection}
     ${buildFooterHtml(state.latest)}
   `;
 
@@ -1067,12 +1170,28 @@ async function init() {
   document.getElementById("lang-zh").addEventListener("click", () => setLang("zh"));
   document.getElementById("app").innerHTML = `<div class="empty">${t().loading}</div>`;
 
-  const [latestRes, histRes] = await Promise.all([
-    fetch("data/latest.json"),
-    fetch("data/history.json").catch(() => null)
-  ]);
-  state.latest = await latestRes.json();
-  state.history = histRes && histRes.ok ? await histRes.json() : [];
+  const targetsRes = await fetch("data/targets.json").catch(() => null);
+  if (targetsRes && targetsRes.ok) {
+    const parsedTargets = await targetsRes.json();
+    if (Array.isArray(parsedTargets) && parsedTargets.length) {
+      state.targets = parsedTargets;
+    }
+  }
+  if (!state.targets.length) {
+    state.targets = [{ id: "qemu", label: "QEMU", latest: "data/latest.json", history: "data/history.json" }];
+  }
+  let initialTarget = state.targets[0].id;
+  try {
+    const paramTarget = new URLSearchParams(window.location.search).get("target");
+    if (paramTarget && state.targets.some(item => item.id === paramTarget)) {
+      initialTarget = paramTarget;
+    }
+  } catch (_) {}
+  state.activeTarget = initialTarget;
+
+  const bundle = await loadTargetData(state.activeTarget);
+  state.latest = bundle.latest;
+  state.history = bundle.history;
 
   renderTopBar();
   window.addEventListener("hashchange", route);
@@ -1088,7 +1207,7 @@ init().catch(err => {
 """
 
 
-def load_twister_cases(json_paths: list[Path]) -> list[dict]:
+def load_twister_cases(json_paths: list[Path], full_platform: bool = False) -> list[dict]:
     dedup: dict[tuple[str, str], dict] = {}
     for jp in json_paths:
         if not jp.is_file():
@@ -1098,13 +1217,18 @@ def load_twister_cases(json_paths: list[Path]) -> list[dict]:
             status = ts.get("status", "")
             if status == "filtered":
                 continue
-            suite = Path(ts.get("path", "")).name
-            plat = ts.get("platform", "").split("/")[-1]
+            raw_path = ts.get("path", "")
+            if raw_path.startswith("cases/smoke"):
+                suite = "smoke"
+            else:
+                suite = Path(raw_path).name if raw_path else "unknown"
+            raw_plat = ts.get("platform", "")
+            plat = raw_plat if full_platform else raw_plat.split("/")[-1]
             name = ts.get("name", "")
             tcs = ts.get("testcases", []) or []
             sub_pass = sum(1 for t in tcs if t.get("status") == "passed")
             sub_tot = sum(1 for t in tcs if t.get("status") in ("passed", "failed", "error"))
-            dedup[(name, plat)] = {
+            item = {
                 "name": name,
                 "suite": suite,
                 "platform": plat,
@@ -1115,50 +1239,26 @@ def load_twister_cases(json_paths: list[Path]) -> list[dict]:
                 "subtests_passed": sub_pass,
                 "subtests_total": sub_tot,
             }
+            if ts.get("profile"):
+                item["profile"] = ts["profile"]
+            if ts.get("extra_args"):
+                item["extra_args"] = ts["extra_args"]
+            if ts.get("log_tail"):
+                item["log_tail"] = ts["log_tail"]
+            dedup[(name, plat)] = item
     return sorted(dedup.values(), key=lambda x: (x["suite"], x["status"] != "failed", x["status"] != "error", x["name"]))
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--twister-jsons", nargs="+", type=Path, default=None)
-    parser.add_argument("--reuse-latest", type=Path, default=None)
-    parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--history-in", type=Path, default=None)
-    parser.add_argument("--zephyr-sha", default="unknown")
-    parser.add_argument("--repo-sha", default="unknown")
-    parser.add_argument("--run-url", default="")
-    parser.add_argument("--run-date", default="")
-    args = parser.parse_args()
-
-    if args.reuse_latest is not None:
-        latest = json.loads(args.reuse_latest.read_text(encoding="utf-8"))
-        history: list[dict] = []
-        if args.history_in and args.history_in.is_file():
-            loaded = json.loads(args.history_in.read_text(encoding="utf-8"))
-            if isinstance(loaded, list):
-                history = loaded
-        data_dir = args.out_dir / "data"
-        data_dir.mkdir(parents=True, exist_ok=True)
-        (data_dir / "latest.json").write_text(json.dumps(latest, indent=2), encoding="utf-8")
-        (data_dir / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
-        (args.out_dir / "index.html").write_text(HTML_TEMPLATE, encoding="utf-8")
-        (args.out_dir / ".nojekyll").write_text("", encoding="utf-8")
-        s = latest.get("summary", {})
-        print(
-            f"Rebuilt static Pages UI in {args.out_dir} reusing {args.reuse_latest}: "
-            f"{s.get('passed', 0)}/{s.get('total', 0)} passed ({s.get('pass_rate', 0)}%), "
-            f"history entries={len(history)}"
-        )
-        return
-
-    if not args.twister_jsons:
-        parser.error("Either --twister-jsons or --reuse-latest is required")
-
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
-    now_cst = now_utc + datetime.timedelta(hours=8)
-    run_date = args.run_date or now_cst.strftime("%Y-%m-%d")
-
-    cases = load_twister_cases(args.twister_jsons)
+def build_latest_payload(
+    cases: list[dict],
+    run_date: str,
+    generated_at_utc: str,
+    generated_at_cst: str,
+    zephyr_sha: str,
+    repo_sha: str,
+    run_url: str,
+    extra_meta: dict | None = None,
+) -> dict:
     by_suite_cnt: dict[str, Counter] = defaultdict(Counter)
     totals: Counter = Counter()
     sub_pass_all = 0
@@ -1194,55 +1294,167 @@ def main() -> None:
         "subtests_total": sub_tot_all,
     }
 
-    latest = {
+    payload = {
         "run_date": run_date,
-        "generated_at_utc": now_utc.strftime("%Y-%m-%d %H:%M UTC"),
-        "generated_at_cst": now_cst.strftime("%Y-%m-%d %H:%M UTC+8"),
-        "zephyr_sha": args.zephyr_sha,
-        "repo_sha": args.repo_sha,
-        "run_url": args.run_url,
+        "generated_at_utc": generated_at_utc,
+        "generated_at_cst": generated_at_cst,
+        "zephyr_sha": zephyr_sha,
+        "repo_sha": repo_sha,
+        "run_url": run_url,
         "summary": summary,
         "by_suite": by_suite,
         "cases": cases,
     }
+    if extra_meta:
+        for key in ("target_id", "label", "board", "board_id", "runner_host"):
+            if extra_meta.get(key):
+                payload[key] = extra_meta[key]
+    return payload
 
+
+def update_history(history_in: Path | None, latest: dict) -> list[dict]:
     history: list[dict] = []
-    if args.history_in and args.history_in.is_file():
+    if history_in and history_in.is_file():
         try:
-            loaded = json.loads(args.history_in.read_text(encoding="utf-8"))
+            loaded = json.loads(history_in.read_text(encoding="utf-8"))
             if isinstance(loaded, list):
                 history = loaded
         except Exception:
             history = []
 
+    run_date = latest.get("run_date", "")
+    summary = latest.get("summary", {})
     hist_entry = {
         "date": run_date,
-        "zephyr_sha": args.zephyr_sha,
-        "repo_sha": args.repo_sha,
-        "total": summary["total"],
-        "passed": summary["passed"],
-        "failed": summary["failed"],
-        "error": summary["error"],
-        "not_run": summary["not_run"],
-        "pass_rate": summary["pass_rate"],
-        "run_url": args.run_url,
+        "zephyr_sha": latest.get("zephyr_sha", "unknown"),
+        "repo_sha": latest.get("repo_sha", "unknown"),
+        "total": summary.get("total", 0),
+        "passed": summary.get("passed", 0),
+        "failed": summary.get("failed", 0),
+        "error": summary.get("error", 0),
+        "not_run": summary.get("not_run", 0),
+        "pass_rate": summary.get("pass_rate", 0.0),
+        "run_url": latest.get("run_url", ""),
     }
     history = [h for h in history if h.get("date") != run_date]
     history.append(hist_entry)
-    history = sorted(history, key=lambda h: h.get("date", ""))[-90:]
+    return sorted(history, key=lambda h: h.get("date", ""))[-90:]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--twister-jsons", nargs="+", type=Path, default=None)
+    parser.add_argument("--reuse-latest", type=Path, default=None)
+    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--history-in", type=Path, default=None)
+    parser.add_argument("--zephyr-sha", default="unknown")
+    parser.add_argument("--repo-sha", default="unknown")
+    parser.add_argument("--run-url", default="")
+    parser.add_argument("--run-date", default="")
+    parser.add_argument("--hw-twister-json", type=Path, default=None)
+    parser.add_argument("--hw-meta-json", type=Path, default=None)
+    parser.add_argument("--hw-history-in", type=Path, default=None)
+    args = parser.parse_args()
+
+    has_qemu = args.reuse_latest is not None or bool(args.twister_jsons)
+    has_hw = args.hw_twister_json is not None and args.hw_twister_json.is_file()
+    if not has_qemu and not has_hw:
+        parser.error("Provide --twister-jsons, --reuse-latest, or --hw-twister-json")
+
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    now_cst = now_utc + datetime.timedelta(hours=8)
+    default_date = args.run_date or now_cst.strftime("%Y-%m-%d")
+    default_utc = now_utc.strftime("%Y-%m-%d %H:%M UTC")
+    default_cst = now_cst.strftime("%Y-%m-%d %H:%M UTC+8")
 
     data_dir = args.out_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    (data_dir / "latest.json").write_text(json.dumps(latest, indent=2), encoding="utf-8")
-    (data_dir / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
+    targets: list[dict] = []
+
+    qemu_latest: dict | None = None
+    qemu_history: list[dict] = []
+    if args.reuse_latest is not None and args.reuse_latest.is_file():
+        qemu_latest = json.loads(args.reuse_latest.read_text(encoding="utf-8"))
+        if args.history_in and args.history_in.is_file():
+            loaded = json.loads(args.history_in.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                qemu_history = loaded
+    elif args.twister_jsons:
+        cases = load_twister_cases(args.twister_jsons, full_platform=False)
+        qemu_latest = build_latest_payload(
+            cases=cases,
+            run_date=default_date,
+            generated_at_utc=default_utc,
+            generated_at_cst=default_cst,
+            zephyr_sha=args.zephyr_sha,
+            repo_sha=args.repo_sha,
+            run_url=args.run_url,
+            extra_meta={"target_id": "qemu", "label": "QEMU"},
+        )
+        qemu_history = update_history(args.history_in, qemu_latest)
+
+    if qemu_latest is not None:
+        (data_dir / "latest.json").write_text(json.dumps(qemu_latest, indent=2), encoding="utf-8")
+        (data_dir / "history.json").write_text(json.dumps(qemu_history, indent=2), encoding="utf-8")
+        targets.append(
+            {
+                "id": "qemu",
+                "label": "QEMU",
+                "latest": "data/latest.json",
+                "history": "data/history.json",
+            }
+        )
+
+    hw_latest: dict | None = None
+    hw_history: list[dict] = []
+    if has_hw and args.hw_twister_json is not None:
+        hw_meta: dict = {}
+        if args.hw_meta_json and args.hw_meta_json.is_file():
+            hw_meta = json.loads(args.hw_meta_json.read_text(encoding="utf-8"))
+        hw_cases = load_twister_cases([args.hw_twister_json], full_platform=True)
+        hw_latest = build_latest_payload(
+            cases=hw_cases,
+            run_date=hw_meta.get("run_date") or default_date,
+            generated_at_utc=hw_meta.get("generated_at_utc") or default_utc,
+            generated_at_cst=hw_meta.get("generated_at_cst") or default_cst,
+            zephyr_sha=hw_meta.get("zephyr_sha") or args.zephyr_sha,
+            repo_sha=hw_meta.get("repo_sha") or args.repo_sha,
+            run_url=hw_meta.get("run_url") or args.run_url,
+            extra_meta={
+                "target_id": hw_meta.get("target_id") or "rock5b",
+                "label": hw_meta.get("label") or "ROCK 5B+ (HW)",
+                "board": hw_meta.get("board") or "rock_5b_plus/rk3588/smp",
+                "board_id": hw_meta.get("board_id") or "radxa-rock-5b-plus-00",
+                "runner_host": hw_meta.get("runner_host") or "",
+            },
+        )
+        hw_history = update_history(args.hw_history_in, hw_latest)
+        (data_dir / "rock5b_latest.json").write_text(json.dumps(hw_latest, indent=2), encoding="utf-8")
+        (data_dir / "rock5b_history.json").write_text(json.dumps(hw_history, indent=2), encoding="utf-8")
+        if qemu_latest is None:
+            (data_dir / "latest.json").write_text(json.dumps(hw_latest, indent=2), encoding="utf-8")
+            (data_dir / "history.json").write_text(json.dumps(hw_history, indent=2), encoding="utf-8")
+        targets.append(
+            {
+                "id": "rock5b",
+                "label": hw_meta.get("label") or "ROCK 5B+ (HW)",
+                "latest": "data/rock5b_latest.json",
+                "history": "data/rock5b_history.json",
+            }
+        )
+
+    (data_dir / "targets.json").write_text(json.dumps(targets, indent=2), encoding="utf-8")
     (args.out_dir / "index.html").write_text(HTML_TEMPLATE, encoding="utf-8")
     (args.out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
-    print(
-        f"Built static Pages site in {args.out_dir}: "
-        f"{summary['passed']}/{summary['total']} passed ({summary['pass_rate']}%), "
-        f"history entries={len(history)}"
-    )
+    parts = []
+    if qemu_latest is not None:
+        qs = qemu_latest.get("summary", {})
+        parts.append(f"QEMU {qs.get('passed', 0)}/{qs.get('total', 0)} ({qs.get('pass_rate', 0)}%)")
+    if hw_latest is not None:
+        hs = hw_latest.get("summary", {})
+        parts.append(f"ROCK 5B+ {hs.get('passed', 0)}/{hs.get('total', 0)} ({hs.get('pass_rate', 0)}%)")
+    print(f"Built static Pages site in {args.out_dir}: {', '.join(parts)}")
 
 
 if __name__ == "__main__":

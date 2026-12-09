@@ -711,6 +711,29 @@ def write_suite_boilerplate(suite_dir: Path, suite_name: str, host_prj_conf: str
         "#include <host_vm0_4vcpu_uart.dtsi>\n",
         encoding="utf-8",
     )
+    (boards_dir / "rock_5b_plus_rk3588_smp.overlay").write_text(
+        "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
+        "#include <host_vm0_1vcpu_16m_uart_rock5b.dtsi>\n",
+        encoding="utf-8",
+    )
+    (boards_dir / "rock_5b_plus_rk3588_smp.conf").write_text(
+        "# SPDX-License-Identifier: Apache-2.0\n"
+        "CONFIG_ZVISOR_CASES_ROCK5B_EL2=y\n"
+        "CONFIG_ARM64_KERNEL_EL2=y\n"
+        "CONFIG_ARM64_SET_CNTFRQ_EL0=n\n"
+        "CONFIG_MP_MAX_NUM_CPUS=5\n",
+        encoding="utf-8",
+    )
+    (boards_dir / "host_rock5b_2vcpu.overlay").write_text(
+        "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
+        "#include <host_vm0_2vcpu_uart_rock5b.dtsi>\n",
+        encoding="utf-8",
+    )
+    (boards_dir / "host_rock5b_4vcpu.overlay").write_text(
+        "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
+        "#include <host_vm0_4vcpu_uart_rock5b.dtsi>\n",
+        encoding="utf-8",
+    )
     if suite_name == "arch":
         (boards_dir / "host_2vcpu_irq_affinity.overlay").write_text(
             "/* SPDX-License-Identifier: Apache-2.0 */\n\n"

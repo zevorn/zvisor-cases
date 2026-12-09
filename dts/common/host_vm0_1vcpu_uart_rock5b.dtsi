@@ -1,0 +1,116 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Reusable ZVisor Host devicetree fragment: single-vCPU VM0 (2 MiB RAM)
+ * with direct RK3588 UART2 (NS16550) passthrough on rock_5b_plus/rk3588/smp.
+ */
+
+#include <zephyr/dt-bindings/interrupt-controller/arm-gic.h>
+
+&dram {
+	reg = <0x10000000 0x07000000>;
+};
+
+&gic {
+	interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+};
+
+&uart2 {
+	reg = <0xfeb50000 0x1000>;
+	status = "disabled";
+};
+
+&{/chosen} {
+	/delete-property/ zephyr,console;
+	/delete-property/ zephyr,shell-uart;
+};
+
+/ {
+	reserved-memory {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		host_vm0_ram: memory@17000000 {
+			reg = <0x17000000 0x00200000>;
+			no-map;
+		};
+	};
+
+	zvisor {
+		compatible = "zephyr,zvisor";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		vm0: vm@0 {
+			compatible = "zephyr,zvisor-vm";
+			reg = <0>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			zephyr,zvisor-vcpus = <&vm0_cpu0 &a55_cpu1>;
+			zephyr,zvisor-boot-cpu = <0>;
+			zephyr,zvisor-memory = <&vm0_ram &host_vm0_ram>;
+			zephyr,zvisor-passthrough = <&vm0_uart &uart2>;
+			zephyr,zvisor-virtual = <&vm0_gic &vm0_timer &vm0_psci>;
+
+			config {
+				zephyr,sram = <&vm0_ram>;
+				zephyr,console = <&vm0_uart>;
+				zephyr,shell-uart = <&vm0_uart>;
+			};
+
+			cpus {
+				#address-cells = <1>;
+				#size-cells = <0>;
+				timebase-frequency = <24000000>;
+
+				vm0_cpu0: cpu@0 {
+					compatible = "arm,cortex-a53";
+					reg = <0>;
+					device_type = "cpu";
+					timebase-frequency = <24000000>;
+					enable-method = "psci";
+				};
+			};
+
+			vm0_psci: psci {
+				compatible = "arm,psci-0.2";
+				method = "hvc";
+			};
+
+			vm0_timer: timer {
+				compatible = "arm,armv8-timer";
+				interrupt-parent = <&vm0_gic>;
+				interrupts = <GIC_PPI 13 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>,
+					     <GIC_PPI 14 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>,
+					     <GIC_PPI 11 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>,
+					     <GIC_PPI 10 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+			};
+
+			vm0_gic: interrupt-controller@8000000 {
+				compatible = "arm,gic-v3", "arm,gic";
+				reg = <0x0 0x08000000 0x0 0x00010000>,
+				      <0x0 0x080a0000 0x0 0x00020000>;
+				interrupt-controller;
+				#interrupt-cells = <4>;
+				#address-cells = <1>;
+			};
+
+			vm0_uart: uart@9000000 {
+				compatible = "ns16550";
+				reg = <0x0 0x09000000 0x0 0x00001000>;
+				reg-shift = <2>;
+				clock-frequency = <12000000>;
+				current-speed = <1500000>;
+				interrupt-parent = <&vm0_gic>;
+				interrupts = <GIC_SPI 333 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+			};
+
+			vm0_ram: memory@40000000 {
+				compatible = "mmio-sram";
+				reg = <0x0 0x40000000 0x0 0x00200000>;
+				device_type = "memory";
+			};
+		};
+	};
+};

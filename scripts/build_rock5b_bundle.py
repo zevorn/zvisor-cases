@@ -1,0 +1,341 @@
+import argparse
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+import yaml
+
+
+UNSUPPORTED_HARNESSES = {"pytest", "shell"}
+EXCLUDED_ROCK5B_CASES = {
+    # Uses QEMU-specific idle passthrough SPI 219 overlay.
+    "zvisor.arch.arm64.irq_affinity",
+}
+
+
+def sanitize_filename(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", name)
+
+
+def git_rev_parse(repo_dir: Path) -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(repo_dir), "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        return out.strip()
+    except Exception:
+        return "unknown"
+
+
+def discover_available_modules(ws_dir: Path) -> set[str]:
+    mods_dir = ws_dir / "modules"
+    found: set[str] = set()
+    if not mods_dir.is_dir():
+        return found
+    for yml in mods_dir.rglob("module.yml"):
+        if yml.parent.name != "zephyr":
+            continue
+        try:
+            doc = yaml.safe_load(yml.read_text(encoding="utf-8", errors="replace"))
+            if isinstance(doc, dict) and doc.get("name"):
+                found.add(str(doc["name"]))
+        except Exception:
+            continue
+    return found
+
+
+def load_cases(
+    module_dir: Path,
+    suites: list[str],
+    case_filter: set[str] | None,
+    available_modules: set[str],
+    max_cases: int | None,
+) -> list[dict]:
+    selected: list[dict] = []
+
+    for suite in suites:
+        if suite == "smoke":
+            app_dir = module_dir / "cases" / "smoke" / "hello_world"
+            doc = yaml.safe_load((app_dir / "sample.yaml").read_text(encoding="utf-8"))
+            for cid, spec in (doc.get("tests") or {}).items():
+                if case_filter and cid not in case_filter:
+                    continue
+                selected.append(
+                    {
+                        "name": cid,
+                        "suite": "smoke",
+                        "app_dir": app_dir,
+                        "app_name": app_dir.name,
+                        "rel_app_path": "cases/smoke/hello_world",
+                        "profile": "1vcpu",
+                        "guest_path": "samples/hello_world",
+                        "extra_args": [],
+                        "extra_configs": [],
+                        "harness": spec.get("harness", "console"),
+                        "harness_config": spec.get("harness_config") or {},
+                        "timeout": int(spec.get("timeout", 20)),
+                        "testcases": list(spec.get("testcases") or []),
+                    }
+                )
+            continue
+
+        suite_dir = module_dir / "suites" / suite
+        tests_yaml = suite_dir / "tests.yaml"
+        if not tests_yaml.is_file():
+            raise FileNotFoundError(f"Suite tests.yaml not found: {tests_yaml}")
+        doc = yaml.safe_load(tests_yaml.read_text(encoding="utf-8"))
+        for cid, spec in (doc.get("tests") or {}).items():
+            if case_filter and cid not in case_filter:
+                continue
+            if cid in EXCLUDED_ROCK5B_CASES:
+                continue
+            harness = spec.get("harness") or "ztest"
+            if harness in UNSUPPORTED_HARNESSES:
+                continue
+            req_mods = set(spec.get("modules") or [])
+            if req_mods and not req_mods.issubset(available_modules):
+                continue
+
+            raw_extra_args = list(spec.get("extra_args") or [])
+            parsed_args: dict[str, str] = {}
+            cleaned_args: list[str] = []
+            for item in raw_extra_args:
+                if "=" not in item:
+                    continue
+                k, v = item.split("=", 1)
+                if k == "DTC_OVERLAY_FILE" and v.startswith("boards/host_"):
+                    continue
+                parsed_args[k] = v
+                cleaned_args.append(f"{k}={v}")
+
+            raw_extra_cfgs = [
+                c
+                for c in (spec.get("extra_configs") or [])
+                if not c.startswith("CONFIG_QEMU_")
+            ]
+
+            selected.append(
+                {
+                    "name": cid,
+                    "suite": suite,
+                    "app_dir": suite_dir,
+                    "app_name": suite_dir.name,
+                    "rel_app_path": f"suites/{suite}",
+                    "profile": parsed_args.get("ZVISOR_GUEST_PROFILE", "1vcpu_16m"),
+                    "guest_path": parsed_args.get("ZVISOR_GUEST_PATH", ""),
+                    "extra_args": cleaned_args,
+                    "extra_configs": raw_extra_cfgs,
+                    "harness": harness,
+                    "harness_config": spec.get("harness_config") or {},
+                    "timeout": int(spec.get("timeout", 30)),
+                    "testcases": list(spec.get("testcases") or []),
+                }
+            )
+            if max_cases is not None and len(selected) >= max_cases:
+                return selected
+
+    return selected
+
+
+def build_case(
+    case: dict,
+    zephyr_dir: Path,
+    board: str,
+    build_dir: Path,
+    python_exe: str,
+    extra_modules: list[Path],
+) -> tuple[bool, float, Path | None, str]:
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+
+    cmake_cmd = [
+        "cmake",
+        "-GNinja",
+        "-S",
+        str(zephyr_dir / "share" / "sysbuild"),
+        "-B",
+        str(build_dir),
+        f"-DBOARD={board}",
+        f"-DAPP_DIR={case['app_dir']}",
+        f"-DPython3_EXECUTABLE={python_exe}",
+    ]
+    if extra_modules:
+        mod_str = ";".join(str(p) for p in extra_modules)
+        cmake_cmd.append(f"-DZEPHYR_EXTRA_MODULES={mod_str}")
+
+    for arg in case["extra_args"]:
+        cmake_cmd.append(f"-D{arg}")
+    for cfg in case["extra_configs"]:
+        cmake_cmd.append(f"-D{case['app_name']}_{cfg}")
+
+    env = os.environ.copy()
+    env["ZEPHYR_BASE"] = str(zephyr_dir)
+
+    t0 = time.monotonic()
+    cfg_proc = subprocess.run(
+        cmake_cmd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    if cfg_proc.returncode != 0:
+        dt = round(time.monotonic() - t0, 2)
+        tail = "\n".join(cfg_proc.stdout.splitlines()[-25:])
+        return False, dt, None, f"cmake failed (rc={cfg_proc.returncode}): {tail}"
+
+    bld_proc = subprocess.run(
+        ["ninja", "-C", str(build_dir)],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    dt = round(time.monotonic() - t0, 2)
+    if bld_proc.returncode != 0:
+        tail = "\n".join(bld_proc.stdout.splitlines()[-25:])
+        return False, dt, None, f"ninja failed (rc={bld_proc.returncode}): {tail}"
+
+    bin_path = build_dir / case["app_name"] / "zephyr" / "zephyr.bin"
+    if not bin_path.is_file():
+        return False, dt, None, f"missing output binary: {bin_path}"
+    return True, dt, bin_path, ""
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build a Radxa ROCK 5B+ ZVisor binary bundle for minilab hardware execution."
+    )
+    parser.add_argument("--zephyr-dir", type=Path, required=True)
+    parser.add_argument("--module-dir", type=Path, required=True)
+    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--suites", nargs="+", default=["smoke", "arch"])
+    parser.add_argument("--cases", nargs="*", default=None)
+    parser.add_argument("--max-cases", type=int, default=None)
+    parser.add_argument("--board", default="rock_5b_plus/rk3588/smp")
+    parser.add_argument("--python-exe", default=sys.executable)
+    parser.add_argument("--tar-out", type=Path, default=None)
+    parser.add_argument("--zephyr-sha", default="")
+    parser.add_argument("--repo-sha", default="")
+    parser.add_argument("--run-url", default="")
+    parser.add_argument("--keep-build", action="store_true")
+    args = parser.parse_args()
+
+    zephyr_dir = args.zephyr_dir.resolve()
+    module_dir = args.module_dir.resolve()
+    out_dir = args.out_dir.resolve()
+    ws_dir = zephyr_dir.parent
+
+    available_modules = discover_available_modules(ws_dir)
+    case_filter = set(args.cases) if args.cases else None
+    cases = load_cases(module_dir, args.suites, case_filter, available_modules, args.max_cases)
+    if not cases:
+        print("ERROR: No matching cases selected for ROCK 5B+ build.", file=sys.stderr)
+        sys.exit(2)
+
+    bins_dir = out_dir / "bins"
+    work_dir = out_dir / "_build"
+    bins_dir.mkdir(parents=True, exist_ok=True)
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    manifest_cases: list[dict] = []
+    built_ok = 0
+    built_err = 0
+
+    for idx, case in enumerate(cases, start=1):
+        safe = sanitize_filename(case["name"])
+        bdir = work_dir / safe
+        print(
+            f"[{idx}/{len(cases)}] Building {case['name']} ({case['suite']}, {case['profile']})...",
+            flush=True,
+        )
+        ok, build_time, bin_path, reason = build_case(
+            case,
+            zephyr_dir,
+            args.board,
+            bdir,
+            args.python_exe,
+            [module_dir],
+        )
+        bin_relpath = ""
+        if ok and bin_path is not None:
+            dst = bins_dir / f"{safe}.bin"
+            shutil.copy2(bin_path, dst)
+            bin_relpath = f"bins/{safe}.bin"
+            built_ok += 1
+            print(f"  -> OK ({build_time:.2f}s, {dst.stat().st_size} bytes)", flush=True)
+        else:
+            built_err += 1
+            first_line = reason.splitlines()[-1] if reason else "build error"
+            print(f"  -> ERROR ({build_time:.2f}s): {first_line}", flush=True)
+
+        if not args.keep_build and bdir.exists():
+            shutil.rmtree(bdir)
+
+        manifest_cases.append(
+            {
+                "name": case["name"],
+                "suite": case["suite"],
+                "path": case["rel_app_path"],
+                "profile": case["profile"],
+                "guest_path": case["guest_path"],
+                "extra_args": case["extra_args"],
+                "harness": case["harness"],
+                "harness_config": case["harness_config"],
+                "timeout": case["timeout"],
+                "testcases": case["testcases"],
+                "bin_relpath": bin_relpath,
+                "build_status": "built" if ok else "error",
+                "build_time": f"{build_time:.2f}",
+                "build_reason": "" if ok else reason[-800:],
+            }
+        )
+
+    if not args.keep_build and work_dir.exists():
+        shutil.rmtree(work_dir)
+
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    manifest = {
+        "schema_version": 1,
+        "board": args.board,
+        "zephyr_sha": args.zephyr_sha or git_rev_parse(zephyr_dir),
+        "repo_sha": args.repo_sha or git_rev_parse(module_dir),
+        "run_url": args.run_url,
+        "built_at_utc": now_utc.strftime("%Y-%m-%d %H:%M UTC"),
+        "suites": args.suites,
+        "summary": {
+            "total": len(manifest_cases),
+            "built": built_ok,
+            "error": built_err,
+        },
+        "cases": manifest_cases,
+    }
+    manifest_path = out_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    if args.tar_out is not None:
+        tar_out = args.tar_out.resolve()
+        tar_out.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(tar_out, "w:gz") as tf:
+            tf.add(manifest_path, arcname="manifest.json")
+            for bf in sorted(bins_dir.glob("*.bin")):
+                tf.add(bf, arcname=f"bins/{bf.name}")
+        print(f"Packed bundle archive: {tar_out} ({tar_out.stat().st_size} bytes)", flush=True)
+
+    print(
+        f"Bundle complete in {out_dir}: {built_ok}/{len(manifest_cases)} built, {built_err} errors",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    main()

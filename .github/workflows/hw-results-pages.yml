@@ -1,0 +1,79 @@
+name: Sync Hardware Results to GitHub Pages
+
+on:
+  push:
+    branches:
+      - hw-results
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-pages
+  cancel-in-progress: false
+
+jobs:
+  build-pages:
+    name: Build GitHub Pages (QEMU + ROCK 5B+)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout zvisor-cases (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout hardware results (hw-results)
+        uses: actions/checkout@v4
+        with:
+          ref: hw-results
+          path: hw-results
+
+      - name: Fetch published QEMU latest.json and history.json from GitHub Pages
+        run: |
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
+            -o prev_latest.json || true
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
+            -o prev_history.json || echo "[]" > prev_history.json
+
+      - name: Generate merged static Pages dashboard
+        run: |
+          set -euo pipefail
+          REUSE_ARGS=()
+          if [ -f "prev_latest.json" ]; then
+            REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
+          fi
+          HW_ARGS=(--hw-twister-json hw-results/rock5b/twister.json)
+          if [ -f "hw-results/rock5b/meta.json" ]; then
+            HW_ARGS+=(--hw-meta-json hw-results/rock5b/meta.json)
+          fi
+          if [ -f "hw-results/rock5b/history.json" ]; then
+            HW_ARGS+=(--hw-history-in hw-results/rock5b/history.json)
+          fi
+          python3 scripts/build_pages.py \
+            "${REUSE_ARGS[@]}" \
+            "${HW_ARGS[@]}" \
+            --out-dir site
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy-pages:
+    name: Deploy GitHub Pages
+    needs: [build-pages]
+    if: always() && needs.build-pages.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

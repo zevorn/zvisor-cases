@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://zevorn.github.io/zvisor-cases/?lang=en">Live Dashboard</a> · <a href="docs/zephyr-case-evaluation.md">Case Evaluation Report</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://zevorn.github.io/zvisor-cases/?lang=en">Live Dashboard</a> · <a href="docs/README.md">Docs</a> · <a href="docs/zephyr-case-evaluation.md">Case Evaluation Report</a>
 </p>
 
 ---
@@ -70,7 +70,11 @@ flowchart LR
 | --- | --- |
 | [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | Composite CI action: `zevorn/zephyr@zvisor` checkout, cached Python venv, `west` modules, Zephyr SDK `1.0.1`, and static `ccache 4.14.4` |
 | [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) | PR gate: `hello_world` smoke check followed by 17-shard regression and Markdown Job Summary |
-| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | Scheduled daily regression (18:00 UTC) and GitHub Pages deployment (supports `pages_only=true` for UI-only redeploys) |
+| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | Scheduled daily QEMU regression (18:00 UTC) and GitHub Pages deployment (preserves published ROCK 5B+ results) |
+| [`.github/workflows/rock5b-build.yml`](.github/workflows/rock5b-build.yml) | 17-shard cloud build for `rock_5b_plus/rk3588/smp` published to the rolling `rock5b-latest` Release |
+| [`.github/workflows/rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml) | Daily and on-demand ROCK 5B+ hardware execution on `ulan-rock5b` self-hosted runner with direct Pages publish |
+| [`justfile`](justfile) | `just` wrappers for triggering remote `gh` CI runs (single-case, suite, full batch), checking logs/runners, and local runs |
+| [`docs/`](docs/README.md) | Operation manuals (`ci-and-just-guide.md`, `rock5b-runner-setup.md`) and upstream evaluation report |
 | [`west.yml`](west.yml) | West manifest importing `zevorn/zephyr@zvisor` and software modules |
 | [`zephyr/module.yml`](zephyr/module.yml) | Zephyr out-of-tree module declaration (`dts_root: .`) |
 | [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) | Parametric Sysbuild wrapper for upstream Guest applications |
@@ -137,25 +141,24 @@ gh workflow run daily-pages.yml -R zevorn/zvisor-cases -f pages_only=true
 
 `zvisor-cases` supports running ZVisor EL2 Hosts with `zvisor_vm` Guests on Radxa ROCK 5B+ (`rock_5b_plus/rk3588/smp`) using RK3588 `uart2` (NS16550, 1500000 bps) passthrough and `minilab`'s `board` CLI:
 
-- **GitHub Actions Bundle Build ([`rock5b-build.yml`](.github/workflows/rock5b-build.yml))**: Builds selected `rock_5b_plus/rk3588/smp` sysbuild images via [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) and publishes `zvisor-rock5b-bundle.tar.gz` to the rolling `rock5b-latest` GitHub Release.
-- **Run on `ulan` via `minilab` with Local Preview & Upstream Sync ([`scripts/run_rock5b_minilab.py`](scripts/run_rock5b_minilab.py))**:
+- **Cloud Bundle Build ([`rock5b-build.yml`](.github/workflows/rock5b-build.yml))**: Builds all 17 shards for `rock_5b_plus/rk3588/smp` via [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) and publishes `zvisor-rock5b-bundle.tar.gz` to the rolling `rock5b-latest` GitHub Release.
+- **Remote Hardware Execution & Direct Pages Publish ([`rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml))**: Runs on the `ulan-rock5b` self-hosted runner (dedicated non-sudo `github` user, outbound HTTPS only) for daily regressions (`20:00 UTC`) or manual batch/single-case runs, then merges results directly with published QEMU data into GitHub Pages (single `main` branch only).
+- **Quick `just` Commands** (see [`docs/ci-and-just-guide.md`](docs/ci-and-just-guide.md) and [`docs/rock5b-runner-setup.md`](docs/rock5b-runner-setup.md)):
 
 ```bash
-# Download the latest ROCK 5B+ bundle, flash/run via minilab, and serve a local preview
-python3 scripts/run_rock5b_minilab.py \
-  --from-release \
-  --board-id radxa-rock-5b-plus-00 \
-  --preview-dir site-preview \
-  --serve-port 8080
+# List all helper recipes
+just
 
-# Flash/run and push hardware results to the upstream hw-results branch for GitHub Pages
-python3 scripts/run_rock5b_minilab.py \
-  --from-release \
-  --board-id radxa-rock-5b-plus-00 \
-  --push-results
+# Cloud-build and run a single case on ROCK 5B+, merging into GitHub Pages
+just hw-case zvisor.arch.arm64.irq_affinity arch
+
+# Run suites from rock5b-latest on ROCK 5B+
+just hw-suite "smoke arch"
+
+# Watch the latest hardware run and inspect runner status
+just watch
+just runners
 ```
-
-- **Automatic Pages Sync ([`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml))**: Pushing to `hw-results` merges `rock5b/twister.json` with the published QEMU results into one unified `latest.json`, displaying all cases together and filtering by `qemu_cortex_a53/el2`, `qemu_cortex_a53/smp_el2`, or `rock_5b_plus/rk3588/smp`.
 
 ## License
 

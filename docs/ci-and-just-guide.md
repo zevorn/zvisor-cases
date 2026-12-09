@@ -1,0 +1,117 @@
+# `just` 与远端 CI 操作手册
+
+本手册说明如何在本地开发机通过 `just` + `gh`（GitHub CLI）远程触发 QEMU 与 Radxa ROCK 5B+ 真机测试、跟踪执行日志以及刷新 GitHub Pages 看板。
+
+## 整体流程
+
+```mermaid
+flowchart LR
+    Dev["本地开发机<br/>just + gh"] -->|workflow_dispatch| GHA["GitHub Actions<br/>(main 分支)"]
+    Cron["每日定时触发<br/>rock5b-build 18:30 UTC<br/>rock5b-hw-test 20:00 UTC"] --> GHA
+    GHA -->|source=build| Build["ubuntu-latest<br/>云端编译选定用例"]
+    GHA -->|source=release| Rel["rock5b-latest Release<br/>预编译全量镜像包"]
+    Build -->|Artifact| Runner["ulan-rock5b<br/>Self-Hosted Runner (github 用户)"]
+    Rel -->|HTTPS 下载| Runner
+    Runner -->|board flash| Board["Radxa ROCK 5B+<br/>radxa-rock-5b-plus-00"]
+    Runner -->|Artifact| Pages["ubuntu-latest<br/>publish-pages"]
+    Pages -->|合并已发布数据| Site["GitHub Pages<br/>zevorn.github.io/zvisor-cases"]
+```
+
+仓库仅保留 `main` 单分支：真机结果通过 Actions Artifact 交给云端 `publish-pages` 任务，与已发布 Pages 中的 `data/latest.json`、`data/history.json` 和 `data/logs.tar.gz` 合并后部署，`ulan` 侧无需仓库写权限。
+
+## 前置条件
+
+1. 安装 `just` 与 `gh`：
+   - macOS：`brew install just gh`
+   - Ubuntu：`sudo apt install gh` 并按 [just 安装说明](https://github.com/casey/just#installation) 安装 `just`
+2. 完成 GitHub CLI 登录：
+   ```bash
+   gh auth login
+   gh auth status
+   ```
+3. 确认 `ulan-rock5b` Runner 在线：
+   ```bash
+   just runners
+   ```
+
+## 常用 `just` 命令一览
+
+在仓库根目录执行 `just` 查看完整分组列表：
+
+| 命令 | 说明 |
+| --- | --- |
+| `just list-cases [suite]` | 列出仓库中定义的用例名（如 `just list-cases arch`） |
+| `just hw-case <case> [suites] [source] [merge] [publish]` | 远端触发单个用例或通配符真机测试（默认 `source=build`，云端现编现测并合并到 Pages） |
+| `just hw-cases "<cases>" [suites] [source] [merge] [publish]` | 远端触发多个空格分隔用例（默认 `source=release`，直接复用 `rock5b-latest`） |
+| `just hw-suite "<suites>" [source] [merge] [publish]` | 远端批量跑一个或多个 suite（默认 `source=release`） |
+| `just hw-all [merge] [publish]` | 远端触发全量 ROCK 5B+ 回归（默认 `merge=false`，整体刷新该平台结果） |
+| `just hw-build [suites]` | 触发云端构建 `rock5b-build.yml`（不传参数时跑全量 17 分片并更新 `rock5b-latest`） |
+| `just qemu-daily` | 手动触发全量 QEMU 回归并发布 Pages |
+| `just pages-rebuild` | 仅重渲染并部署 Pages 前端（复用已发布数据） |
+| `just runs [limit]` | 查看仓库最近 Workflow 运行记录 |
+| `just hw-runs [limit]` | 查看最近 ROCK 5B+ 真机测试运行记录 |
+| `just watch [run_id]` | 实时跟踪指定运行（不传 `run_id` 时自动跟踪最新一次 `rock5b-hw-test.yml`） |
+| `just log [run_id]` | 查看运行摘要与失败日志（不传 `run_id` 时查看最新一次 `rock5b-hw-test.yml`） |
+| `just cancel <run_id>` | 取消指定运行 |
+| `just runners` | 查看 Self-Hosted Runner 在线与忙碌状态 |
+| `just release` | 查看 `rock5b-latest` Release 元信息与镜像包大小 |
+
+## 典型操作场景
+
+### 1. 修改代码后快速验证单个用例（云端现编 + 真机实测）
+
+```bash
+# 先查询准确用例名
+just list-cases arch | grep irq_affinity
+
+# 云端仅编译该用例并在 ulan 真机执行，结果合并进现有 Pages 看板
+just hw-case zvisor.arch.arm64.irq_affinity arch
+
+# 实时跟踪执行进度
+just watch
+```
+
+### 2. 直接用 `rock5b-latest` 快速重测指定用例或通配符
+
+适合排查真机偶发问题、无需重新编译镜像的场景：
+
+```bash
+# 单个用例直接拉 release 跑
+just hw-case zvisor.kernel.timer.timer kernel release
+
+# 用通配符批量跑某类用例
+just hw-cases "zvisor.arch.arm64.*" arch
+
+# 仅跑真机验证、不更新公开 Pages
+just hw-case zvisor_cases.smoke.hello_world smoke release true false
+```
+
+### 3. 批量测试指定 Suite 或全量真机回归
+
+```bash
+# 跑 smoke 与 arch 两个测试套并合并到看板
+just hw-suite "smoke arch"
+
+# 如需先刷新 rock5b-latest 预编译镜像包（17 分片全量构建）
+just hw-build
+
+# 全量真机回归并整体替换 Pages 上 rock_5b_plus/rk3588/smp 结果
+just hw-all
+```
+
+### 4. 在 `ulan` 本机直接运行（跳过 GitHub Actions）
+
+登录 `ulan` 进入 `zvisor-cases` 目录后可直接调用本地封装：
+
+```bash
+just local-hw-case "zvisor.arch.arm64.irq_affinity" arch
+just local-hw-suite "smoke arch"
+```
+
+## 定时任务时间表
+
+| Workflow | 调度时间（UTC） | 北京时间（UTC+8） | 作用 |
+| --- | --- | --- | --- |
+| [`daily-pages.yml`](../.github/workflows/daily-pages.yml) | `0 18 * * *` | 每日 `02:00` | 全量 QEMU 回归并发布 Pages（自动保留已有真机结果） |
+| [`rock5b-build.yml`](../.github/workflows/rock5b-build.yml) | `30 18 * * *` | 每日 `02:30` | 17 分片编译全量 ROCK 5B+ 镜像包并更新 `rock5b-latest` |
+| [`rock5b-hw-test.yml`](../.github/workflows/rock5b-hw-test.yml) | `0 20 * * *` | 每日 `04:00` | 在 `ulan` 真机执行全量 ROCK 5B+ 回归并合并更新 Pages |

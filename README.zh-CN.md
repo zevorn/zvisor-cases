@@ -70,7 +70,11 @@ flowchart LR
 | --- | --- |
 | [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | 复用 CI 环境 Action：拉取 `zevorn/zephyr@zvisor`，缓存 Python 虚拟环境、`west` 模块、Zephyr SDK `1.0.1` 与静态 `ccache 4.14.4` |
 | [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) | PR 门禁工作流：先执行 `hello_world` 冒烟测试，随后运行 17 路分片回归并生成 Job Summary |
-| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | 每日定时全量回归（UTC 18:00）与 GitHub Pages 发布（支持 `pages_only=true` 快速重部署看板界面） |
+| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | 每日定时全量 QEMU 回归（UTC 18:00）与 GitHub Pages 发布（自动保留已发布真机结果） |
+| [`.github/workflows/rock5b-build.yml`](.github/workflows/rock5b-build.yml) | 17 路分片云端编译 `rock_5b_plus/rk3588/smp` 镜像包并发布至滚动 Release `rock5b-latest` |
+| [`.github/workflows/rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml) | 每日与手动在 `ulan-rock5b` Runner 执行 ROCK 5B+ 真机测试并直接合并发布至 GitHub Pages |
+| [`justfile`](justfile) | 基于 `just` + `gh` 封装的本地快速命令（单用例、批量、日志、Runner 查询与本机运行） |
+| [`docs/`](docs/README.md) | 操作手册（[`ci-and-just-guide.md`](docs/ci-and-just-guide.md)、[`rock5b-runner-setup.md`](docs/rock5b-runner-setup.md)）与基线评估报告 |
 | [`west.yml`](west.yml) | West 清单，动态引入 `zevorn/zephyr@zvisor` 与软件模块 |
 | [`zephyr/module.yml`](zephyr/module.yml) | Zephyr 树外模块声明（`dts_root: .`） |
 | [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) | 上游 Guest 用例参数化 Sysbuild 封装宏 |
@@ -135,27 +139,26 @@ gh workflow run daily-pages.yml -R zevorn/zvisor-cases -f pages_only=true
 
 ## Radxa ROCK 5B+ 真机运行与看板同步
 
-`zvisor-cases` 支持在 Radxa ROCK 5B+（`rock_5b_plus/rk3588/smp`）上以 EL2 Hypervisor 形态运行 Guest 用例（通过直通 RK3588 `uart2` NS16550 串口 1500000 bps 输出），并配合 `minilab` 的 `board` 命令完成自动烧录、日志采集、本地看板预览与上游同步：
+`zvisor-cases` 支持在 Radxa ROCK 5B+（`rock_5b_plus/rk3588/smp`）上以 EL2 Hypervisor 形态运行 Guest 用例（通过直通 RK3588 `uart2` NS16550 串口 1500000 bps 输出），并配合 `ulan` 宿主机 `minilab` 与 GitHub Actions Self-Hosted Runner 自动完成烧录、测试与 Pages 合并发布（仓库仅保留 `main` 单分支）：
 
-- **GitHub Actions 构建镜像包（[`rock5b-build.yml`](.github/workflows/rock5b-build.yml)）**：使用 [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) 编译选定测试套的 `rock_5b_plus/rk3588/smp` sysbuild 镜像与 `manifest.json`，打包为 `zvisor-rock5b-bundle.tar.gz` 并发布至滚动 Release `rock5b-latest`。
-- **在 `ulan` 上下载、烧录运行与本地预览（[`scripts/run_rock5b_minilab.py`](scripts/run_rock5b_minilab.py)）**：
+- **云端构建镜像包（[`rock5b-build.yml`](.github/workflows/rock5b-build.yml)）**：使用 [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) 按 17 路分片编译 `rock_5b_plus/rk3588/smp` sysbuild 镜像与 `manifest.json`，打包为 `zvisor-rock5b-bundle.tar.gz` 发布至滚动 Release `rock5b-latest`。
+- **远端真机回归与单用例测试（[`rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml)）**：在 `ulan` 的专用低权限 `github` 用户 Runner（`ulan-rock5b`，纯出站 HTTPS）上执行，结果通过 Artifact 交由云端 `publish-pages` 任务直接合并进 GitHub Pages。
+- **使用 `just` 快速操作**（完整手册见 [`docs/ci-and-just-guide.md`](docs/ci-and-just-guide.md) 与 [`docs/rock5b-runner-setup.md`](docs/rock5b-runner-setup.md)）：
 
 ```bash
-# 从 GitHub Release 下载最新 ROCK 5B+ 镜像包，通过 minilab board 烧录运行并生成本地预览
-python3 scripts/run_rock5b_minilab.py \
-  --from-release \
-  --board-id radxa-rock-5b-plus-00 \
-  --preview-dir site-preview \
-  --serve-port 8080
+# 查看所有封装命令
+just
 
-# 运行完成后将真机结果自动推送到上游 hw-results 分支，触发 GitHub Pages 合并渲染
-python3 scripts/run_rock5b_minilab.py \
-  --from-release \
-  --board-id radxa-rock-5b-plus-00 \
-  --push-results
+# 云端现编并真机测试单个用例，结果合并至 GitHub Pages
+just hw-case zvisor.arch.arm64.irq_affinity arch
+
+# 直接使用 rock5b-latest 批量测试指定 suite
+just hw-suite "smoke arch"
+
+# 实时查看真机测试进度与 Runner 状态
+just watch
+just runners
 ```
-
-- **自动合并渲染（[`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml)）**：推送至 `hw-results` 分支后自动复用已发布的 QEMU 数据并合并 `rock5b/twister.json` 至同一份 `latest.json`，所有用例统一展示并通过 Platform 下拉框按 `qemu_cortex_a53/el2`、`qemu_cortex_a53/smp_el2`、`rock_5b_plus/rk3588/smp` 筛选。
 
 ## 许可证
 

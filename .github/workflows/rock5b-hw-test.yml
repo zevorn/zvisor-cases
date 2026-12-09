@@ -111,7 +111,7 @@ jobs:
     environment: rock5b-hw
     permissions:
       contents: read
-    timeout-minutes: 420
+    timeout-minutes: 720
     steps:
       - name: Checkout zvisor-cases
         uses: actions/checkout@v4

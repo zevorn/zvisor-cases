@@ -101,6 +101,8 @@ def choose_boot_expect(harness: str, harness_config: dict) -> tuple[str, str]:
             if not REGEX_META_RE.search(last):
                 return last, "ZEPHYR FATAL ERROR"
         return "", "ZEPHYR FATAL ERROR"
+    if harness in ("keyboard", "net"):
+        return "*** Booting Zephyr OS", "ZEPHYR FATAL ERROR"
     return "", "ZEPHYR FATAL ERROR"
 
 

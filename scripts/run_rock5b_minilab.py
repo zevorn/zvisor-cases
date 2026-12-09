@@ -578,13 +578,18 @@ def main() -> None:
         if args.qemu_latest_url:
             q_latest = work_dir / "qemu_latest.json"
             q_hist = work_dir / "qemu_history.json"
+            q_logs = work_dir / "qemu_logs.tar.gz"
             subprocess.run(["curl", "-fsSL", args.qemu_latest_url, "-o", str(q_latest)], check=False)
             hist_url = args.qemu_latest_url.replace("latest.json", "history.json")
+            logs_url = args.qemu_latest_url.replace("latest.json", "logs.tar.gz")
             subprocess.run(["curl", "-fsSL", hist_url, "-o", str(q_hist)], check=False)
+            subprocess.run(["curl", "-fsSL", logs_url, "-o", str(q_logs)], check=False)
             if q_latest.is_file():
                 cmd.extend(["--reuse-latest", str(q_latest)])
             if q_hist.is_file():
                 cmd.extend(["--history-in", str(q_hist)])
+            if q_logs.is_file():
+                cmd.extend(["--reuse-logs-tar", str(q_logs)])
         subprocess.run(cmd, check=True)
         print(f"Generated local preview dashboard in {preview_dir}", flush=True)
         if args.serve_port > 0:

@@ -31,12 +31,14 @@ jobs:
           ref: hw-results
           path: hw-results
 
-      - name: Fetch published QEMU latest.json and history.json from GitHub Pages
+      - name: Fetch published QEMU latest.json, history.json, and logs archive from GitHub Pages
         run: |
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
             -o prev_latest.json || true
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
             -o prev_history.json || echo "[]" > prev_history.json
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/logs.tar.gz" \
+            -o prev_logs.tar.gz || true
 
       - name: Generate merged static Pages dashboard
         run: |
@@ -44,6 +46,9 @@ jobs:
           REUSE_ARGS=()
           if [ -f "prev_latest.json" ]; then
             REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
+          fi
+          if [ -f "prev_logs.tar.gz" ]; then
+            REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)
           fi
           HW_ARGS=(--hw-twister-json hw-results/rock5b/twister.json)
           if [ -f "hw-results/rock5b/meta.json" ]; then

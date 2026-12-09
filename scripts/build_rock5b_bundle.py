@@ -1,5 +1,6 @@
 import argparse
 import datetime
+import fnmatch
 import json
 import os
 import re
@@ -50,6 +51,12 @@ def discover_available_modules(ws_dir: Path) -> set[str]:
     return found
 
 
+def _matches_case_filter(cid: str, case_filter: set[str] | None) -> bool:
+    if not case_filter:
+        return True
+    return any(cid == pat or fnmatch.fnmatchcase(cid, pat) for pat in case_filter)
+
+
 def load_cases(
     module_dir: Path,
     suites: list[str],
@@ -64,7 +71,7 @@ def load_cases(
             app_dir = module_dir / "cases" / "smoke" / "hello_world"
             doc = yaml.safe_load((app_dir / "sample.yaml").read_text(encoding="utf-8"))
             for cid, spec in (doc.get("tests") or {}).items():
-                if case_filter and cid not in case_filter:
+                if not _matches_case_filter(cid, case_filter):
                     continue
                 selected.append(
                     {
@@ -91,7 +98,7 @@ def load_cases(
             raise FileNotFoundError(f"Suite tests.yaml not found: {tests_yaml}")
         doc = yaml.safe_load(tests_yaml.read_text(encoding="utf-8"))
         for cid, spec in (doc.get("tests") or {}).items():
-            if case_filter and cid not in case_filter:
+            if not _matches_case_filter(cid, case_filter):
                 continue
             if cid in EXCLUDED_ROCK5B_CASES:
                 continue

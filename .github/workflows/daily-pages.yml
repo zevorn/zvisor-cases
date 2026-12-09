@@ -113,6 +113,8 @@ jobs:
             ${SUBSET_ARG} \
             --no-detailed-test-id || true
           test -f "out-${{ matrix.id }}/twister.json"
+          python3 zvisor_cases/scripts/collect_twister_logs.py \
+            --twister-out "out-${{ matrix.id }}"
 
       - name: Show ccache statistics
         if: always()
@@ -125,6 +127,7 @@ jobs:
           name: daily-twister-${{ matrix.id }}
           path: |
             ws/out-${{ matrix.id }}/twister.json
+            ws/out-${{ matrix.id }}/logs.json
             ws/out-${{ matrix.id }}/zephyr_sha.txt
           if-no-files-found: warn
           retention-days: 30
@@ -159,11 +162,13 @@ jobs:
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
             -o prev_history.json || echo "[]" > prev_history.json
 
-      - name: Fetch published latest.json when rebuilding Pages UI only
+      - name: Fetch published latest.json and logs archive when rebuilding Pages UI only
         if: inputs.pages_only == true
         run: |
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
             -o prev_latest.json || true
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/logs.tar.gz" \
+            -o prev_logs.tar.gz || true
 
       - name: Generate static Pages dashboard and job summary
         run: |
@@ -183,6 +188,9 @@ jobs:
             if [ -f "prev_latest.json" ]; then
               REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
             fi
+            if [ -f "prev_logs.tar.gz" ]; then
+              REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)
+            fi
             python3 scripts/build_pages.py \
               "${REUSE_ARGS[@]}" \
               "${HW_ARGS[@]}" \
@@ -194,6 +202,11 @@ jobs:
             echo "No twister.json artifacts found."
             exit 1
           fi
+          LOG_JSONS=$(find reports -name logs.json | sort || true)
+          LOG_ARGS=()
+          if [ -n "${LOG_JSONS}" ]; then
+            LOG_ARGS=(--logs-jsons ${LOG_JSONS})
+          fi
           SHA_FILE=$(find reports -name zephyr_sha.txt | head -n 1)
           ZEPHYR_SHA="unknown"
           if [ -n "${SHA_FILE}" ] && [ -f "${SHA_FILE}" ]; then
@@ -202,6 +215,7 @@ jobs:
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           python3 scripts/build_pages.py \
             --twister-jsons ${JSONS} \
+            "${LOG_ARGS[@]}" \
             --history-in prev_history.json \
             "${HW_ARGS[@]}" \
             --out-dir site \

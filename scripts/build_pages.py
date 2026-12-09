@@ -1,6 +1,8 @@
 import argparse
 import datetime
 import json
+import re
+import tarfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -526,9 +528,10 @@ const I18N = {
     kvBuildTime: "Build Time",
     kvReason: "Reason",
     kvRepro: "Reproduce",
-    kvLog: "Serial Output",
+    kvLog: "Execution Output",
     kvBoard: "Hardware",
     kvRunner: "Runner",
+    logEmpty: "No output captured",
     copy: "Copy",
     copied: "Copied",
     notFound: "Case not found",
@@ -590,9 +593,10 @@ const I18N = {
     kvBuildTime: "编译耗时",
     kvReason: "原因",
     kvRepro: "复现命令",
-    kvLog: "串口日志",
+    kvLog: "执行输出",
     kvBoard: "硬件板卡",
     kvRunner: "运行宿主机",
+    logEmpty: "暂无捕获输出",
     copy: "复制",
     copied: "已复制",
     notFound: "未找到该用例",
@@ -1050,10 +1054,14 @@ function renderCaseDetail(plat, name) {
   if (c.runner_host) rows.push([l.kvRunner, esc(c.runner_host)]);
   if (c.reason) rows.push([l.kvReason, esc(c.reason)]);
 
-  const logSection = c.log_tail
+  const hasLog = Boolean(c.log_file || c.log_tail);
+  const logSection = hasLog
     ? `<div class="section">
-        <div class="section-head"><span>${l.kvLog}</span></div>
-        <pre class="log-block">${esc(c.log_tail)}</pre>
+        <div class="section-head">
+          <span>${l.kvLog}</span>
+          <button id="copy-log" class="copy-btn" type="button">${l.copy}</button>
+        </div>
+        <pre id="case-log" class="log-block">${c.log_tail ? esc(c.log_tail) : esc(l.loading)}</pre>
       </div>`
     : "";
 
@@ -1082,6 +1090,32 @@ function renderCaseDetail(plat, name) {
       setTimeout(() => { btn.textContent = t().copy; }, 1200);
     } catch (_) {}
   });
+
+  if (hasLog) {
+    const logEl = document.getElementById("case-log");
+    const copyLogBtn = document.getElementById("copy-log");
+    if (c.log_file && !c.log_tail) {
+      fetch(c.log_file)
+        .then(res => (res.ok ? res.text() : Promise.reject(res.status)))
+        .then(txt => {
+          if (document.getElementById("case-log") === logEl) {
+            logEl.textContent = txt || t().logEmpty;
+          }
+        })
+        .catch(() => {
+          if (document.getElementById("case-log") === logEl) {
+            logEl.textContent = t().logEmpty;
+          }
+        });
+    }
+    copyLogBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(logEl.textContent || "");
+        copyLogBtn.textContent = t().copied;
+        setTimeout(() => { copyLogBtn.textContent = t().copy; }, 1200);
+      } catch (_) {}
+    });
+  }
 }
 
 function route() {
@@ -1182,6 +1216,30 @@ init().catch(err => {
 """
 
 
+def sanitize_slug(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", value).strip("_") or "item"
+
+
+def load_logs_maps(log_json_paths: list[Path]) -> dict[tuple[str, str], str]:
+    merged: dict[tuple[str, str], str] = {}
+    for lp in log_json_paths:
+        if not lp.is_file():
+            continue
+        try:
+            raw = json.loads(lp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(raw, dict):
+            continue
+        for key, text in raw.items():
+            if not isinstance(text, str) or not text.strip():
+                continue
+            if "|" in key:
+                raw_plat, name = key.split("|", 1)
+                merged[(name, normalize_platform(raw_plat))] = text
+    return merged
+
+
 def normalize_platform(raw_plat: str) -> str:
     raw = (raw_plat or "").strip()
     if raw in ("el2", "smp_el2"):
@@ -1229,6 +1287,8 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 item["extra_args"] = ts["extra_args"]
             if ts.get("log_tail"):
                 item["log_tail"] = ts["log_tail"]
+            elif ts.get("log"):
+                item["log_tail"] = str(ts["log"])
             board_id = ts.get("board_id") or env.get("board_id") or (extra_case_meta or {}).get("board_id")
             runner_host = ts.get("runner_host") or env.get("host") or (extra_case_meta or {}).get("runner_host")
             if board_id:
@@ -1345,11 +1405,55 @@ def update_history(history_in: Path | None, latest: dict) -> list[dict]:
     return sorted(history, key=lambda h: h.get("date", ""))[-90:]
 
 
+def materialize_case_logs(
+    cases: list[dict],
+    out_dir: Path,
+    logs_map: dict[tuple[str, str], str],
+    reuse_logs_tar: Path | None,
+) -> int:
+    logs_root = out_dir / "data" / "logs"
+    logs_root.mkdir(parents=True, exist_ok=True)
+
+    if reuse_logs_tar and reuse_logs_tar.is_file():
+        try:
+            with tarfile.open(reuse_logs_tar, "r:*") as tf:
+                tf.extractall(out_dir / "data")
+        except Exception:
+            pass
+
+    written = 0
+    for c in cases:
+        key = (c["name"], c["platform"])
+        text = logs_map.get(key) or c.pop("log_tail", None)
+        rel_path = f"data/logs/{sanitize_slug(c['platform'])}/{sanitize_slug(c['name'])}.log"
+        dst = out_dir / rel_path
+        if isinstance(text, str) and text.strip():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(text, encoding="utf-8")
+            c["log_file"] = rel_path
+            written += 1
+        elif dst.is_file():
+            c["log_file"] = rel_path
+            written += 1
+        elif c.get("log_file") and (out_dir / c["log_file"]).is_file():
+            written += 1
+        else:
+            c.pop("log_file", None)
+
+    if written > 0:
+        tar_dst = out_dir / "data" / "logs.tar.gz"
+        with tarfile.open(tar_dst, "w:gz") as tf:
+            tf.add(logs_root, arcname="logs")
+    return written
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--twister-jsons", nargs="+", type=Path, default=None)
     parser.add_argument("--reuse-latest", type=Path, default=None)
     parser.add_argument("--merge-twister-jsons", nargs="+", type=Path, default=None)
+    parser.add_argument("--logs-jsons", nargs="+", type=Path, default=None)
+    parser.add_argument("--reuse-logs-tar", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--history-in", type=Path, default=None)
     parser.add_argument("--zephyr-sha", default="unknown")
@@ -1422,6 +1526,8 @@ def main() -> None:
 
     data_dir = args.out_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
+    logs_map = load_logs_maps(args.logs_jsons or [])
+    logs_count = materialize_case_logs(cases, args.out_dir, logs_map, args.reuse_logs_tar)
     (data_dir / "latest.json").write_text(json.dumps(latest, indent=2), encoding="utf-8")
     (data_dir / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
     (args.out_dir / "index.html").write_text(HTML_TEMPLATE, encoding="utf-8")
@@ -1432,7 +1538,7 @@ def main() -> None:
     print(
         f"Built unified static Pages site in {args.out_dir}: "
         f"{s['passed']}/{s['total']} passed ({s['pass_rate']}%), "
-        f"platforms={plats}, history entries={len(history)}"
+        f"platforms={plats}, logs={logs_count}, history entries={len(history)}"
     )
 
 

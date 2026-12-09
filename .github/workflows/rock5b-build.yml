@@ -1,0 +1,110 @@
+name: Build Radxa ROCK 5B+ Bundle
+
+on:
+  schedule:
+    # Build daily at 18:30 UTC (02:30 UTC+8) after QEMU daily regression starts
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: Space-separated suites to build (e.g. "smoke arch" or "smoke arch kernel")
+        type: string
+        required: false
+        default: "smoke arch"
+      max_cases:
+        description: Optional cap on number of cases (0 = unlimited)
+        type: string
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rock5b-build
+  cancel-in-progress: true
+
+jobs:
+  build-rock5b:
+    name: Build ROCK 5B+ ZVisor Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout zvisor-cases into workspace
+        uses: actions/checkout@v4
+        with:
+          path: ws/zvisor_cases
+
+      - name: Setup ZVisor Zephyr environment
+        id: env
+        uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+        with:
+          ccache-key: rock5b-build
+
+      - name: Build ROCK 5B+ ZVisor binary bundle
+        working-directory: ws
+        run: |
+          set -euo pipefail
+          SUITES="${{ inputs.suites || 'smoke arch' }}"
+          MAX_CASES="${{ inputs.max_cases || '0' }}"
+          EXTRA_ARGS=()
+          if [ "${MAX_CASES}" != "0" ] && [ -n "${MAX_CASES}" ]; then
+            EXTRA_ARGS+=(--max-cases "${MAX_CASES}")
+          fi
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          python3 zvisor_cases/scripts/build_rock5b_bundle.py \
+            --zephyr-dir zephyr \
+            --module-dir zvisor_cases \
+            --out-dir rock5b-bundle \
+            --tar-out zvisor-rock5b-bundle.tar.gz \
+            --suites ${SUITES} \
+            --zephyr-sha "${{ steps.env.outputs.zephyr-sha }}" \
+            --repo-sha "${GITHUB_SHA}" \
+            --run-url "${RUN_URL}" \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Show ccache statistics
+        if: always()
+        run: ccache -s || true
+
+      - name: Upload ROCK 5B+ bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zvisor-rock5b-bundle
+          path: |
+            ws/zvisor-rock5b-bundle.tar.gz
+            ws/rock5b-bundle/manifest.json
+          retention-days: 14
+
+      - name: Publish rolling release (rock5b-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES=$(python3 -c '
+          import json
+          m = json.load(open("ws/rock5b-bundle/manifest.json"))
+          s = m["summary"]
+          print(f"Radxa ROCK 5B+ (`{m[\"board\"]}`) ZVisor bundle")
+          print(f"- Built: {s[\"built\"]}/{s[\"total\"]} ({s[\"error\"]} errors)")
+          print(f"- Suites: {\", \".join(m[\"suites\"])}")
+          print(f"- Zephyr SHA: `{m[\"zephyr_sha\"][:12]}`")
+          print(f"- Cases SHA: `{m[\"repo_sha\"][:12]}`")
+          print(f"- Built at: {m[\"built_at_utc\"]}")
+          ')
+          if gh release view rock5b-latest >/dev/null 2>&1; then
+            gh release upload rock5b-latest \
+              ws/zvisor-rock5b-bundle.tar.gz \
+              ws/rock5b-bundle/manifest.json \
+              --clobber
+            gh release edit rock5b-latest \
+              --title "ROCK 5B+ ZVisor Latest Bundle" \
+              --notes "${NOTES}"
+          else
+            gh release create rock5b-latest \
+              ws/zvisor-rock5b-bundle.tar.gz \
+              ws/rock5b-bundle/manifest.json \
+              --title "ROCK 5B+ ZVisor Latest Bundle" \
+              --notes "${NOTES}" \
+              --prerelease
+          fi

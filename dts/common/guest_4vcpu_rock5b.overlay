@@ -1,0 +1,38 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+&{/cpus} {
+	cpu@1 {
+		compatible = "arm,cortex-a53";
+		reg = <1>;
+		device_type = "cpu";
+		timebase-frequency = <24000000>;
+		enable-method = "psci";
+	};
+
+	cpu@2 {
+		compatible = "arm,cortex-a53";
+		reg = <2>;
+		device_type = "cpu";
+		timebase-frequency = <24000000>;
+		enable-method = "psci";
+	};
+
+	cpu@3 {
+		compatible = "arm,cortex-a53";
+		reg = <3>;
+		device_type = "cpu";
+		timebase-frequency = <24000000>;
+		enable-method = "psci";
+	};
+};
+
+&gic {
+	reg = <0x0 0x08000000 0x0 0x00010000>,
+	      <0x0 0x080a0000 0x0 0x00080000>;
+};
+
+&sram0 {
+	reg = <0x0 0x40000000 0x0 0x01000000>;
+};

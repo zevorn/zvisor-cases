@@ -137,6 +137,15 @@ jobs:
     steps:
       - name: Checkout zvisor-cases
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout hardware results branch (hw-results) if present
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: hw-results
+          path: hw-results
 
       - name: Download all daily suite reports
         if: inputs.pages_only != true
@@ -154,14 +163,29 @@ jobs:
         if: inputs.pages_only == true
         run: |
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
-            -o prev_latest.json
+            -o prev_latest.json || true
 
       - name: Generate static Pages dashboard and job summary
         run: |
+          HW_ARGS=()
+          if [ -f "hw-results/rock5b/twister.json" ]; then
+            HW_ARGS+=(--hw-twister-json hw-results/rock5b/twister.json)
+            if [ -f "hw-results/rock5b/meta.json" ]; then
+              HW_ARGS+=(--hw-meta-json hw-results/rock5b/meta.json)
+            fi
+            if [ -f "hw-results/rock5b/history.json" ]; then
+              HW_ARGS+=(--hw-history-in hw-results/rock5b/history.json)
+            fi
+          fi
+
           if [ "${{ inputs.pages_only }}" = "true" ]; then
+            REUSE_ARGS=()
+            if [ -f "prev_latest.json" ]; then
+              REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
+            fi
             python3 scripts/build_pages.py \
-              --reuse-latest prev_latest.json \
-              --history-in prev_history.json \
+              "${REUSE_ARGS[@]}" \
+              "${HW_ARGS[@]}" \
               --out-dir site
             exit 0
           fi
@@ -179,6 +203,7 @@ jobs:
           python3 scripts/build_pages.py \
             --twister-jsons ${JSONS} \
             --history-in prev_history.json \
+            "${HW_ARGS[@]}" \
             --out-dir site \
             --zephyr-sha "${ZEPHYR_SHA}" \
             --repo-sha "${GITHUB_SHA}" \

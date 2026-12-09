@@ -133,6 +133,30 @@ gh workflow run daily-pages.yml -R zevorn/zvisor-cases
 gh workflow run daily-pages.yml -R zevorn/zvisor-cases -f pages_only=true
 ```
 
+## Radxa ROCK 5B+ Hardware Execution & Dashboard Sync
+
+`zvisor-cases` supports running ZVisor EL2 Hosts with `zvisor_vm` Guests on Radxa ROCK 5B+ (`rock_5b_plus/rk3588/smp`) using RK3588 `uart2` (NS16550, 1500000 bps) passthrough and `minilab`'s `board` CLI:
+
+- **GitHub Actions Bundle Build ([`rock5b-build.yml`](.github/workflows/rock5b-build.yml))**: Builds selected `rock_5b_plus/rk3588/smp` sysbuild images via [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) and publishes `zvisor-rock5b-bundle.tar.gz` to the rolling `rock5b-latest` GitHub Release.
+- **Run on `ulan` via `minilab` with Local Preview & Upstream Sync ([`scripts/run_rock5b_minilab.py`](scripts/run_rock5b_minilab.py))**:
+
+```bash
+# Download the latest ROCK 5B+ bundle, flash/run via minilab, and serve a local preview
+python3 scripts/run_rock5b_minilab.py \
+  --from-release \
+  --board-id radxa-rock-5b-plus-00 \
+  --preview-dir site-preview \
+  --serve-port 8080
+
+# Flash/run and push hardware results to the upstream hw-results branch for GitHub Pages
+python3 scripts/run_rock5b_minilab.py \
+  --from-release \
+  --board-id radxa-rock-5b-plus-00 \
+  --push-results
+```
+
+- **Automatic Pages Sync ([`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml))**: Pushing to `hw-results` automatically merges `rock5b/twister.json` with the published QEMU dashboard and deploys GitHub Pages with a `QEMU` / `ROCK 5B+ (HW)` target switcher.
+
 ## License
 
 Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

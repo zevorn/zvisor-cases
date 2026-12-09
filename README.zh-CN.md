@@ -133,6 +133,30 @@ gh workflow run daily-pages.yml -R zevorn/zvisor-cases
 gh workflow run daily-pages.yml -R zevorn/zvisor-cases -f pages_only=true
 ```
 
+## Radxa ROCK 5B+ 真机运行与看板同步
+
+`zvisor-cases` 支持在 Radxa ROCK 5B+（`rock_5b_plus/rk3588/smp`）上以 EL2 Hypervisor 形态运行 Guest 用例（通过直通 RK3588 `uart2` NS16550 串口 1500000 bps 输出），并配合 `minilab` 的 `board` 命令完成自动烧录、日志采集、本地看板预览与上游同步：
+
+- **GitHub Actions 构建镜像包（[`rock5b-build.yml`](.github/workflows/rock5b-build.yml)）**：使用 [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) 编译选定测试套的 `rock_5b_plus/rk3588/smp` sysbuild 镜像与 `manifest.json`，打包为 `zvisor-rock5b-bundle.tar.gz` 并发布至滚动 Release `rock5b-latest`。
+- **在 `ulan` 上下载、烧录运行与本地预览（[`scripts/run_rock5b_minilab.py`](scripts/run_rock5b_minilab.py)）**：
+
+```bash
+# 从 GitHub Release 下载最新 ROCK 5B+ 镜像包，通过 minilab board 烧录运行并生成本地预览
+python3 scripts/run_rock5b_minilab.py \
+  --from-release \
+  --board-id radxa-rock-5b-plus-00 \
+  --preview-dir site-preview \
+  --serve-port 8080
+
+# 运行完成后将真机结果自动推送到上游 hw-results 分支，触发 GitHub Pages 合并渲染
+python3 scripts/run_rock5b_minilab.py \
+  --from-release \
+  --board-id radxa-rock-5b-plus-00 \
+  --push-results
+```
+
+- **自动合并渲染（[`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml)）**：推送至 `hw-results` 分支后自动复用已发布的 QEMU 数据并合并 `rock5b/twister.json`，在 GitHub Pages 顶部提供 `QEMU` / `ROCK 5B+ (HW)` 切换视图。
+
 ## 许可证
 
 采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 开源许可协议。

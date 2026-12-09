@@ -8,4 +8,26 @@ config ZVISOR_CASES_MODULE
 	help
 	  Enable shared helpers provided by the zvisor_cases out-of-tree module.
 
+config ZVISOR_CASES_ROCK5B_EL2
+	bool "Enable EL2 hypervisor contract for Radxa ROCK 5B+"
+	depends on BOARD_ROCK_5B_PLUS_RK3588_SMP
+	select ARM64_KERNEL_EL2_SUPPORTED
+	help
+	  Select ARM64_KERNEL_EL2_SUPPORTED when booting Zephyr on Radxa ROCK 5B+
+	  at Non-secure EL2 as a ZVisor Host.
+
+config ZVISOR_CASES_GUEST_ROCK5B
+	bool "Enable Radxa ROCK 5B+ passthrough IRQ range for zvisor_vm Guest"
+	depends on SOC_ZVISOR_ARM64
+	help
+	  Raise NUM_IRQS on zvisor_vm to cover RK3588 UART2 passthrough SPI 333
+	  (INTID 365).
+
 endmenu
+
+if ZVISOR_CASES_GUEST_ROCK5B
+
+config NUM_IRQS
+	int "Number of IRQs for ROCK 5B+ ZVisor Guest"
+
+endif

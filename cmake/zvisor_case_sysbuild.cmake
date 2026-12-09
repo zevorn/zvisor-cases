@@ -128,6 +128,21 @@ function(zvisor_case_add_upstream_guest)
   endif()
 
   zvisor_sysbuild_add_guest(${_guest_args})
+
+  # Mirror Guest log_dictionary.json into the Host zephyr output directory so
+  # upstream dictionary-logging pytests locate it under app_build_dir/zephyr/.
+  get_filename_component(_zvc_helper_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}" ABSOLUTE)
+  ExternalProject_Get_Property("${arg_APPLICATION}" BINARY_DIR)
+  add_custom_target("${arg_APPLICATION}_copy_log_dict"
+    COMMAND "${CMAKE_COMMAND}"
+      "-DSRC=${BINARY_DIR}/zephyr/log_dictionary.json"
+      "-DDST=${CMAKE_BINARY_DIR}/${DEFAULT_IMAGE}/zephyr/log_dictionary.json"
+      -P "${_zvc_helper_dir}/copy_if_exists.cmake"
+    COMMENT "Mirroring Guest log_dictionary.json if present"
+    VERBATIM
+  )
+  add_dependencies("${arg_APPLICATION}_copy_log_dict" "${arg_APPLICATION}")
+  add_dependencies("${DEFAULT_IMAGE}" "${arg_APPLICATION}_copy_log_dict")
 endfunction()
 
 # Parametric sysbuild entry point driven by Twister extra_args:

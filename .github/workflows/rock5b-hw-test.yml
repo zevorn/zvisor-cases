@@ -25,17 +25,12 @@ on:
         required: false
         default: ""
       merge_results:
-        description: Merge into existing hw-results instead of replacing (recommended for partial runs)
+        description: Merge into existing published ROCK 5B+ results instead of replacing the platform
         type: boolean
         required: false
         default: true
-      sync_every:
-        description: Checkpoint and sync results every N cases (0 = sync only at end)
-        type: string
-        required: false
-        default: "25"
-      push_results:
-        description: Push results to hw-results branch to update GitHub Pages
+      publish_pages:
+        description: Update GitHub Pages with the new hardware results
         type: boolean
         required: false
         default: true
@@ -46,7 +41,9 @@ on:
         default: "1.0"
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: rock5b-hw-board
@@ -112,12 +109,14 @@ jobs:
     if: ${{ always() && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
     runs-on: [self-hosted, linux, arm64, rock5b-hw]
     environment: rock5b-hw
+    permissions:
+      contents: read
     timeout-minutes: 420
     steps:
       - name: Checkout zvisor-cases
         uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Download custom bundle artifact
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'build' }}
@@ -132,9 +131,6 @@ jobs:
           INPUT_SOURCE: ${{ inputs.source || 'release' }}
           INPUT_SUITES: ${{ inputs.suites || '' }}
           INPUT_CASES: ${{ inputs.cases || '' }}
-          INPUT_MERGE: ${{ inputs.merge_results }}
-          INPUT_SYNC_EVERY: ${{ inputs.sync_every || '25' }}
-          INPUT_PUSH: ${{ inputs.push_results }}
           INPUT_TIMEOUT_MULT: ${{ inputs.timeout_multiplier || '1.0' }}
         run: |
           set -euo pipefail
@@ -163,20 +159,6 @@ jobs:
             ARGS+=(--cases "${CASE_LIST[@]}")
           fi
 
-          if [ "${EVENT_NAME}" = "schedule" ]; then
-            ARGS+=(--push-results --sync-every 25 --merge-remote)
-          else
-            if [ "${INPUT_PUSH}" = "true" ]; then
-              ARGS+=(--push-results)
-            fi
-            if [ "${INPUT_MERGE}" = "true" ]; then
-              ARGS+=(--merge-remote)
-            fi
-            if [ -n "${INPUT_SYNC_EVERY}" ] && [ "${INPUT_SYNC_EVERY}" != "0" ]; then
-              ARGS+=(--sync-every "${INPUT_SYNC_EVERY}")
-            fi
-          fi
-
           python3 scripts/run_rock5b_minilab.py "${ARGS[@]}"
 
       - name: Upload hardware run logs and results
@@ -186,3 +168,71 @@ jobs:
           name: rock5b-hw-results-${{ github.run_id }}
           path: rock5b-results
           retention-days: 7
+
+  publish-pages:
+    name: Update GitHub Pages (QEMU + ROCK 5B+)
+    needs: [run-on-hardware]
+    if: ${{ needs.run-on-hardware.result == 'success' && (github.event_name == 'schedule' || inputs.publish_pages == true) }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout zvisor-cases (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download hardware run results
+        uses: actions/download-artifact@v4
+        with:
+          name: rock5b-hw-results-${{ github.run_id }}
+          path: rock5b-results
+
+      - name: Fetch published Pages state (latest.json, history.json, logs.tar.gz)
+        run: |
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
+            -o prev_latest.json || true
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
+            -o prev_history.json || echo "[]" > prev_history.json
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/logs.tar.gz" \
+            -o prev_logs.tar.gz || true
+
+      - name: Merge hardware results into static Pages dashboard
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MERGE: ${{ inputs.merge_results }}
+        run: |
+          set -euo pipefail
+          REUSE_ARGS=()
+          if [ -f "prev_latest.json" ]; then
+            REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
+          fi
+          if [ -f "prev_logs.tar.gz" ]; then
+            REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)
+          fi
+          MERGE_ARGS=()
+          if [ "${EVENT_NAME}" != "schedule" ] && [ "${INPUT_MERGE}" = "true" ]; then
+            MERGE_ARGS=(--merge-cases)
+          fi
+          HW_ARGS=(--hw-twister-json rock5b-results/twister.json)
+          if [ -f "rock5b-results/meta.json" ]; then
+            HW_ARGS+=(--hw-meta-json rock5b-results/meta.json)
+          fi
+          python3 scripts/build_pages.py \
+            "${REUSE_ARGS[@]}" \
+            "${MERGE_ARGS[@]}" \
+            "${HW_ARGS[@]}" \
+            --out-dir site
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

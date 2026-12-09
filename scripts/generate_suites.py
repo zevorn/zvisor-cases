@@ -97,10 +97,17 @@ EXCLUDED_CASE_NAMES = {
     "testing.ztest.error_hook",
     "llext.writable_mpu",
     "llext.writable_mpu.pmp_granularity_128",
-    "arch.common.timing.smp",
     "portability.posix.c_lib_ext.picolibc",
+}
+
+# Hardware-sensitive timing, timer jitter, IPI wake, and spinlock fairness cases
+# that are unreliable under QEMU TCG emulation; keep enabled on real ROCK 5B+ hardware.
+QEMU_EXCLUDED_CASE_NAMES = {
+    "arch.common.timing.smp",
     "kernel.ipi_optimize.smp_idle",
+    "kernel.ipi_optimize.smp_idle_metairq",
     "kernel.multiprocessing.spinlock_fairness",
+    "kernel.timer.timer",
 }
 
 NET_SOCKETS_SERVICE_SELECTORS = (
@@ -745,6 +752,11 @@ def write_suite_boilerplate(suite_dir: Path, suite_name: str, host_prj_conf: str
             "#include <host_vm0_2vcpu_uart_spi219.dtsi>\n",
             encoding="utf-8",
         )
+        (boards_dir / "host_rock5b_2vcpu_irq_affinity.overlay").write_text(
+            "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
+            "#include <host_vm0_2vcpu_uart_spi507_rock5b.dtsi>\n",
+            encoding="utf-8",
+        )
 
 
 def sync_rock5b_platforms(module_dir: Path) -> None:
@@ -884,13 +896,16 @@ def main() -> None:
             ]
             guest_extra_cfgs.append("CONFIG_MP_MAX_NUM_CPUS=4")
 
-        platforms = [host_platform]
-        if rel_path != "tests/arch/arm64/arm64_irq_affinity":
-            platforms.append("rock_5b_plus/rk3588/smp")
+        if name in QEMU_EXCLUDED_CASE_NAMES:
+            platforms = ["rock_5b_plus/rk3588/smp"]
+            integration_plats = ["rock_5b_plus/rk3588/smp"]
+        else:
+            platforms = [host_platform, "rock_5b_plus/rk3588/smp"]
+            integration_plats = [host_platform]
         entry: dict = {
             "sysbuild": True,
             "platform_allow": platforms,
-            "integration_platforms": [host_platform],
+            "integration_platforms": integration_plats,
         }
         if spec.get("timeout"):
             entry["timeout"] = int(spec["timeout"])
@@ -916,7 +931,7 @@ def main() -> None:
 
         entry["extra_args"] = extra_args
 
-        if profile == "4vcpu_smp":
+        if profile == "4vcpu_smp" and name not in QEMU_EXCLUDED_CASE_NAMES:
             entry["extra_configs"] = [
                 "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=5"
             ]
@@ -924,7 +939,9 @@ def main() -> None:
                 "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:DTC_OVERLAY_FILE=boards/host_4vcpu.overlay"
             )
         if rel_path == "tests/arch/arm64/arm64_irq_affinity":
-            entry["extra_args"].append("DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay")
+            entry["extra_args"].append(
+                "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay"
+            )
 
         tier_code = rec["tier"].split("_", 1)[0].lower()
         tier_major = "tier-a" if tier_code.startswith("a") else "tier-b"

@@ -1,0 +1,188 @@
+name: Run Radxa ROCK 5B+ Hardware Tests
+
+on:
+  schedule:
+    # Run daily hardware regression at 20:00 UTC (04:00 UTC+8), after rock5b-build.yml
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Binary source ("release" = latest rock5b-latest release, "build" = fresh cloud build for selected suites/cases)
+        type: choice
+        required: true
+        default: release
+        options:
+          - release
+          - build
+      suites:
+        description: Optional space-separated suites filter (e.g. "smoke arch" or "kernel"; empty = all suites)
+        type: string
+        required: false
+        default: ""
+      cases:
+        description: Optional space-separated case names or globs (e.g. "zvisor.arch.arm64.irq_affinity" or "zvisor.arch.arm64.*")
+        type: string
+        required: false
+        default: ""
+      merge_results:
+        description: Merge into existing hw-results instead of replacing (recommended for partial runs)
+        type: boolean
+        required: false
+        default: true
+      sync_every:
+        description: Checkpoint and sync results every N cases (0 = sync only at end)
+        type: string
+        required: false
+        default: "25"
+      push_results:
+        description: Push results to hw-results branch to update GitHub Pages
+        type: boolean
+        required: false
+        default: true
+      timeout_multiplier:
+        description: Per-case hardware timeout multiplier
+        type: string
+        required: false
+        default: "1.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rock5b-hw-board
+  cancel-in-progress: false
+
+jobs:
+  build-custom:
+    name: Cloud Build Custom ROCK 5B+ Selection
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'build' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout zvisor-cases into workspace
+        uses: actions/checkout@v4
+        with:
+          path: ws/zvisor_cases
+
+      - name: Setup ZVisor Zephyr environment
+        id: env
+        uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
+        with:
+          ccache-key: rock5b-custom
+
+      - name: Build selected ROCK 5B+ cases
+        working-directory: ws
+        env:
+          INPUT_SUITES: ${{ inputs.suites }}
+          INPUT_CASES: ${{ inputs.cases }}
+          ZEPHYR_SHA: ${{ steps.env.outputs.zephyr-sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_SUITES}" ]; then
+            read -r -a SUITE_ARGS <<< "${INPUT_SUITES}"
+          else
+            SUITE_ARGS=(smoke arch kernel ztest drivers lib subsys net benchmarks samples)
+          fi
+          CASE_ARGS=()
+          if [ -n "${INPUT_CASES}" ]; then
+            read -r -a CASE_LIST <<< "${INPUT_CASES}"
+            CASE_ARGS=(--cases "${CASE_LIST[@]}")
+          fi
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          python3 zvisor_cases/scripts/build_rock5b_bundle.py \
+            --zephyr-dir zephyr \
+            --module-dir zvisor_cases \
+            --out-dir custom-bundle \
+            --suites "${SUITE_ARGS[@]}" \
+            "${CASE_ARGS[@]}" \
+            --zephyr-sha "${ZEPHYR_SHA}" \
+            --repo-sha "${GITHUB_SHA}" \
+            --run-url "${RUN_URL}"
+
+      - name: Upload custom ROCK 5B+ bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rock5b-custom-bundle
+          path: ws/custom-bundle
+          retention-days: 3
+
+  run-on-hardware:
+    name: Run ROCK 5B+ Hardware Tests (ulan)
+    needs: [build-custom]
+    if: ${{ always() && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
+    runs-on: [self-hosted, linux, arm64, rock5b-hw]
+    environment: rock5b-hw
+    timeout-minutes: 420
+    steps:
+      - name: Checkout zvisor-cases
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download custom bundle artifact
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'build' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: rock5b-custom-bundle
+          path: .work-ci-bundle
+
+      - name: Execute tests on radxa-rock-5b-plus-00
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SOURCE: ${{ inputs.source || 'release' }}
+          INPUT_SUITES: ${{ inputs.suites || '' }}
+          INPUT_CASES: ${{ inputs.cases || '' }}
+          INPUT_MERGE: ${{ inputs.merge_results }}
+          INPUT_SYNC_EVERY: ${{ inputs.sync_every || '25' }}
+          INPUT_PUSH: ${{ inputs.push_results }}
+          INPUT_TIMEOUT_MULT: ${{ inputs.timeout_multiplier || '1.0' }}
+        run: |
+          set -euo pipefail
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          ARGS=(
+            --board-id radxa-rock-5b-plus-00
+            --out-dir rock5b-results
+            --work-dir .work-ci-run
+            --run-url "${RUN_URL}"
+            --timeout-multiplier "${INPUT_TIMEOUT_MULT}"
+          )
+
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${INPUT_SOURCE}" = "build" ]; then
+            ARGS+=(--bundle-dir .work-ci-bundle)
+          else
+            ARGS+=(--from-release)
+          fi
+
+          if [ -n "${INPUT_SUITES}" ]; then
+            read -r -a SUITE_LIST <<< "${INPUT_SUITES}"
+            ARGS+=(--suites "${SUITE_LIST[@]}")
+          fi
+
+          if [ -n "${INPUT_CASES}" ]; then
+            read -r -a CASE_LIST <<< "${INPUT_CASES}"
+            ARGS+=(--cases "${CASE_LIST[@]}")
+          fi
+
+          if [ "${EVENT_NAME}" = "schedule" ]; then
+            ARGS+=(--push-results --sync-every 25 --merge-remote)
+          else
+            if [ "${INPUT_PUSH}" = "true" ]; then
+              ARGS+=(--push-results)
+            fi
+            if [ "${INPUT_MERGE}" = "true" ]; then
+              ARGS+=(--merge-remote)
+            fi
+            if [ -n "${INPUT_SYNC_EVERY}" ] && [ "${INPUT_SYNC_EVERY}" != "0" ]; then
+              ARGS+=(--sync-every "${INPUT_SYNC_EVERY}")
+            fi
+          fi
+
+          python3 scripts/run_rock5b_minilab.py "${ARGS[@]}"
+
+      - name: Upload hardware run logs and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rock5b-hw-results-${{ github.run_id }}
+          path: rock5b-results
+          retention-days: 7

@@ -5,6 +5,7 @@ menu "ZVisor Out-of-Tree Cases Module"
 config ZVISOR_CASES_MODULE
 	bool "Enable ZVisor out-of-tree cases module"
 	default n
+	select ZVISOR_ARM64_NATIVE_WFI if ZVISOR_ARM64
 	help
 	  Enable shared helpers provided by the zvisor_cases out-of-tree module.
 

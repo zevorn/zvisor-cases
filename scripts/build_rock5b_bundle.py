@@ -109,6 +109,11 @@ def load_cases(
             parsed_args: dict[str, str] = {}
             cleaned_args: list[str] = []
             for item in raw_extra_args:
+                if item.startswith("platform:"):
+                    parts = item.split(":", 2)
+                    if len(parts) != 3 or not parts[1].startswith("rock_5b_plus"):
+                        continue
+                    item = parts[2]
                 if "=" not in item:
                     continue
                 k, v = item.split("=", 1)
@@ -117,11 +122,16 @@ def load_cases(
                 parsed_args[k] = v
                 cleaned_args.append(f"{k}={v}")
 
-            raw_extra_cfgs = [
-                c
-                for c in (spec.get("extra_configs") or [])
-                if not c.startswith("CONFIG_QEMU_")
-            ]
+            raw_extra_cfgs = []
+            for c in (spec.get("extra_configs") or []):
+                if c.startswith("platform:"):
+                    parts = c.split(":", 2)
+                    if len(parts) != 3 or not parts[1].startswith("rock_5b_plus"):
+                        continue
+                    c = parts[2]
+                if c.startswith("CONFIG_QEMU_"):
+                    continue
+                raw_extra_cfgs.append(c)
 
             selected.append(
                 {

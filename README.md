@@ -155,7 +155,7 @@ python3 scripts/run_rock5b_minilab.py \
   --push-results
 ```
 
-- **Automatic Pages Sync ([`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml))**: Pushing to `hw-results` automatically merges `rock5b/twister.json` with the published QEMU dashboard and deploys GitHub Pages with a `QEMU` / `ROCK 5B+ (HW)` target switcher.
+- **Automatic Pages Sync ([`hw-results-pages.yml`](.github/workflows/hw-results-pages.yml))**: Pushing to `hw-results` merges `rock5b/twister.json` with the published QEMU results into one unified `latest.json`, displaying all cases together and filtering by `qemu_cortex_a53/el2`, `qemu_cortex_a53/smp_el2`, or `rock_5b_plus/rk3588/smp`.
 
 ## License
 

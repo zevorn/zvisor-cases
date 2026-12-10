@@ -1548,12 +1548,16 @@ def main() -> None:
             try:
                 prev_doc = json.loads(args.preserve_other_platforms.read_text(encoding="utf-8"))
                 base_plats = {c["platform"] for c in base_cases}
+                base_has_qemu = any("qemu" in p.lower() for p in base_plats)
                 preserved = []
                 for c in prev_doc.get("cases") or []:
                     norm = dict(c)
                     norm["platform"] = normalize_platform(norm.get("platform", ""))
-                    if norm["platform"] not in base_plats:
-                        preserved.append(norm)
+                    if norm["platform"] in base_plats:
+                        continue
+                    if base_has_qemu and "qemu" in norm["platform"].lower():
+                        continue
+                    preserved.append(norm)
                 base_cases = preserved + base_cases
             except Exception:
                 pass

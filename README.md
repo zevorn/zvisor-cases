@@ -28,7 +28,7 @@
 
 ---
 
-**zvisor-cases** is an out-of-tree Zephyr module and Sysbuild regression harness targeting [zevorn/zephyr (`zvisor` branch)](https://github.com/zevorn/zephyr/tree/zvisor). Without modifying upstream Zephyr test sources, it wraps existing `tests/`, `samples/`, and `benchmarks/` into `zvisor_vm` Guest images, executes them on QEMU AArch64 EL2 (`qemu_cortex_a53/el2` and `qemu_cortex_a53/smp_el2`) via Twister, and publishes daily pass-rate trends to GitHub Pages.
+**zvisor-cases** is an out-of-tree Zephyr module and Sysbuild regression harness targeting [zevorn/zephyr (`zvisor` branch)](https://github.com/zevorn/zephyr/tree/zvisor). Without modifying upstream Zephyr test sources, it wraps existing `tests/`, `samples/`, and `benchmarks/` into `zvisor_vm` Guest images, executes them on QEMU AArch64 SMP EL2 (`qemu_cortex_a53/smp_el2`) via Twister, and publishes daily pass-rate trends to GitHub Pages.
 
 ## Architecture
 
@@ -36,7 +36,7 @@
 flowchart LR
     U["Upstream Zephyr<br/>tests / samples / benchmarks"] --> S["Sysbuild Wrapper<br/>zvisor_case_sysbuild.cmake"]
     P["Guest Profiles<br/>1/2/4 vCPU · MMU · Userspace · FPU · UART IRQ"] --> S
-    H["Minimal ZVisor Host<br/>qemu_cortex_a53/{el2,smp_el2}"] --> S
+    H["Minimal ZVisor Host<br/>qemu_cortex_a53/smp_el2"] --> S
     S --> T["Twister + QEMU AArch64 EL2<br/>17 Parallel CI Shards + ccache"]
     T --> R["twister.json Reports"]
     R --> D["GitHub Pages Dashboard<br/>30-Day Trend · Suite Breakdown · Bilingual UI"]
@@ -46,7 +46,7 @@ flowchart LR
 
 - **Zero upstream test patches**: Consumes upstream Zephyr `tests/`, `samples/`, and `benchmarks/` directly via parametric Sysbuild macros in [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake).
 - **Dynamic West manifest**: [`west.yml`](west.yml) tracks `zevorn/zephyr@zvisor` and imports pure-software modules through `name-allowlist` with no pinned commit SHAs.
-- **Deterministic QEMU execution**: Single-vCPU functional suites inherit `CONFIG_QEMU_ICOUNT=y` with a 10 kHz Host wake timer and 100 Hz QEMU Guest tick default; SMP suites run multi-threaded TCG (`CONFIG_QEMU_ICOUNT=n`); `suites/benchmarks` disables `icount` for macro throughput measurement.
+- **SMP EL2 Host architecture**: All ZVisor QEMU suites target `qemu_cortex_a53/qemu_cortex_a53/smp_el2` (`CONFIG_SMP=y`, `CONFIG_QEMU_ICOUNT=n`), keeping CPU 0 dedicated to the Host while pinning 1/2/4 Guest vCPUs onto secondary pCPUs (`CONFIG_MP_MAX_NUM_CPUS=2/3/5`) with a 10 kHz Host timer and 100 Hz QEMU Guest tick default. Hardware-sensitive timing cases are routed exclusively to `rock_5b_plus/rk3588/smp`.
 - **Fast CI with layered caching**: 17 balanced matrix shards backed by static `ccache 4.14.4` (per-shard compiler cache), cached Python virtualenv, cached `west` modules, and cached Zephyr SDK `1.0.1`.
 - **Interactive bilingual dashboard**: Hosted at [zevorn.github.io/zvisor-cases](https://zevorn.github.io/zvisor-cases/?lang=en) with English/Chinese switching, 30-day pass-rate trend chart, clickable suite breakdown, and searchable case-level results.
 
@@ -54,15 +54,15 @@ flowchart LR
 
 | Suite | Path | Scope | Default Host Platform(s) |
 | --- | --- | --- | --- |
-| `arch` | [`suites/arch`](suites/arch) | ARM64 architecture & exception tests | `el2`, `smp_el2` |
-| `benchmarks` | [`suites/benchmarks`](suites/benchmarks) | Kernel, latency, data structure & IPI benchmarks (`icount` off) | `el2`, `smp_el2` |
-| `drivers` | [`suites/drivers`](suites/drivers) | Virtual/emulated drivers (UART, flash simulator, entropy, etc.) | `el2` |
-| `kernel` | [`suites/kernel`](suites/kernel) | Scheduler, timers, IPC, memory protection, SMP & userspace | `el2`, `smp_el2` |
-| `lib` | [`suites/lib`](suites/lib) | C libraries, crypto, JSON, CBOR, data structures & utilities | `el2` |
-| `net` | [`suites/net`](suites/net) | IPv4/IPv6, TCP/UDP, HTTP/TLS, DNS, CoAP & loopback networking | `el2` |
-| `samples` | [`suites/samples`](suites/samples) | Upstream Zephyr samples (shell, logging, pytest, SMP, etc.) | `el2`, `smp_el2` |
-| `subsys` | [`suites/subsys`](suites/subsys) | Logging, shell, settings, filesystems, IPC, tracing & coredump | `el2`, `smp_el2` |
-| `ztest` | [`suites/ztest`](suites/ztest) | ZTest framework self-tests | `el2` |
+| `arch` | [`suites/arch`](suites/arch) | ARM64 architecture & exception tests | `smp_el2`, `rock_5b_plus` |
+| `benchmarks` | [`suites/benchmarks`](suites/benchmarks) | Kernel, latency, data structure & IPI benchmarks | `smp_el2`, `rock_5b_plus` |
+| `drivers` | [`suites/drivers`](suites/drivers) | Virtual/emulated drivers (UART, flash simulator, entropy, etc.) | `smp_el2`, `rock_5b_plus` |
+| `kernel` | [`suites/kernel`](suites/kernel) | Scheduler, timers, IPC, memory protection, SMP & userspace | `smp_el2`, `rock_5b_plus` |
+| `lib` | [`suites/lib`](suites/lib) | C libraries, crypto, JSON, CBOR, data structures & utilities | `smp_el2`, `rock_5b_plus` |
+| `net` | [`suites/net`](suites/net) | IPv4/IPv6, TCP/UDP, HTTP/TLS, DNS, CoAP & loopback networking | `smp_el2`, `rock_5b_plus` |
+| `samples` | [`suites/samples`](suites/samples) | Upstream Zephyr samples (shell, logging, pytest, SMP, etc.) | `smp_el2`, `rock_5b_plus` |
+| `subsys` | [`suites/subsys`](suites/subsys) | Logging, shell, settings, filesystems, IPC, tracing & coredump | `smp_el2`, `rock_5b_plus` |
+| `ztest` | [`suites/ztest`](suites/ztest) | ZTest framework self-tests | `smp_el2`, `rock_5b_plus` |
 
 ## Repository Layout
 
@@ -104,13 +104,12 @@ export ZEPHYR_BASE=$PWD/zephyr
 # Run the hello_world smoke test
 python3 zephyr/scripts/twister -v \
   -O twister-smoke \
-  -p qemu_cortex_a53/qemu_cortex_a53/el2 \
+  -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/cases/smoke/hello_world
 
 # Run a single domain suite (e.g. kernel or benchmarks)
 python3 zephyr/scripts/twister -j "$(nproc)" \
   -O twister-kernel \
-  -p qemu_cortex_a53/qemu_cortex_a53/el2 \
   -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/suites/kernel \
   --no-detailed-test-id
@@ -118,7 +117,6 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 # Run all 9 suites
 python3 zephyr/scripts/twister -j "$(nproc)" \
   -O twister-all \
-  -p qemu_cortex_a53/qemu_cortex_a53/el2 \
   -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/suites \
   --no-detailed-test-id

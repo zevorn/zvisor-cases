@@ -119,7 +119,6 @@ jobs:
             -j "$(nproc)" \
             --timeout-multiplier 3 \
             -O "out-${{ matrix.id }}" \
-            -p qemu_cortex_a53/qemu_cortex_a53/el2 \
             -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
             -T "${TARGET_DIR}" \
             ${SUBSET_ARG} \

@@ -31,7 +31,7 @@ jobs:
         run: |
           python3 zephyr/scripts/twister -v \
             -O twister-smoke \
-            -p qemu_cortex_a53/qemu_cortex_a53/el2 \
+            -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
             -T zvisor_cases/cases/smoke/hello_world \
             --inline-logs
           python3 zephyr/scripts/twister -v \
@@ -135,7 +135,6 @@ jobs:
             -j "$(nproc)" \
             --timeout-multiplier 3 \
             -O "out-${{ matrix.id }}" \
-            -p qemu_cortex_a53/qemu_cortex_a53/el2 \
             -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
             -T "zvisor_cases/suites/${{ matrix.suite }}" \
             ${SUBSET_ARG} \

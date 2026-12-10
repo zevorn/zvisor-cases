@@ -5,10 +5,10 @@ tests:
   zvisor.arch.arm64.early_mem_funcs:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_early_mem_funcs
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -25,10 +25,10 @@ tests:
   zvisor.arch.arm64.esr:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_esr
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -47,10 +47,10 @@ tests:
   zvisor.arch.arm64.fwargs:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_fwargs
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -75,7 +75,6 @@ tests:
     - ZVISOR_GUEST_PROFILE=2vcpu_smp
     - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_irq_affinity_spi219.overlay
     - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_MP_MAX_NUM_CPUS=2
-    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay
     tags:
     - arch
     - arm64
@@ -87,13 +86,15 @@ tests:
     - zvisor
     testcases:
     - arm64_irq_affinity.irq_affinity
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.arch.arm64.isa_features:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_isa_features
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -108,10 +109,10 @@ tests:
   zvisor.arch.arm64.mmu:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_mmu
     - ZVISOR_GUEST_PROFILE=1vcpu_mmu
@@ -130,10 +131,10 @@ tests:
   zvisor.arch.arm64.mmu.userspace:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_mmu
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -156,10 +157,10 @@ tests:
   zvisor.arch.arm64.svc_el0_gate:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/svc_el0_gate
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -177,10 +178,10 @@ tests:
   zvisor.arch.cache.api:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/common/cache
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -199,10 +200,10 @@ tests:
   zvisor.arch.cache.api.minimallibc:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/common/cache
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -223,10 +224,10 @@ tests:
   zvisor.arch.common.cpu_id:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/common/cpu_id
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -264,13 +265,15 @@ tests:
     - arch_cpu_id.arch_num_cpus_within_configured_range
     - arch_cpu_id.arch_proc_id_stable_with_interrupts_locked
     - arch_cpu_id.arch_proc_id_isr_matches_thread
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.arch.common.nocache_init:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/common/nocache_init
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -287,10 +290,10 @@ tests:
   zvisor.arch.common.stack_unwind.arm64:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/common/stack_unwind
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -341,6 +344,8 @@ tests:
       - '<err> os:      5: fp: \w+ lr: \w+'
       - '<err> os: Halting system'
     ignore_faults: true
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.arch.common.stack_unwind.arm64_smp_busy_log:
     sysbuild: true
     platform_allow:
@@ -372,13 +377,15 @@ tests:
       - '<err> os:      5: fp: \w+ lr: \w+'
       - '<err> os: Halting system'
     ignore_faults: true
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.arch.common.stack_unwind.symtab:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/common/stack_unwind
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -403,10 +410,10 @@ tests:
   zvisor.arch.common.timing:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/common/timing
     - ZVISOR_GUEST_PROFILE=1vcpu_fpu
@@ -443,10 +450,10 @@ tests:
   zvisor.arch.arm64.psci:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_psci
     - ZVISOR_GUEST_PROFILE=1vcpu_userspace
@@ -465,10 +472,10 @@ tests:
   zvisor.arch.arm64.high_addr.high_sram_high_vm.picolibc:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_configs:
     - CONFIG_ARM64_PA_BITS_40=y
     - CONFIG_ARM64_VA_BITS_40=y
@@ -490,10 +497,10 @@ tests:
   zvisor.arch.arm64.high_addr.high_sram_high_vm:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_configs:
     - CONFIG_ARM64_PA_BITS_40=y
     - CONFIG_ARM64_VA_BITS_40=y

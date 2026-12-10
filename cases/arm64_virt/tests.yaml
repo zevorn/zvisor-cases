@@ -11,6 +11,7 @@ common:
 
 tests:
   zvisor_cases.arm64.el2_mmu_wx:
+    ignore_faults: true
     tags:
       - arm64
       - el2

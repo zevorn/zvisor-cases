@@ -28,7 +28,7 @@
 
 ---
 
-**zvisor-cases** 是面向 [zevorn/zephyr（`zvisor` 分支）](https://github.com/zevorn/zephyr/tree/zvisor) 的 Zephyr 树外（out-of-tree）模块与 Sysbuild 回归测试框架。它无需修改上游 Zephyr 测试源码，直接将上游 `tests/`、`samples/` 与 `benchmarks/` 封装为 `zvisor_vm` Guest 镜像，通过 Twister 在 QEMU AArch64 EL2（`qemu_cortex_a53/el2` 与 `qemu_cortex_a53/smp_el2`）上自动构建与运行，并每日发布静态回归看板至 GitHub Pages。
+**zvisor-cases** 是面向 [zevorn/zephyr（`zvisor` 分支）](https://github.com/zevorn/zephyr/tree/zvisor) 的 Zephyr 树外（out-of-tree）模块与 Sysbuild 回归测试框架。它无需修改上游 Zephyr 测试源码，直接将上游 `tests/`、`samples/` 与 `benchmarks/` 封装为 `zvisor_vm` Guest 镜像，通过 Twister 在 QEMU AArch64 SMP EL2（`qemu_cortex_a53/smp_el2`）上自动构建与运行，并每日发布静态回归看板至 GitHub Pages。
 
 ## 整体架构
 
@@ -36,7 +36,7 @@
 flowchart LR
     U["上游 Zephyr<br/>tests / samples / benchmarks"] --> S["Sysbuild 封装层<br/>zvisor_case_sysbuild.cmake"]
     P["Guest 配置档<br/>1/2/4 vCPU · MMU · Userspace · FPU · UART IRQ"] --> S
-    H["极简 ZVisor 宿主机<br/>qemu_cortex_a53/{el2,smp_el2}"] --> S
+    H["极简 ZVisor 宿主机<br/>qemu_cortex_a53/smp_el2"] --> S
     S --> T["Twister + QEMU AArch64 EL2<br/>17 路并行 CI 分片 + ccache"]
     T --> R["twister.json 报告"]
     R --> D["GitHub Pages 静态看板<br/>近 30 日趋势 · 分域统计 · 中英双语"]
@@ -46,7 +46,7 @@ flowchart LR
 
 - **零侵入封装上游用例**：通过 [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) 中的参数化 Sysbuild 宏直接引用上游 `tests/`、`samples/` 与 `benchmarks/`。
 - **动态 West 清单**：[`west.yml`](west.yml) 动态跟踪 `zevorn/zephyr@zvisor` 分支，并通过 `name-allowlist` 自动导入所需软件模块，不写死提交哈希。
-- **确定性 QEMU 时钟策略**：单 vCPU 功能套件继承 `CONFIG_QEMU_ICOUNT=y`，配合 Host 10 kHz 唤醒时钟粒度与 QEMU 下 Guest 100 Hz 默认滴答率；SMP 套件保持多线程 TCG（`CONFIG_QEMU_ICOUNT=n`）；`suites/benchmarks` 显式关闭 `icount` 以观测真实吞吐表现。
+- **统一 SMP EL2 宿主机架构**：全部 ZVisor QEMU 套件统一运行在 `qemu_cortex_a53/qemu_cortex_a53/smp_el2`（`CONFIG_SMP=y`、`CONFIG_QEMU_ICOUNT=n`）上，Host 独占 CPU 0，1/2/4 核 Guest vCPU 绑定至从核（`CONFIG_MP_MAX_NUM_CPUS=2/3/5`），配合 Host 10 kHz 时钟与 QEMU 下 Guest 100 Hz 默认滴答率；对时序敏感的用例仅在 `rock_5b_plus/rk3588/smp` 真机执行。
 - **分层缓存加速 CI**：采用 17 路均衡矩阵分片，结合静态 `ccache 4.14.4`（按分片持久化编译缓存）、Python 虚拟环境缓存、`west` 模块目录缓存以及 Zephyr SDK `1.0.1` 缓存。
 - **中英双语在线看板**：部署于 [zevorn.github.io/zvisor-cases](https://zevorn.github.io/zvisor-cases/?lang=zh)，提供中英文即时切换、近 30 日通过率趋势图、可点击筛选的分域汇总及全量用例明细检索。
 
@@ -54,15 +54,15 @@ flowchart LR
 
 | 测试套 | 目录 | 覆盖范围 | 目标宿主机平台 |
 | --- | --- | --- | --- |
-| `arch` | [`suites/arch`](suites/arch) | ARM64 架构、异常与底层原语测试 | `el2`, `smp_el2` |
-| `benchmarks` | [`suites/benchmarks`](suites/benchmarks) | 内核、延迟、数据结构与 IPI 性能基准（关闭 `icount`） | `el2`, `smp_el2` |
-| `drivers` | [`suites/drivers`](suites/drivers) | 虚拟与模拟驱动（UART、Flash 模拟器、熵源等） | `el2` |
-| `kernel` | [`suites/kernel`](suites/kernel) | 调度器、定时器、IPC、内存保护、SMP 与用户态 | `el2`, `smp_el2` |
-| `lib` | [`suites/lib`](suites/lib) | C 标准库、密码学、JSON、CBOR、数据结构与基础库 | `el2` |
-| `net` | [`suites/net`](suites/net) | IPv4/IPv6、TCP/UDP、HTTP/TLS、DNS、CoAP 与回环网络 | `el2` |
-| `samples` | [`suites/samples`](suites/samples) | 上游 Zephyr 示例（Shell、日志、pytest、SMP 等） | `el2`, `smp_el2` |
-| `subsys` | [`suites/subsys`](suites/subsys) | 日志、Shell、Settings、文件系统、IPC、追踪与 Coredump | `el2`, `smp_el2` |
-| `ztest` | [`suites/ztest`](suites/ztest) | ZTest 测试框架自测 | `el2` |
+| `arch` | [`suites/arch`](suites/arch) | ARM64 架构、异常与底层原语测试 | `smp_el2`, `rock_5b_plus` |
+| `benchmarks` | [`suites/benchmarks`](suites/benchmarks) | 内核、延迟、数据结构与 IPI 性能基准 | `smp_el2`, `rock_5b_plus` |
+| `drivers` | [`suites/drivers`](suites/drivers) | 虚拟与模拟驱动（UART、Flash 模拟器、熵源等） | `smp_el2`, `rock_5b_plus` |
+| `kernel` | [`suites/kernel`](suites/kernel) | 调度器、定时器、IPC、内存保护、SMP 与用户态 | `smp_el2`, `rock_5b_plus` |
+| `lib` | [`suites/lib`](suites/lib) | C 标准库、密码学、JSON、CBOR、数据结构与基础库 | `smp_el2`, `rock_5b_plus` |
+| `net` | [`suites/net`](suites/net) | IPv4/IPv6、TCP/UDP、HTTP/TLS、DNS、CoAP 与回环网络 | `smp_el2`, `rock_5b_plus` |
+| `samples` | [`suites/samples`](suites/samples) | 上游 Zephyr 示例（Shell、日志、pytest、SMP 等） | `smp_el2`, `rock_5b_plus` |
+| `subsys` | [`suites/subsys`](suites/subsys) | 日志、Shell、Settings、文件系统、IPC、追踪与 Coredump | `smp_el2`, `rock_5b_plus` |
+| `ztest` | [`suites/ztest`](suites/ztest) | ZTest 测试框架自测 | `smp_el2`, `rock_5b_plus` |
 
 ## 仓库目录
 
@@ -104,13 +104,12 @@ export ZEPHYR_BASE=$PWD/zephyr
 # 运行 hello_world 冒烟用例
 python3 zephyr/scripts/twister -v \
   -O twister-smoke \
-  -p qemu_cortex_a53/qemu_cortex_a53/el2 \
+  -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/cases/smoke/hello_world
 
 # 运行单个分域测试套（例如 kernel 或 benchmarks）
 python3 zephyr/scripts/twister -j "$(nproc)" \
   -O twister-kernel \
-  -p qemu_cortex_a53/qemu_cortex_a53/el2 \
   -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/suites/kernel \
   --no-detailed-test-id
@@ -118,7 +117,6 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 # 运行全量 9 个分域测试套
 python3 zephyr/scripts/twister -j "$(nproc)" \
   -O twister-all \
-  -p qemu_cortex_a53/qemu_cortex_a53/el2 \
   -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/suites \
   --no-detailed-test-id

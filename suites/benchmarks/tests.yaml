@@ -5,10 +5,10 @@ tests:
   zvisor.benchmark.kernel.application:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
@@ -24,10 +24,10 @@ tests:
   zvisor.benchmark.kernel.application.objcore.stats:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
@@ -44,10 +44,10 @@ tests:
   zvisor.benchmark.kernel.application.timeslicing:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
@@ -64,10 +64,10 @@ tests:
   zvisor.benchmark.kernel.application.user:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
@@ -84,10 +84,10 @@ tests:
   zvisor.benchmark.kernel.application.user.objcore.stats:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
@@ -105,10 +105,10 @@ tests:
   zvisor.benchmark.kernel.application.user.timeslicing:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/app_kernel
@@ -126,10 +126,10 @@ tests:
   zvisor.benchmark.data_structure_perf.dlist:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/data_structure_perf/dlist_perf
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -150,10 +150,10 @@ tests:
   zvisor.benchmark.data_structure_perf.rbtree:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/data_structure_perf/rbtree_perf
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -209,6 +209,8 @@ tests:
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Average Wake Latency Cycles:[ ]*[0-9]+(.*)
       - (.*)Maximum Wake Latency Cycles:[ ]*[0-9]+(.*)
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.ipi_metric.idle.optimize:
     sysbuild: true
     platform_allow:
@@ -249,6 +251,8 @@ tests:
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Average Wake Latency Cycles:[ ]*[0-9]+(.*)
       - (.*)Maximum Wake Latency Cycles:[ ]*[0-9]+(.*)
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.ipi_metric.preemptive.broadcast:
     sysbuild: true
     platform_allow:
@@ -286,6 +290,8 @@ tests:
       - (.*)Preemptive Counter Total:[ ]*[0-9]+(.*)
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.ipi_metric.preemptive.optimize:
     sysbuild: true
     platform_allow:
@@ -323,6 +329,8 @@ tests:
       - (.*)Preemptive Counter Total:[ ]*[0-9]+(.*)
       - (.*)IPI Count:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.ipi_metric.primitive.broadcast:
     sysbuild: true
     platform_allow:
@@ -357,6 +365,8 @@ tests:
       - (.*) IPI-Metric(.+) Elapsed Time:[ ]*[0-9]+(.*)
       - (.*)Schedule IPIs Issued:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.ipi_metric.primitive.directed:
     sysbuild: true
     platform_allow:
@@ -391,13 +401,15 @@ tests:
       - (.*) IPI-Metric(.+) Elapsed Time:[ ]*[0-9]+(.*)
       - (.*)Schedule IPIs Issued:[ ]*[0-9]+(.*)
       - (.*)Total Work:[ ]*[0-9]+(.*)
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.kernel.latency.objects.multiq:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/kernel_latency
@@ -422,10 +434,10 @@ tests:
   zvisor.benchmark.kernel.latency.objects.scalable:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/kernel_latency
@@ -447,10 +459,10 @@ tests:
   zvisor.benchmark.kernel.latency.objects.simple:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/kernel_latency
@@ -472,10 +484,10 @@ tests:
   zvisor.benchmark.kernel.latency:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/latency_measure
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -498,10 +510,10 @@ tests:
   zvisor.benchmark.kernel.latency.objcore:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/latency_measure
@@ -526,10 +538,10 @@ tests:
   zvisor.benchmark.kernel.latency.userspace:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/latency_measure
@@ -554,10 +566,10 @@ tests:
   zvisor.benchmark.memory_allocators:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/memory_allocators
@@ -572,10 +584,10 @@ tests:
   zvisor.benchmark.posix.threads:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/posix/threads
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -598,10 +610,10 @@ tests:
   zvisor.benchmark.crypto.psa:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 30
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/psa_crypto
@@ -619,10 +631,10 @@ tests:
   zvisor.benchmark.kernel.scheduler:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
@@ -662,6 +674,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.smp.cpu_mask.multiq:
     sysbuild: true
     platform_allow:
@@ -683,6 +697,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.smp.cpu_mask.pin_only:
     sysbuild: true
     platform_allow:
@@ -704,6 +720,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.smp.cpu_mask.pin_only.multiq:
     sysbuild: true
     platform_allow:
@@ -725,6 +743,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.smp.cpu_mask.pin_only.scalable:
     sysbuild: true
     platform_allow:
@@ -746,6 +766,8 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.smp.cpu_mask.scalable:
     sysbuild: true
     platform_allow:
@@ -767,13 +789,15 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.benchmark.sched_queues.multiq:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_queues
@@ -798,10 +822,10 @@ tests:
   zvisor.benchmark.sched_queues.scalable:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_queues
@@ -823,10 +847,10 @@ tests:
   zvisor.benchmark.sched_queues.simple:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_queues
@@ -848,10 +872,10 @@ tests:
   zvisor.benchmark.kernel.scheduler_userspace:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sched_userspace
@@ -874,10 +898,10 @@ tests:
   zvisor.benchmark.kernel.core:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/sys_kernel
@@ -893,10 +917,10 @@ tests:
   zvisor.benchmark.thread_metric.basic:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -930,10 +954,10 @@ tests:
   zvisor.benchmark.thread_metric.cooperative:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -956,10 +980,10 @@ tests:
   zvisor.benchmark.thread_metric.interrupt:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -982,10 +1006,10 @@ tests:
   zvisor.benchmark.thread_metric.interrupt_preemption:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -1008,10 +1032,10 @@ tests:
   zvisor.benchmark.thread_metric.memory_allocation:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -1034,10 +1058,10 @@ tests:
   zvisor.benchmark.thread_metric.message:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -1060,10 +1084,10 @@ tests:
   zvisor.benchmark.thread_metric.preemptive:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -1086,10 +1110,10 @@ tests:
   zvisor.benchmark.thread_metric.synchronization:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 300
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/thread_metric
@@ -1112,10 +1136,10 @@ tests:
   zvisor.benchmark.timeout_mgmt.simple:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/timeout_mgmt
@@ -1136,10 +1160,10 @@ tests:
   zvisor.benchmark.wait_queues.scalable:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/wait_queues
@@ -1164,10 +1188,10 @@ tests:
   zvisor.benchmark.wait_queues.simple:
     sysbuild: true
     platform_allow:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
     integration_platforms:
-    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     timeout: 120
     extra_args:
     - ZVISOR_GUEST_PATH=tests/benchmarks/wait_queues

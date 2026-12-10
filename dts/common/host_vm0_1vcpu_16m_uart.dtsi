@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Reusable ZVisor Host devicetree fragment: single-vCPU VM0 (16 MiB RAM)
- * with direct PL011 UART0 passthrough on qemu_cortex_a53/qemu_cortex_a53/el2.
+ * with direct PL011 UART0 passthrough on qemu_cortex_a53/qemu_cortex_a53/smp_el2.
  */
 
 #include <host_vm0_1vcpu_uart.dtsi>

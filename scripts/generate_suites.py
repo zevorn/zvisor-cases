@@ -98,10 +98,13 @@ EXCLUDED_CASE_NAMES = {
     "portability.posix.c_lib_ext.picolibc",
 }
 
-# Hardware-sensitive timing, timer jitter, IPI wake, and spinlock fairness cases
-# that are unreliable under QEMU TCG emulation; keep enabled on real ROCK 5B+ hardware.
+# Hardware-sensitive timing, timer jitter, native WFI idle-wake, IPI wake, and
+# spinlock fairness cases that are unreliable under QEMU TCG emulation; keep
+# enabled on real ROCK 5B+ hardware.
 QEMU_EXCLUDED_CASE_NAMES = {
     "arch.common.timing.smp",
+    "kernel.context",
+    "kernel.context.minimallibc",
     "kernel.ipi_optimize.smp_idle",
     "kernel.ipi_optimize.smp_idle_metairq",
     "kernel.multiprocessing.spinlock_fairness",
@@ -437,11 +440,16 @@ def apply_zvisor_guest_config_fixes(
         if cur_http_cli is None or cur_http_cli < 8192:
             _set_cfg_override(guest_extra_cfgs, "CONFIG_HTTP_CLIENT_WORKQUEUE_STACK_SIZE", "8192")
 
-    # Speed up icount virtual clock so sending 128 KB finishes well within the
+    # Enable deterministic icount (shift=1) so sending 128 KB finishes well within the
     # BUILD_ASSERT-enforced 100 ms initial TCP RTO in test_client_win_scale_in_flight.
     if name == "net.tcp.window_scale":
         host_cfgs = list(entry.get("extra_configs", []))
-        host_cfgs.append("platform:qemu_cortex_a53/qemu_cortex_a53/el2:CONFIG_QEMU_ICOUNT_SHIFT=1")
+        for cfg in (
+            "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y",
+            "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT_SHIFT=1",
+        ):
+            if cfg not in host_cfgs:
+                host_cfgs.append(cfg)
         entry["extra_configs"] = host_cfgs
 
 
@@ -648,15 +656,15 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
         return "2vcpu_smp", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
 
     if wants_userspace:
-        return "1vcpu_userspace", "qemu_cortex_a53/qemu_cortex_a53/el2"
+        return "1vcpu_userspace", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
     if wants_mmu:
-        return "1vcpu_mmu", "qemu_cortex_a53/qemu_cortex_a53/el2"
+        return "1vcpu_mmu", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
     if wants_fpu:
-        return "1vcpu_fpu", "qemu_cortex_a53/qemu_cortex_a53/el2"
+        return "1vcpu_fpu", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
     if wants_uart_irq or tier == "B4_uart_irq_shell_pytest":
-        return "1vcpu_uart_irq", "qemu_cortex_a53/qemu_cortex_a53/el2"
+        return "1vcpu_uart_irq", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
 
-    return "1vcpu_16m", "qemu_cortex_a53/qemu_cortex_a53/el2"
+    return "1vcpu_16m", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
 
 
 def sanitize_test_id(name: str, used: set[str]) -> str:
@@ -693,27 +701,24 @@ def write_suite_boilerplate(suite_dir: Path, suite_name: str, host_prj_conf: str
         encoding="utf-8",
     )
     (suite_dir / "prj.conf").write_text(host_prj_conf, encoding="utf-8")
-    (boards_dir / "qemu_cortex_a53_qemu_cortex_a53_el2.overlay").write_text(
+    for obsolete in (
+        "qemu_cortex_a53_qemu_cortex_a53_el2.overlay",
+        "qemu_cortex_a53_qemu_cortex_a53_el2.conf",
+    ):
+        (boards_dir / obsolete).unlink(missing_ok=True)
+    (boards_dir / "qemu_cortex_a53_qemu_cortex_a53_smp_el2.overlay").write_text(
         "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
         "#include <host_vm0_1vcpu_16m_uart.dtsi>\n",
         encoding="utf-8",
     )
-    (boards_dir / "qemu_cortex_a53_qemu_cortex_a53_smp_el2.overlay").write_text(
-        "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
-        "#include <host_vm0_2vcpu_uart.dtsi>\n",
+    (boards_dir / "qemu_cortex_a53_qemu_cortex_a53_smp_el2.conf").write_text(
+        "# SPDX-License-Identifier: Apache-2.0\n"
+        "CONFIG_MP_MAX_NUM_CPUS=2\n",
         encoding="utf-8",
     )
-    smp_conf = "# SPDX-License-Identifier: Apache-2.0\nCONFIG_MP_MAX_NUM_CPUS=3\n"
-    if suite_name == "benchmarks":
-        (boards_dir / "qemu_cortex_a53_qemu_cortex_a53_el2.conf").write_text(
-            "# SPDX-License-Identifier: Apache-2.0\n"
-            "# Disable icount for macro benchmark suites.\n"
-            "CONFIG_QEMU_ICOUNT=n\n",
-            encoding="utf-8",
-        )
-        smp_conf += "# Disable icount for macro benchmark suites.\nCONFIG_QEMU_ICOUNT=n\n"
-    (boards_dir / "qemu_cortex_a53_qemu_cortex_a53_smp_el2.conf").write_text(
-        smp_conf,
+    (boards_dir / "host_2vcpu.overlay").write_text(
+        "/* SPDX-License-Identifier: Apache-2.0 */\n\n"
+        "#include <host_vm0_2vcpu_uart.dtsi>\n",
         encoding="utf-8",
     )
     (boards_dir / "host_4vcpu.overlay").write_text(
@@ -757,7 +762,9 @@ def write_suite_boilerplate(suite_dir: Path, suite_name: str, host_prj_conf: str
         )
 
 
-def sync_rock5b_platforms(module_dir: Path) -> None:
+def sync_suites_in_place(module_dir: Path) -> None:
+    qemu_el2 = "qemu_cortex_a53/qemu_cortex_a53/el2"
+    qemu_smp_el2 = "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
     rock5b_plat = "rock_5b_plus/rk3588/smp"
     suites_root = module_dir / "suites"
     host_prj_conf = (module_dir / "host" / "prj.conf").read_text(encoding="utf-8")
@@ -773,30 +780,85 @@ def sync_rock5b_platforms(module_dir: Path) -> None:
         for cid, entry in tests_map.items():
             if not isinstance(entry, dict):
                 continue
-            plats = list(entry.get("platform_allow") or [])
-            qemu_plat = plats[0] if plats else "qemu_cortex_a53/qemu_cortex_a53/el2"
-            if cid != "zvisor.arch.arm64.irq_affinity" and rock5b_plat not in plats:
-                plats.append(rock5b_plat)
-                entry["platform_allow"] = plats
+            name = cid.removeprefix("zvisor.")
+            extra_args = list(entry.get("extra_args") or [])
+            profile = "1vcpu_16m"
+            for arg in extra_args:
+                if isinstance(arg, str) and arg.startswith("ZVISOR_GUEST_PROFILE="):
+                    profile = arg.split("=", 1)[1].strip()
+                    break
+
+            if name in QEMU_EXCLUDED_CASE_NAMES:
+                entry["platform_allow"] = [rock5b_plat]
+                entry["integration_platforms"] = [rock5b_plat]
+                if "extra_configs" in entry:
+                    cfgs = [
+                        c for c in entry["extra_configs"]
+                        if not str(c).startswith("platform:qemu_cortex_a53/")
+                    ]
+                    if cfgs:
+                        entry["extra_configs"] = cfgs
+                    else:
+                        entry.pop("extra_configs", None)
+                entry["extra_args"] = [
+                    a for a in extra_args
+                    if not str(a).startswith("platform:qemu_cortex_a53/")
+                ]
                 updated_cases += 1
+                continue
 
-            if "extra_configs" in entry:
-                new_cfgs = []
-                for cfg in entry["extra_configs"]:
-                    if cfg.startswith("CONFIG_QEMU_") or cfg == "CONFIG_MP_MAX_NUM_CPUS=5":
-                        new_cfgs.append(f"platform:{qemu_plat}:{cfg}")
-                    else:
-                        new_cfgs.append(cfg)
-                entry["extra_configs"] = new_cfgs
+            plats = [
+                qemu_smp_el2 if p == qemu_el2 else p
+                for p in (entry.get("platform_allow") or [])
+            ]
+            plats = list(dict.fromkeys(plats))
+            if rock5b_plat not in plats:
+                plats.append(rock5b_plat)
+            entry["platform_allow"] = plats
 
-            if "extra_args" in entry:
-                new_args = []
-                for arg in entry["extra_args"]:
-                    if arg == "DTC_OVERLAY_FILE=boards/host_4vcpu.overlay":
-                        new_args.append(f"platform:{qemu_plat}:{arg}")
-                    else:
-                        new_args.append(arg)
-                entry["extra_args"] = new_args
+            integ = [
+                qemu_smp_el2 if p == qemu_el2 else p
+                for p in (entry.get("integration_platforms") or [])
+            ]
+            if integ:
+                entry["integration_platforms"] = list(dict.fromkeys(integ))
+
+            has_qemu = qemu_smp_el2 in plats
+
+            new_args = []
+            for arg in extra_args:
+                arg_s = str(arg).replace(f"platform:{qemu_el2}:", f"platform:{qemu_smp_el2}:")
+                if arg_s.startswith(f"platform:{qemu_smp_el2}:DTC_OVERLAY_FILE=boards/host_"):
+                    continue
+                new_args.append(arg_s)
+            entry["extra_args"] = new_args
+
+            host_cfgs = []
+            for cfg in list(entry.get("extra_configs") or []):
+                cfg_s = str(cfg)
+                if cfg_s == f"platform:{qemu_el2}:CONFIG_QEMU_ICOUNT_SHIFT=1":
+                    continue
+                cfg_s = cfg_s.replace(f"platform:{qemu_el2}:", f"platform:{qemu_smp_el2}:")
+                if cfg_s.startswith(f"platform:{qemu_smp_el2}:CONFIG_MP_MAX_NUM_CPUS="):
+                    continue
+                host_cfgs.append(cfg_s)
+
+            if has_qemu:
+                if profile.startswith("4vcpu_"):
+                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_MP_MAX_NUM_CPUS=5")
+                elif profile.startswith("2vcpu_"):
+                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_MP_MAX_NUM_CPUS=3")
+                if name == "net.tcp.window_scale":
+                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT=y")
+                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT_SHIFT=1")
+
+            host_cfgs = list(dict.fromkeys(host_cfgs))
+            if host_cfgs:
+                entry["extra_configs"] = host_cfgs
+            else:
+                entry.pop("extra_configs", None)
+
+            updated_cases += 1
 
         yaml_text = (
             "# SPDX-License-Identifier: Apache-2.0\n"
@@ -805,7 +867,7 @@ def sync_rock5b_platforms(module_dir: Path) -> None:
         )
         tests_yaml.write_text(yaml_text, encoding="utf-8")
 
-    print(f"Synced {rock5b_plat} into platform_allow across {updated_cases} suite cases.")
+    print(f"Synced {qemu_smp_el2} and {rock5b_plat} across {updated_cases} suite cases.")
 
 
 def main() -> None:
@@ -813,14 +875,14 @@ def main() -> None:
     parser.add_argument("--zephyr-dir", type=Path, default=None)
     parser.add_argument("--summary-json", type=Path, default=None)
     parser.add_argument("--module-dir", type=Path, required=True)
-    parser.add_argument("--sync-rock5b", action="store_true")
+    parser.add_argument("--sync-rock5b", "--sync-suites", dest="sync_suites", action="store_true")
     args = parser.parse_args()
 
-    if args.sync_rock5b:
-        sync_rock5b_platforms(args.module_dir)
+    if args.sync_suites:
+        sync_suites_in_place(args.module_dir)
         return
     if args.zephyr_dir is None or args.summary_json is None:
-        parser.error("--zephyr-dir and --summary-json are required unless --sync-rock5b is set")
+        parser.error("--zephyr-dir and --summary-json are required unless --sync-suites is set")
 
     summary = json.loads(args.summary_json.read_text(encoding="utf-8"))
     cases = [c for c in summary["cases"] if c["tier"][0] in ("A", "B")]
@@ -929,17 +991,15 @@ def main() -> None:
 
         entry["extra_args"] = extra_args
 
-        if profile == "4vcpu_smp" and name not in QEMU_EXCLUDED_CASE_NAMES:
-            entry["extra_configs"] = [
-                "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=5"
-            ]
-            entry["extra_args"].append(
-                "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:DTC_OVERLAY_FILE=boards/host_4vcpu.overlay"
-            )
-        if rel_path == "tests/arch/arm64/arm64_irq_affinity":
-            entry["extra_args"].append(
-                "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:DTC_OVERLAY_FILE=boards/host_2vcpu_irq_affinity.overlay"
-            )
+        if name not in QEMU_EXCLUDED_CASE_NAMES:
+            if profile == "4vcpu_smp":
+                host_cfgs = list(entry.get("extra_configs", []))
+                host_cfgs.append("platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=5")
+                entry["extra_configs"] = host_cfgs
+            elif profile.startswith("2vcpu_"):
+                host_cfgs = list(entry.get("extra_configs", []))
+                host_cfgs.append("platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3")
+                entry["extra_configs"] = host_cfgs
 
         tier_code = rec["tier"].split("_", 1)[0].lower()
         tier_major = "tier-a" if tier_code.startswith("a") else "tier-b"

@@ -1,3 +1,3 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <host_vm0_1vcpu_16m_uart.dtsi>
+#include <host_vm0_2vcpu_uart.dtsi>

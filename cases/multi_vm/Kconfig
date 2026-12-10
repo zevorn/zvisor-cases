@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+
+source "Kconfig.zephyr"
+
+config ZVISOR_CASE_MULTI_VM_IVSHMEM_DOORBELL
+	bool "Verify dual-VM ivshmem-flat zero-copy shared memory and doorbell IRQs"
+	default y
+
+config ZVISOR_CASE_MULTI_VM_CONCURRENT_ISOLATION_JITTER
+	bool "Verify dual-VM Stage-2 isolation and timer jitter under concurrent load"
+	default y

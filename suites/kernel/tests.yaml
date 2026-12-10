@@ -5762,3 +5762,121 @@ tests:
     - workqueue_api.workq_priority
     - workqueue_api.workq_delayable_remaining
     - workqueue_work_timeout.workq_work_timeout
+  zvisor.kernel.multiprocessing.mp:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/mp
+    - ZVISOR_GUEST_PROFILE=2vcpu_mp
+    tags:
+    - arm64
+    - kernel
+    - mp
+    - qemu
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+  zvisor.kernel.multiprocessing.mp.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/mp
+    - ZVISOR_GUEST_PROFILE=7vcpu_mp
+    tags:
+    - arm64
+    - hetero-smp
+    - kernel
+    - mp
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+  zvisor.kernel.multiprocessing.smp.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    timeout: 120
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/smp
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    tags:
+    - arm64
+    - hetero-smp
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+  zvisor.kernel.multiprocessing.spinlock_fairness.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    timeout: 120
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/spinlock/spinlock_api
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y|CONFIG_TICKET_SPINLOCKS=y
+    tags:
+    - arm64
+    - hetero-smp
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+  zvisor.kernel.multiprocessing.cpu_mask.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/cpu_mask
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    tags:
+    - arm64
+    - hetero-smp
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+  zvisor.kernel.multiprocessing.ipi_work.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/ipi_work
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    tags:
+    - arm64
+    - hetero-smp
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor

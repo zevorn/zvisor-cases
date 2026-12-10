@@ -1186,3 +1186,112 @@ tests:
       type: one_line
       regex: *id007
       record: *id008
+  zvisor.benchmark.ipi_metric.primitive.directed.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    timeout: 300
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_IPI_METRIC_PRIMITIVE_DIRECTED=y
+    tags:
+    - arm64
+    - benchmark
+    - hetero-smp
+    - ipi
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+    harness: console
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+      - (.*) IPI-Metric(.+) Elapsed Time:[ ]*[0-9]+(.*)
+  zvisor.benchmark.sched_cpu_mask.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    timeout: 120
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/benchmarks/sched_cpu_mask
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SCHED_SIMPLE=y|CONFIG_SCHED_CPU_MASK=y
+    tags:
+    - arm64
+    - benchmark
+    - hetero-smp
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+  zvisor.benchmark.ipi_metric.primitive.broadcast.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    timeout: 300
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_IPI_METRIC_PRIMITIVE_BROADCAST=y
+    tags:
+    - arm64
+    - benchmark
+    - hetero-smp
+    - ipi
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+    harness: console
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+      - (.*) IPI-Metric(.+) Elapsed Time:[ ]*[0-9]+(.*)
+  zvisor.benchmark.ipi_metric.preemptive.optimize.7vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    timeout: 300
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/benchmarks/ipi_metric
+    - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_IPI_METRIC_PREEMPTIVE=y|CONFIG_IPI_OPTIMIZE=y
+    tags:
+    - arm64
+    - benchmark
+    - hetero-smp
+    - ipi
+    - kernel
+    - smp
+    - tier-b
+    - tier-b1
+    - zvisor
+    harness: console
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+      - (.*) IPI-Metric(.+) Elapsed Time:[ ]*[0-9]+(.*)

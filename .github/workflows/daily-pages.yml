@@ -35,6 +35,10 @@ jobs:
             suite: arm64_virt
             target_dir: zvisor_cases/cases/arm64_virt
             subset: ""
+          - id: multi_vm
+            suite: multi_vm
+            target_dir: zvisor_cases/cases/multi_vm
+            subset: ""
           - id: arch
             suite: arch
             subset: ""

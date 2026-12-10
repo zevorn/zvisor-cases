@@ -440,3 +440,74 @@ tests:
     - zvisor
     testcases:
     - arch_timing.arch_timing
+  zvisor.arch.arm64.psci:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_psci
+    - ZVISOR_GUEST_PROFILE=1vcpu_userspace
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_PM_CPU_OPS=y
+    tags:
+    - arch
+    - arm64
+    - psci
+    - qemu
+    - tier-b
+    - tier-b2
+    - userspace
+    - zvisor
+    testcases:
+    - arm64_psci.psci_func
+  zvisor.arch.arm64.high_addr.high_sram_high_vm.picolibc:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    extra_configs:
+    - CONFIG_ARM64_PA_BITS_40=y
+    - CONFIG_ARM64_VA_BITS_40=y
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_high_addresses
+    - ZVISOR_GUEST_PROFILE=1vcpu_high_ipa
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ARM64_VA_BITS_40=y|CONFIG_ARM64_PA_BITS_40=y|CONFIG_KERNEL_VM_BASE=0x200000000|CONFIG_PICOLIBC=y
+    tags:
+    - arch
+    - arm64
+    - picolibc
+    - qemu
+    - tier-b
+    - tier-b2
+    - userspace
+    - zvisor
+    testcases:
+    - arm64_high_addresses.arm64_high_addresses
+  zvisor.arch.arm64.high_addr.high_sram_high_vm:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    extra_configs:
+    - CONFIG_ARM64_PA_BITS_40=y
+    - CONFIG_ARM64_VA_BITS_40=y
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/arch/arm64/arm64_high_addresses
+    - ZVISOR_GUEST_PROFILE=1vcpu_high_ipa
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ARM64_VA_BITS_40=y|CONFIG_ARM64_PA_BITS_40=y|CONFIG_KERNEL_VM_BASE=0x200000000
+    tags:
+    - arch
+    - arm64
+    - qemu
+    - tier-b
+    - tier-b2
+    - userspace
+    - zvisor
+    testcases:
+    - arm64_high_addresses.arm64_high_addresses

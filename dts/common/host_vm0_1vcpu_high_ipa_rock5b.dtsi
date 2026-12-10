@@ -1,0 +1,12 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * ZVisor Host overlay: single-vCPU VM0 mapped at 40-bit high IPA 0x2_0000_0000
+ * on rock_5b_plus/rk3588/smp.
+ */
+
+#include <host_vm0_1vcpu_16m_uart_rock5b.dtsi>
+
+&vm0_ram {
+	reg = <0x2 0x00000000 0x0 0x01000000>;
+};

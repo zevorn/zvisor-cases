@@ -129,7 +129,7 @@ tests:
     extra_args:
     - ZVISOR_GUEST_PATH=samples/basic/hash_map
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_NEWLIB_LIBC=y|CONFIG_NEWLIB_LIBC_MIN_REQUIRED_HEAP_SIZE=8192|CONFIG_SYS_HASH_MAP_CHOICE_CXX=y|CONFIG_SYS_HASH_FUNC32_CHOICE_DJB2=y|CONFIG_MAIN_STACK_SIZE=2048
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_NEWLIB_LIBC=y|CONFIG_NEWLIB_LIBC_MIN_REQUIRED_HEAP_SIZE=8192|CONFIG_SYS_HASH_MAP_CHOICE_CXX=y|CONFIG_SYS_HASH_FUNC32_CHOICE_DJB2=y|CONFIG_MAIN_STACK_SIZE=4096
     tags:
     - arm64
     - qemu
@@ -708,7 +708,7 @@ tests:
     extra_args:
     - ZVISOR_GUEST_PATH=samples/net/sockets/dumb_http_server
     - ZVISOR_GUEST_PROFILE=1vcpu_16m
-    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_POSIX_API=y
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_POSIX_API=y|CONFIG_NET_DRIVERS=y|CONFIG_NET_LOOPBACK=y
     tags:
     - arm64
     - net-sw
@@ -717,7 +717,11 @@ tests:
     - tier-b
     - tier-b5
     - zvisor
-    harness: net
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+      - 'Single-threaded dumb HTTP server waits for a connection on port 8080'
   zvisor.sample.net.sockets.socketpair:
     sysbuild: true
     platform_allow:

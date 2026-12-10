@@ -6,6 +6,11 @@ import tarfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
+try:
+    from render_scorecard import write_scorecards
+except ImportError:
+    from scripts.render_scorecard import write_scorecards
+
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
@@ -1033,7 +1038,9 @@ function renderCaseDetail(plat, name) {
     ? "zvisor_cases/cases/smoke/hello_world"
     : c.suite === "arm64_virt"
       ? "zvisor_cases/cases/arm64_virt"
-      : `zvisor_cases/suites/${c.suite}`;
+      : c.suite === "multi_vm"
+        ? "zvisor_cases/cases/multi_vm"
+        : `zvisor_cases/suites/${c.suite}`;
   if (c.platform.startsWith("rock_5b_plus")) {
     const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
     const boardId = c.board_id || "radxa-rock-5b-plus-00";
@@ -1269,6 +1276,8 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 suite = "smoke"
             elif raw_path.startswith("cases/arm64_virt"):
                 suite = "arm64_virt"
+            elif raw_path.startswith("cases/multi_vm"):
+                suite = "multi_vm"
             else:
                 suite = Path(raw_path).name if raw_path else "unknown"
             plat = normalize_platform(ts.get("platform", ""))
@@ -1574,6 +1583,7 @@ def main() -> None:
     (data_dir / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
     (args.out_dir / "index.html").write_text(HTML_TEMPLATE, encoding="utf-8")
     (args.out_dir / ".nojekyll").write_text("", encoding="utf-8")
+    write_scorecards(latest, history, args.out_dir)
 
     s = latest["summary"]
     plats = sorted({c["platform"] for c in cases})

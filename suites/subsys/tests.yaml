@@ -7092,3 +7092,236 @@ tests:
     testcases:
     - user_data.channel_user_data
     - user_data.user_data_regression
+  zvisor.filesystem.fat.ram.api:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/fs/fat_fs_api
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_CONF_FILE=prj_ram.conf
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=ramdisk.overlay|dts/common/guest_sim_flash.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y
+    tags:
+    - arm64
+    - fatfs
+    - filesystem
+    - qemu
+    - tier-b
+    - tier-b6
+    - zvisor
+    modules:
+    - fatfs
+  zvisor.filesystem.littlefs.default:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/fs/littlefs
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash_littlefs.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y
+    tags:
+    - arm64
+    - filesystem
+    - littlefs
+    - qemu
+    - tier-b
+    - tier-b6
+    - zvisor
+    modules:
+    - littlefs
+  zvisor.filesystem.littlefs.custom:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 180
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/fs/littlefs
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash_littlefs.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y|CONFIG_APP_TEST_CUSTOM=y|CONFIG_FS_LITTLEFS_FC_HEAP_SIZE=16384|CONFIG_FS_LITTLEFS_DISK_VERSION=y
+    tags:
+    - arm64
+    - filesystem
+    - littlefs
+    - qemu
+    - tier-b
+    - tier-b6
+    - zvisor
+    modules:
+    - littlefs
+  zvisor.keyvalstorage.nvs:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/kvss/nvs
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y|CONFIG_COMPILER_OPT="-Wno-error=format"
+    tags:
+    - arm64
+    - nvs
+    - qemu
+    - tier-b
+    - tier-b4
+    - zvisor
+  zvisor.keyvalstorage.nvs.data_crc:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/kvss/nvs
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y|CONFIG_NVS_DATA_CRC=y|CONFIG_COMPILER_OPT="-Wno-error=format"
+    tags:
+    - arm64
+    - nvs
+    - qemu
+    - tier-b
+    - tier-b4
+    - zvisor
+  zvisor.settings.nvs:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/settings/nvs
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y
+    tags:
+    - arm64
+    - nvs
+    - qemu
+    - settings
+    - tier-b
+    - tier-b4
+    - zvisor
+  zvisor.settings.fcb.raw:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/settings/fcb
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y|CONFIG_COMPILER_OPT="-Wno-error=format"
+    tags:
+    - arm64
+    - fcb
+    - qemu
+    - settings
+    - tier-b
+    - tier-b4
+    - zvisor
+  zvisor.settings.file.raw:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/settings/file
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y
+    tags:
+    - arm64
+    - file
+    - littlefs
+    - qemu
+    - settings
+    - tier-b
+    - tier-b6
+    - zvisor
+    modules:
+    - littlefs
+  zvisor.settings.line.write_error:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/settings/line
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    tags:
+    - arm64
+    - qemu
+    - settings
+    - tier-b
+    - tier-b4
+    - zvisor
+  zvisor.settings.zms:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    timeout: 120
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/settings/zms
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=dts/common/guest_sim_flash.overlay
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_FLASH_SIMULATOR=y
+    tags:
+    - arm64
+    - qemu
+    - settings
+    - tier-b
+    - tier-b4
+    - zms
+    - zvisor
+  zvisor.ipc.ipc_service:
+    sysbuild: true
+    platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/el2
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/subsys/ipc/ipc_service
+    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_EXTRA_OVERLAYS=boards/qemu_cortex_a53.overlay
+    tags:
+    - arm64
+    - ipc
+    - ipc_service
+    - qemu
+    - tier-b
+    - tier-b4
+    - zvisor

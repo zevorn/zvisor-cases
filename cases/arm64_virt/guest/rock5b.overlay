@@ -1,0 +1,21 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/interrupt-controller/arm-gic.h>
+
+&{/cpus} {
+	timebase-frequency = <24000000>;
+
+	cpu@0 {
+		timebase-frequency = <24000000>;
+	};
+
+	cpu@1 {
+		timebase-frequency = <24000000>;
+	};
+};
+
+&verify_spi {
+	interrupts = <GIC_SPI 475 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+};

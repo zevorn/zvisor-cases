@@ -1,0 +1,48 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/interrupt-controller/arm-gic.h>
+
+/delete-node/ &uart0;
+/delete-node/ &uartclk;
+
+&{/chosen} {
+	/delete-property/ zephyr,console;
+	/delete-property/ zephyr,shell-uart;
+};
+
+&{/cpus} {
+	cpu@1 {
+		compatible = "arm,cortex-a53";
+		reg = <1>;
+		device_type = "cpu";
+		timebase-frequency = <62500000>;
+		enable-method = "psci";
+	};
+};
+
+&gic {
+	reg = <0x0 0x08000000 0x0 0x00010000>,
+	      <0x0 0x080a0000 0x0 0x00040000>;
+};
+
+&sram0 {
+	reg = <0x0 0x40000000 0x0 0x00400000>;
+};
+
+/ {
+	verify_spi: rtc@9010000 {
+		compatible = "arm,pl031";
+		reg = <0x0 0x09010000 0x0 0x00001000>;
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_SPI 187 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
+		status = "okay";
+	};
+
+	verify_mb: memory@50000000 {
+		compatible = "mmio-sram";
+		reg = <0x0 0x50000000 0x0 0x00010000>;
+		device_type = "memory";
+	};
+};

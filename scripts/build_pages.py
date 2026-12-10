@@ -1029,7 +1029,11 @@ function renderCaseDetail(plat, name) {
   const dur = c.execution_time ? `${Number(c.execution_time).toFixed(2)}s` : "-";
   const bdur = c.build_time ? `${Number(c.build_time).toFixed(2)}s` : "-";
   let repro = "";
-  const targetDir = c.suite === "smoke" ? "zvisor_cases/cases/smoke/hello_world" : `zvisor_cases/suites/${c.suite}`;
+  const targetDir = c.suite === "smoke"
+    ? "zvisor_cases/cases/smoke/hello_world"
+    : c.suite === "arm64_virt"
+      ? "zvisor_cases/cases/arm64_virt"
+      : `zvisor_cases/suites/${c.suite}`;
   if (c.platform.startsWith("rock_5b_plus")) {
     const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
     const boardId = c.board_id || "radxa-rock-5b-plus-00";
@@ -1263,6 +1267,8 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
             raw_path = ts.get("path", "")
             if raw_path.startswith("cases/smoke"):
                 suite = "smoke"
+            elif raw_path.startswith("cases/arm64_virt"):
+                suite = "arm64_virt"
             else:
                 suite = Path(raw_path).name if raw_path else "unknown"
             plat = normalize_platform(ts.get("platform", ""))

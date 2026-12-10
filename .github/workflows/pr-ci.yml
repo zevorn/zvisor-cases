@@ -34,6 +34,11 @@ jobs:
             -p qemu_cortex_a53/qemu_cortex_a53/el2 \
             -T zvisor_cases/cases/smoke/hello_world \
             --inline-logs
+          python3 zephyr/scripts/twister -v \
+            -O twister-arm64-virt \
+            -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
+            -T zvisor_cases/cases/arm64_virt \
+            --inline-logs
 
       - name: Show ccache statistics
         if: always()

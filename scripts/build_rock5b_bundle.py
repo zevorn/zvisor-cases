@@ -92,6 +92,32 @@ def load_cases(
                 )
             continue
 
+        if suite == "arm64_virt":
+            app_dir = module_dir / "cases" / "arm64_virt"
+            doc = yaml.safe_load((app_dir / "tests.yaml").read_text(encoding="utf-8"))
+            common_timeout = int((doc.get("common") or {}).get("timeout", 60))
+            for cid, spec in (doc.get("tests") or {}).items():
+                if not _matches_case_filter(cid, case_filter):
+                    continue
+                selected.append(
+                    {
+                        "name": cid,
+                        "suite": "arm64_virt",
+                        "app_dir": app_dir,
+                        "app_name": app_dir.name,
+                        "rel_app_path": "cases/arm64_virt",
+                        "profile": "2vcpu_smp",
+                        "guest_path": "cases/arm64_virt/guest",
+                        "extra_args": [],
+                        "extra_configs": list(spec.get("extra_configs") or []),
+                        "harness": spec.get("harness") or "ztest",
+                        "harness_config": spec.get("harness_config") or {},
+                        "timeout": int(spec.get("timeout", common_timeout)),
+                        "testcases": list(spec.get("testcases") or []),
+                    }
+                )
+            continue
+
         suite_dir = module_dir / "suites" / suite
         tests_yaml = suite_dir / "tests.yaml"
         if not tests_yaml.is_file():

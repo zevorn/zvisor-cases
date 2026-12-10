@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  sysbuild: true
+  platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
+  integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+  timeout: 60
+
+tests:
+  zvisor_cases.arm64.el2_mmu_wx:
+    tags:
+      - arm64
+      - el2
+      - mmu
+      - qemu
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=y
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+  zvisor_cases.arm64.vgic_spi_routing:
+    tags:
+      - arm64
+      - gic
+      - vgic
+      - qemu
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=y
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+  zvisor_cases.arm64.psci_system_power:
+    tags:
+      - arm64
+      - psci
+      - power
+      - qemu
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=y

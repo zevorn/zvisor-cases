@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+
+source "Kconfig.zephyr"
+
+config ZVISOR_CASE_EL2_MMU_WX
+	bool "Run EL2 Stage-1 MMU W^X enforcement test"
+	default y
+
+config ZVISOR_CASE_VGIC_SPI_ROUTING
+	bool "Run vGIC physical priority isolation and active SPI migration tests"
+	default y
+
+config ZVISOR_CASE_PSCI_SYSTEM_POWER
+	bool "Run PSCI SYSTEM_RESET and SYSTEM_OFF end-to-end test"
+	default y

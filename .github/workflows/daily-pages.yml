@@ -31,6 +31,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - id: arm64_virt
+            suite: arm64_virt
+            target_dir: zvisor_cases/cases/arm64_virt
+            subset: ""
           - id: arch
             suite: arch
             subset: ""
@@ -103,13 +107,17 @@ jobs:
           fi
           mkdir -p "out-${{ matrix.id }}"
           echo "${{ steps.env.outputs.zephyr-sha }}" > "out-${{ matrix.id }}/zephyr_sha.txt"
+          TARGET_DIR="${{ matrix.target_dir }}"
+          if [ -z "${TARGET_DIR}" ]; then
+            TARGET_DIR="zvisor_cases/suites/${{ matrix.suite }}"
+          fi
           python3 zephyr/scripts/twister \
             -j "$(nproc)" \
             --timeout-multiplier 3 \
             -O "out-${{ matrix.id }}" \
             -p qemu_cortex_a53/qemu_cortex_a53/el2 \
             -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
-            -T "zvisor_cases/suites/${{ matrix.suite }}" \
+            -T "${TARGET_DIR}" \
             ${SUBSET_ARG} \
             --no-detailed-test-id || true
           test -f "out-${{ matrix.id }}/twister.json"

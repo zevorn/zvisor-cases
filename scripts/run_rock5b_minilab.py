@@ -6,11 +6,13 @@ import http.server
 import json
 import os
 import re
+import select
 import shutil
 import socket
 import subprocess
 import sys
 import tarfile
+import termios
 import time
 from pathlib import Path
 
@@ -26,6 +28,36 @@ ZTEST_SUBCASE_RE = re.compile(
 )
 SESSION_RE = re.compile(r"session:\s*(\S+)")
 REGEX_META_RE = re.compile(r"[\\^$.*+?()[\]{}|]")
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+BINARY_SYNC_SEQUENCE = bytes([0x44, 0x9C, 0x64, 0xCF, 0x84, 0x1C, 0xFB, 0x40, 0x73, 0x2F])
+
+
+def _strip_ansi(text: str) -> str:
+    return ANSI_ESCAPE_RE.sub("", text)
+
+
+def classify_case_mode(harness: str, harness_config: dict) -> str:
+    if harness == "ztest":
+        return "ztest"
+    if harness == "console":
+        return "console"
+    if harness == "shell":
+        return "shell"
+    if harness == "pytest":
+        roots = harness_config.get("pytest_root") or []
+        if isinstance(roots, str):
+            roots = [roots]
+        joined = " ".join(str(r) for r in roots)
+        if "profiling/perf" in joined:
+            return "pytest_perf"
+        if "pytest/shell" in joined:
+            return "pytest_shell"
+        if "test_dictionary_uart.py" in joined:
+            return "pytest_dict_uart"
+        if "test_logging_dictionary.py" in joined:
+            return "pytest_dict_log"
+        return "pytest_unknown"
+    return "boot"
 
 
 def sanitize_filename(name: str) -> str:
@@ -112,21 +144,415 @@ def is_transient_flash_failure(returncode: int, exec_time: float, proc_out: str,
     return False
 
 
-def choose_boot_expect(harness: str, harness_config: dict) -> tuple[str, str]:
-    if harness == "ztest":
-        return "PROJECT EXECUTION SUCCESSFUL", "PROJECT EXECUTION FAILED"
-    if harness == "console":
+def choose_boot_expect(harness: str, harness_config: dict) -> tuple[str, str, bool, float | None]:
+    mode = classify_case_mode(harness, harness_config)
+    if mode == "ztest":
+        return "PROJECT EXECUTION SUCCESSFUL", "PROJECT EXECUTION FAILED", False, None
+    if mode == "console":
         regexes = harness_config.get("regex") or []
         if isinstance(regexes, str):
             regexes = [regexes]
         if regexes:
             last = str(regexes[-1])
             if not REGEX_META_RE.search(last):
-                return last, ""
-        return "", ""
+                return last, "", False, None
+            if "IPI-Metric" in last and "Elapsed Time:" in last:
+                return "Elapsed Time:", "ZEPHYR FATAL ERROR", False, 60.0
+        return "", "", False, None
+    if mode in ("shell", "pytest_shell", "pytest_perf"):
+        return "uart:~$", "ZEPHYR FATAL ERROR", True, 35.0
+    if mode in ("pytest_dict_uart", "pytest_dict_log"):
+        return "", "", False, 8.0
     if harness in ("keyboard", "net"):
-        return "*** Booting Zephyr OS", "ZEPHYR FATAL ERROR"
-    return "", "ZEPHYR FATAL ERROR"
+        return "*** Booting Zephyr OS", "ZEPHYR FATAL ERROR", False, None
+    return "", "ZEPHYR FATAL ERROR", False, None
+
+
+def get_board_serial_info(board_cmd: str, board_id: str) -> tuple[str, int]:
+    proc = run_cmd([board_cmd, "status", board_id], check=False)
+    serial_dev = ""
+    baud = 1500000
+    for ln in proc.stdout.splitlines():
+        parts = ln.strip().split(None, 1)
+        if len(parts) != 2:
+            continue
+        k, v = parts[0].strip(), parts[1].strip()
+        if k == "serial":
+            serial_dev = v
+        elif k == "baud":
+            try:
+                baud = int(v)
+            except ValueError:
+                pass
+    return serial_dev, baud
+
+
+class _RawSerialPort:
+    def __init__(self, port: str, baud: int) -> None:
+        self._pyserial = None
+        self._fd: int | None = None
+        try:
+            import serial  # type: ignore
+
+            self._pyserial = serial.Serial(port, baud, timeout=0.1, write_timeout=1.0)
+            return
+        except Exception:
+            pass
+
+        fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        attrs = termios.tcgetattr(fd)
+        attrs[0] = 0
+        attrs[1] = 0
+        attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+        attrs[3] = 0
+        speed = getattr(termios, f"B{baud}", termios.B115200)
+        attrs[4] = speed
+        attrs[5] = speed
+        attrs[6][termios.VMIN] = 0
+        attrs[6][termios.VTIME] = 0
+        termios.tcsetattr(fd, termios.TCSANOW, attrs)
+        self._fd = fd
+
+    def write(self, data: bytes) -> None:
+        if self._pyserial is not None:
+            self._pyserial.write(data)
+            self._pyserial.flush()
+            return
+        assert self._fd is not None
+        view = memoryview(data)
+        sent = 0
+        while sent < len(view):
+            n = os.write(self._fd, view[sent:])
+            sent += n
+
+    def read_available(self, timeout_s: float = 0.1) -> bytes:
+        if self._pyserial is not None:
+            self._pyserial.timeout = timeout_s
+            return self._pyserial.read(4096)
+        assert self._fd is not None
+        r, _, _ = select.select([self._fd], [], [], timeout_s)
+        if not r:
+            return b""
+        try:
+            return os.read(self._fd, 4096)
+        except BlockingIOError:
+            return b""
+
+    def drain(self, duration_s: float = 0.25) -> bytes:
+        buf = b""
+        end = time.monotonic() + duration_s
+        while time.monotonic() < end:
+            chunk = self.read_available(0.05)
+            if chunk:
+                buf += chunk
+        return buf
+
+    def close(self) -> None:
+        if self._pyserial is not None:
+            try:
+                self._pyserial.close()
+            except Exception:
+                pass
+            self._pyserial = None
+        if self._fd is not None:
+            try:
+                os.close(self._fd)
+            except OSError:
+                pass
+            self._fd = None
+
+
+def _shell_exec_command(
+    port: _RawSerialPort,
+    command: str,
+    prompt: str = "uart:~$",
+    timeout_s: float = 10.0,
+) -> tuple[str, list[str]]:
+    port.drain(0.15)
+    port.write((command + "\r\n").encode("ascii"))
+    raw = b""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        chunk = port.read_available(0.1)
+        if chunk:
+            raw += chunk
+            clean = _strip_ansi(raw.decode("utf-8", errors="replace"))
+            # Wait for a prompt that appears after the echoed command line
+            nl_pos = clean.find("\n")
+            if nl_pos >= 0 and prompt in clean[nl_pos:]:
+                break
+    text = _strip_ansi(raw.decode("utf-8", errors="replace")).replace("\r\n", "\n").replace("\r", "\n")
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    return text, lines
+
+
+def _shell_read_until(
+    port: _RawSerialPort,
+    pattern: str,
+    timeout_s: float = 20.0,
+) -> tuple[bool, str]:
+    rx = re.compile(pattern)
+    raw = b""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        chunk = port.read_available(0.15)
+        if chunk:
+            raw += chunk
+            clean = _strip_ansi(raw.decode("utf-8", errors="replace"))
+            if rx.search(clean):
+                return True, clean
+    return False, _strip_ansi(raw.decode("utf-8", errors="replace"))
+
+
+def run_shell_interaction(
+    mode: str,
+    case_name: str,
+    hcfg: dict,
+    serial_dev: str,
+    baud: int,
+) -> tuple[str, str, list[dict], str]:
+    if not serial_dev:
+        return "failed", "Unable to determine board serial port for shell interaction", [], ""
+
+    transcript_parts: list[str] = ["\n--- [interactive shell session] ---\n"]
+    subcases: list[dict] = []
+    port = _RawSerialPort(serial_dev, baud)
+    try:
+        # Sync prompt once
+        port.drain(0.2)
+        port.write(b"\r\n")
+        port.drain(0.25)
+
+        if mode == "pytest_perf":
+            t0 = time.monotonic()
+            out1, lines1 = _shell_exec_command(port, "perf record 200 99", timeout_s=10.0)
+            transcript_parts.append(out1)
+            ok_enable = any("Enabled perf" in ln for ln in lines1)
+            ok_done = False
+            if ok_enable:
+                ok_done, out_wait = _shell_read_until(port, r"Perf done!", timeout_s=20.0)
+                transcript_parts.append(out_wait)
+            dt1 = round(time.monotonic() - t0, 2)
+            subcases.append(
+                {
+                    "identifier": "perf.record",
+                    "status": "passed" if (ok_enable and ok_done) else "failed",
+                    "execution_time": f"{dt1:.2f}",
+                }
+            )
+            if not ok_enable:
+                return "failed", "perf record did not print 'Enabled perf'", subcases, "".join(transcript_parts)
+            if not ok_done:
+                return "failed", "perf record timed out waiting for 'Perf done!'", subcases, "".join(transcript_parts)
+
+            t1 = time.monotonic()
+            out2, lines2 = _shell_exec_command(port, "perf printbuf", timeout_s=15.0)
+            transcript_parts.append(out2)
+            dt2 = round(time.monotonic() - t1, 2)
+
+            buf_lines: list[str] = []
+            length = -1
+            for ln in lines2:
+                m = re.match(r"Perf buf length (\d+)", ln)
+                if m:
+                    length = int(m.group(1))
+                    buf_lines = []
+                    continue
+                if length >= 0:
+                    if ln.startswith("uart:~$"):
+                        break
+                    if re.fullmatch(r"[0-9a-fA-F]+", ln):
+                        buf_lines.append(ln)
+
+            ok_buf = False
+            buf_err = ""
+            if length <= 0:
+                buf_err = f"Invalid or zero Perf buf length ({length})"
+            elif length != len(buf_lines):
+                buf_err = f"Perf buf length mismatch: header={length}, lines={len(buf_lines)}"
+            else:
+                i = 0
+                ok_walk = True
+                while i < length:
+                    i += int(buf_lines[i], 16) + 1
+                    if i > length:
+                        ok_walk = False
+                        buf_err = f"Corrupt perf sample frame at index {i} > {length}"
+                        break
+                ok_buf = ok_walk
+
+            subcases.append(
+                {
+                    "identifier": "perf.printbuf",
+                    "status": "passed" if ok_buf else "failed",
+                    "execution_time": f"{dt2:.2f}",
+                }
+            )
+            if not ok_buf:
+                return "failed", buf_err, subcases, "".join(transcript_parts)
+            return "passed", "", subcases, "".join(transcript_parts)
+
+        # Build list of (subtest_id, command, expected_regex)
+        cmds: list[tuple[str, str, str]] = []
+        if mode == "pytest_shell":
+            cmds = [
+                ("test_shell_print_help", "help", r"Available commands:"),
+                ("test_shell_print_version", "kernel version", r"Zephyr version"),
+            ]
+        else:
+            raw_cmds = hcfg.get("shell_commands") or []
+            if raw_cmds:
+                for idx_c, item in enumerate(raw_cmds, start=1):
+                    c_str = str(item.get("command", "")).strip()
+                    e_str = str(item.get("expected", "")).strip()
+                    if c_str:
+                        cmds.append((f"shell_cmd_{idx_c}_{sanitize_filename(c_str)}", c_str, e_str))
+            elif case_name == "zvisor.sample.shell.shell_module":
+                cmds = [
+                    ("shell.help", "help", r"Available commands:"),
+                    ("shell.demo_ping", "demo ping", r"pong"),
+                    ("shell.version", "version", r"Zephyr version"),
+                ]
+            else:
+                cmds = [("shell.help", "help", r"Available commands:")]
+
+        failed_msgs: list[str] = []
+        for sid, cmd_str, exp_pat in cmds:
+            t0 = time.monotonic()
+            out_txt, out_lines = _shell_exec_command(port, cmd_str, timeout_s=10.0)
+            dt = round(time.monotonic() - t0, 2)
+            transcript_parts.append(out_txt)
+            matched = True
+            if exp_pat:
+                matched = any(re.search(exp_pat, ln) for ln in out_lines)
+            subcases.append(
+                {
+                    "identifier": sid,
+                    "status": "passed" if matched else "failed",
+                    "execution_time": f"{dt:.2f}",
+                }
+            )
+            if not matched:
+                failed_msgs.append(f"'{cmd_str}' missing /{exp_pat}/")
+
+        if failed_msgs:
+            return "failed", "; ".join(failed_msgs), subcases, "".join(transcript_parts)
+        return "passed", "", subcases, "".join(transcript_parts)
+    finally:
+        port.close()
+
+
+DICT_LOG_PREFIX = r"[\s]*\[[0-9,:\. ]+\] "
+
+
+def _dict_expected_patterns(is_fpu: bool) -> list[tuple[str, re.Pattern]]:
+    def lr(level: str, body: str) -> re.Pattern:
+        return re.compile(DICT_LOG_PREFIX + rf"<{level}> hello_world: (?:\w+: )?{body}")
+
+    pats: list[tuple[str, re.Pattern]] = [
+        ("boot_banner", re.compile(r"[*]{3} Booting Zephyr OS build [0-9a-z.-]+")),
+        ("hello_world", re.compile(r"Hello World! [\w-]+")),
+        ("err_string", lr("err", "error string")),
+        ("dbg_string", lr("dbg", "debug string")),
+        ("inf_string", lr("inf", "info string")),
+        ("int8_uint8", lr("dbg", "int8_t 1, uint8_t 2")),
+        ("int16_uint16", lr("dbg", "int16_t 16, uint16_t 17")),
+        ("int32_uint32", lr("dbg", "int32_t 32, uint32_t 33")),
+        ("int64_uint64", lr("dbg", "int64_t 64, uint64_t 65")),
+        ("char", lr("dbg", "char !")),
+        ("static_str", lr("dbg", "s str static str c str")),
+        ("dynamic_str", lr("dbg", "d str dynamic str")),
+        (
+            "mixed_str",
+            lr(
+                "dbg",
+                "mixed str dynamic str --- dynamic str --- another dynamic str --- another dynamic str",
+            ),
+        ),
+        ("mixed_cs", lr("dbg", "mixed c/s ! static str dynamic str static str !")),
+        ("pointer", lr("dbg", r"pointer 0x[0-9a-f]+")),
+        ("hexdump_header", lr("dbg", "For HeXdUmP!")),
+        ("hexdump_line1", re.compile(r"[0-9a-f ]{48,52}[|]HEXDUMP!  HEXDUMP")),
+        ("hexdump_line2", re.compile(r"[0-9a-f ]{48,52}[|]@ HEXDUM P#")),
+    ]
+    if is_fpu:
+        pats.append(("fpu_float_double", lr("dbg", r"float 66\.[0-9]+, double 68\.[0-9]+")))
+    return pats
+
+
+def evaluate_dict_logging(
+    mode: str,
+    case: dict,
+    bundle_dir: Path,
+    boot_log: Path,
+    work_dir: Path,
+) -> tuple[str, str, list[dict], str]:
+    dict_rel = case.get("dict_relpath") or ""
+    dict_json = (bundle_dir / dict_rel).resolve() if dict_rel else None
+    parser_py = (bundle_dir / "tools" / "log_dictionary" / "log_parser.py").resolve()
+    if dict_json is None or not dict_json.is_file():
+        return "failed", "Missing log_dictionary.json in bundle", [], ""
+    if not parser_py.is_file():
+        return "failed", "Missing bundled log_parser.py in bundle/tools/log_dictionary", [], ""
+    if not boot_log.is_file():
+        return "failed", "Missing captured serial boot_log", [], ""
+
+    raw_bytes = boot_log.read_bytes()
+    hcfg = case.get("harness_config") or {}
+    pytest_args = list(hcfg.get("pytest_args") or [])
+    is_fpu = "--fpu" in pytest_args
+    is_bin = ("--bin" in pytest_args) or (mode == "pytest_dict_uart")
+
+    tmp_in = work_dir / f"{sanitize_filename(case['name'])}.dict_in"
+    cmd = [sys.executable, str(parser_py)]
+
+    if mode == "pytest_dict_uart":
+        idx = raw_bytes.find(BINARY_SYNC_SEQUENCE)
+        if idx < 0:
+            return "failed", "Binary dictionary sync sequence not found in serial output", [], ""
+        payload = raw_bytes[idx:]
+        tmp_in.write_bytes(payload)
+        cmd.extend([str(dict_json), str(tmp_in)])
+    elif is_bin:
+        marker = b"Starting kernel ..."
+        idx = raw_bytes.find(marker)
+        if idx >= 0:
+            nl = raw_bytes.find(b"\n", idx)
+            payload = raw_bytes[nl + 1 :] if nl >= 0 else raw_bytes[idx + len(marker) :]
+        else:
+            payload = raw_bytes
+        # Trim leading CR/LF emitted by U-Boot right after Starting kernel ...
+        while payload.startswith((b"\r", b"\n")):
+            payload = payload[1:]
+        tmp_in.write_bytes(payload)
+        cmd.extend([str(dict_json), str(tmp_in)])
+    else:
+        text = raw_bytes.decode("utf-8", errors="replace")
+        compact = "".join(ln.strip() for ln in text.splitlines())
+        ridx = compact.rfind("##ZLOGV1##")
+        if ridx < 0:
+            return "failed", "Hex dictionary marker '##ZLOGV1##' not found in serial output", [], ""
+        encoded = compact[ridx:]
+        tmp_in.write_text(encoded, encoding="utf-8")
+        cmd.extend(["--hex", str(dict_json), str(tmp_in)])
+
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    decoded = _strip_ansi(res.stdout)
+    if res.returncode != 0 and not decoded.strip():
+        return "failed", f"log_parser.py failed (rc={res.returncode}): {res.stderr.strip()[:200]}", [], decoded
+
+    patterns = _dict_expected_patterns(is_fpu=is_fpu)
+    subcases: list[dict] = []
+    missing: list[str] = []
+    for pname, rx in patterns:
+        ok = rx.search(decoded) is not None
+        subcases.append({"identifier": f"dict.{pname}", "status": "passed" if ok else "failed", "execution_time": "0.00"})
+        if not ok:
+            missing.append(pname)
+
+    if missing:
+        return "failed", f"Decoded dictionary log missing: {', '.join(missing[:5])}", subcases, decoded
+    return "passed", "", subcases, decoded
 
 
 def evaluate_console_harness(log_text: str, harness_config: dict) -> tuple[bool, str]:
@@ -579,10 +1005,13 @@ def main() -> None:
     session_id = ""
     acquired = False
     executed_since_sync = 0
+    board_serial_dev = ""
+    board_baud = 1500000
     try:
         if not args.skip_acquire:
             session_id = acquire_board(args.board_cmd, args.board_id)
             acquired = True
+        board_serial_dev, board_baud = get_board_serial_info(args.board_cmd, args.board_id)
 
         for idx, case in enumerate(cases, start=1):
             name = case["name"]
@@ -633,8 +1062,12 @@ def main() -> None:
 
             harness = case.get("harness") or "ztest"
             hcfg = case.get("harness_config") or {}
-            expect_str, fail_str = choose_boot_expect(harness, hcfg)
-            boot_timeout = min(180.0, max(20.0, float(case.get("timeout", 30)) * args.timeout_multiplier))
+            mode = classify_case_mode(harness, hcfg)
+            expect_str, fail_str, send_cr_flag, override_timeout = choose_boot_expect(harness, hcfg)
+            if override_timeout is not None:
+                boot_timeout = override_timeout
+            else:
+                boot_timeout = min(180.0, max(20.0, float(case.get("timeout", 30)) * args.timeout_multiplier))
 
             flash_cmd = [
                 args.board_cmd,
@@ -650,7 +1083,7 @@ def main() -> None:
                 "--opt",
                 f"boot_log={boot_log}",
                 "--opt",
-                "send_cr=0",
+                f"send_cr={'1' if send_cr_flag else '0'}",
             ]
 
             print(f"[{idx}/{len(cases)}] Running {name} ({suite}, {case.get('profile', '')})...", flush=True)
@@ -686,9 +1119,9 @@ def main() -> None:
 
             assert proc is not None
             subcases: list[dict] = []
-            if harness == "ztest":
+            if mode == "ztest":
                 status, reason, subcases = evaluate_ztest_harness(log_text, proc.returncode == 0)
-            elif harness == "console":
+            elif mode == "console":
                 ok_console, console_reason = evaluate_console_harness(log_text, hcfg)
                 if ok_console:
                     status, reason = "passed", ""
@@ -696,6 +1129,38 @@ def main() -> None:
                     status, reason = "failed", "Zephyr fatal error on hardware"
                 else:
                     status, reason = "failed", console_reason
+            elif mode in ("shell", "pytest_shell", "pytest_perf"):
+                if proc.returncode != 0:
+                    status, reason = "failed", "Shell prompt did not appear on hardware"
+                else:
+                    t_sh = time.monotonic()
+                    status, reason, subcases, transcript = run_shell_interaction(
+                        mode=mode,
+                        case_name=name,
+                        hcfg=hcfg,
+                        serial_dev=board_serial_dev,
+                        baud=board_baud,
+                    )
+                    exec_time = round(exec_time + (time.monotonic() - t_sh), 2)
+                    if transcript:
+                        log_text = log_text + transcript
+                        boot_log.write_text(log_text, encoding="utf-8")
+            elif mode in ("pytest_dict_uart", "pytest_dict_log"):
+                if proc.returncode != 0:
+                    status, reason = "failed", f"board flash exited with {proc.returncode}"
+                else:
+                    status, reason, subcases, decoded = evaluate_dict_logging(
+                        mode=mode,
+                        case=case,
+                        bundle_dir=bundle_dir,
+                        boot_log=boot_log,
+                        work_dir=work_dir,
+                    )
+                    if decoded:
+                        log_text = (
+                            f"--- [decoded dictionary logs] ---\n{decoded}\n"
+                        )
+                        boot_log.write_text(log_text, encoding="utf-8")
             else:
                 status = "passed" if proc.returncode == 0 else "failed"
                 reason = "" if status == "passed" else f"board flash exited with {proc.returncode}"

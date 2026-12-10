@@ -1,0 +1,50 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Reusable ZVisor Host devicetree fragment: 7-vCPU heterogeneous SMP VM0
+ * (3x Cortex-A55 + 4x Cortex-A76, 16 MiB RAM) with direct RK3588 UART2
+ * passthrough on rock_5b_plus/rk3588/smp. Host management runs on a55_cpu0.
+ */
+
+#include <host_vm0_4vcpu_uart_rock5b.dtsi>
+
+&vm0 {
+	zephyr,zvisor-vcpus = <&vm0_cpu0 &a55_cpu1>,
+			      <&vm0_cpu1 &a55_cpu2>,
+			      <&vm0_cpu2 &a55_cpu3>,
+			      <&vm0_cpu3 &a76_cpu0>,
+			      <&vm0_cpu4 &a76_cpu1>,
+			      <&vm0_cpu5 &a76_cpu2>,
+			      <&vm0_cpu6 &a76_cpu3>;
+
+	cpus {
+		vm0_cpu4: cpu@4 {
+			compatible = "arm,cortex-a53";
+			reg = <4>;
+			device_type = "cpu";
+			timebase-frequency = <24000000>;
+			enable-method = "psci";
+		};
+
+		vm0_cpu5: cpu@5 {
+			compatible = "arm,cortex-a53";
+			reg = <5>;
+			device_type = "cpu";
+			timebase-frequency = <24000000>;
+			enable-method = "psci";
+		};
+
+		vm0_cpu6: cpu@6 {
+			compatible = "arm,cortex-a53";
+			reg = <6>;
+			device_type = "cpu";
+			timebase-frequency = <24000000>;
+			enable-method = "psci";
+		};
+	};
+};
+
+&vm0_gic {
+	reg = <0x0 0x08000000 0x0 0x00010000>,
+	      <0x0 0x080a0000 0x0 0x000e0000>;
+};

@@ -17,7 +17,7 @@
 };
 
 &uart0 {
-	compatible = "ns16550";
+	compatible = "ns16550", "snps,dw-apb-uart";
 	reg = <0x0 0x09000000 0x0 0x00001000>;
 	reg-shift = <2>;
 	clock-frequency = <12000000>;

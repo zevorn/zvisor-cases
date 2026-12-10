@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 
-UNSUPPORTED_HARNESSES = {"pytest", "shell"}
+UNSUPPORTED_HARNESSES: set[str] = set()
 EXCLUDED_ROCK5B_CASES: set[str] = set()
 
 
@@ -44,8 +44,12 @@ def discover_available_modules(ws_dir: Path) -> set[str]:
             continue
         try:
             doc = yaml.safe_load(yml.read_text(encoding="utf-8", errors="replace"))
-            if isinstance(doc, dict) and doc.get("name"):
-                found.add(str(doc["name"]))
+            mod_name = (
+                str(doc["name"])
+                if isinstance(doc, dict) and doc.get("name")
+                else yml.parent.parent.name
+            )
+            found.add(mod_name)
         except Exception:
             continue
     return found
@@ -108,6 +112,32 @@ def load_cases(
                         "rel_app_path": "cases/arm64_virt",
                         "profile": "2vcpu_smp",
                         "guest_path": "cases/arm64_virt/guest",
+                        "extra_args": [],
+                        "extra_configs": list(spec.get("extra_configs") or []),
+                        "harness": spec.get("harness") or "ztest",
+                        "harness_config": spec.get("harness_config") or {},
+                        "timeout": int(spec.get("timeout", common_timeout)),
+                        "testcases": list(spec.get("testcases") or []),
+                    }
+                )
+            continue
+
+        if suite == "multi_vm":
+            app_dir = module_dir / "cases" / "multi_vm"
+            doc = yaml.safe_load((app_dir / "tests.yaml").read_text(encoding="utf-8"))
+            common_timeout = int((doc.get("common") or {}).get("timeout", 60))
+            for cid, spec in (doc.get("tests") or {}).items():
+                if not _matches_case_filter(cid, case_filter):
+                    continue
+                selected.append(
+                    {
+                        "name": cid,
+                        "suite": "multi_vm",
+                        "app_dir": app_dir,
+                        "app_name": app_dir.name,
+                        "rel_app_path": "cases/multi_vm",
+                        "profile": "dual_vm_a55_a76",
+                        "guest_path": "cases/multi_vm/guest",
                         "extra_args": [],
                         "extra_configs": list(spec.get("extra_configs") or []),
                         "harness": spec.get("harness") or "ztest",
@@ -193,7 +223,7 @@ def build_case(
     build_dir: Path,
     python_exe: str,
     extra_modules: list[Path],
-) -> tuple[bool, float, Path | None, str]:
+) -> tuple[bool, float, Path | None, Path | None, str]:
     if build_dir.exists():
         shutil.rmtree(build_dir)
 
@@ -231,7 +261,7 @@ def build_case(
     if cfg_proc.returncode != 0:
         dt = round(time.monotonic() - t0, 2)
         tail = "\n".join(cfg_proc.stdout.splitlines()[-25:])
-        return False, dt, None, f"cmake failed (rc={cfg_proc.returncode}): {tail}"
+        return False, dt, None, None, f"cmake failed (rc={cfg_proc.returncode}): {tail}"
 
     bld_proc = subprocess.run(
         ["ninja", "-C", str(build_dir)],
@@ -243,12 +273,48 @@ def build_case(
     dt = round(time.monotonic() - t0, 2)
     if bld_proc.returncode != 0:
         tail = "\n".join(bld_proc.stdout.splitlines()[-25:])
-        return False, dt, None, f"ninja failed (rc={bld_proc.returncode}): {tail}"
+        return False, dt, None, None, f"ninja failed (rc={bld_proc.returncode}): {tail}"
 
     bin_path = build_dir / case["app_name"] / "zephyr" / "zephyr.bin"
     if not bin_path.is_file():
-        return False, dt, None, f"missing output binary: {bin_path}"
-    return True, dt, bin_path, ""
+        return False, dt, None, None, f"missing output binary: {bin_path}"
+
+    dict_path: Path | None = None
+    for cand in (
+        build_dir / case["app_name"] / "zephyr" / "log_dictionary.json",
+        build_dir / "zvisor_guest" / "zephyr" / "log_dictionary.json",
+    ):
+        if cand.is_file():
+            dict_path = cand
+            break
+    return True, dt, bin_path, dict_path, ""
+
+
+def copy_log_dict_tools(zephyr_dir: Path, out_dir: Path) -> None:
+    src_root = zephyr_dir / "scripts" / "logging" / "dictionary"
+    if not (src_root / "log_parser.py").is_file():
+        return
+    dst_root = out_dir / "tools" / "log_dictionary"
+    dst_root.mkdir(parents=True, exist_ok=True)
+    for fname in ("log_parser.py", "parserlib.py"):
+        sf = src_root / fname
+        if sf.is_file():
+            shutil.copy2(sf, dst_root / fname)
+    src_pkg = src_root / "dictionary_parser"
+    if src_pkg.is_dir():
+        dst_pkg = dst_root / "dictionary_parser"
+        if dst_pkg.exists():
+            shutil.rmtree(dst_pkg)
+        shutil.copytree(src_pkg, dst_pkg, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+
+def _add_dir_to_tar(tf: tarfile.TarFile, base_dir: Path, rel_dir: str) -> None:
+    target = base_dir / rel_dir
+    if not target.is_dir():
+        return
+    for p in sorted(target.rglob("*")):
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
+            tf.add(p, arcname=p.relative_to(base_dir).as_posix())
 
 
 def merge_bundles(bundle_dirs: list[Path], out_dir: Path, tar_out: Path | None) -> None:
@@ -289,7 +355,20 @@ def merge_bundles(bundle_dirs: list[Path], out_dir: Path, tar_out: Path | None) 
                     dst_bin = out_dir / rel
                     dst_bin.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src_bin, dst_bin)
+            drel = c.get("dict_relpath") or ""
+            if drel:
+                src_dict = bdir / drel
+                if src_dict.is_file():
+                    dst_dict = out_dir / drel
+                    dst_dict.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src_dict, dst_dict)
             merged_cases.append(c)
+
+        src_tools = bdir / "tools" / "log_dictionary"
+        dst_tools = out_dir / "tools" / "log_dictionary"
+        if src_tools.is_dir() and not dst_tools.is_dir():
+            dst_tools.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(src_tools, dst_tools, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
     built_ok = sum(1 for c in merged_cases if c.get("build_status") == "built")
     built_err = len(merged_cases) - built_ok
@@ -319,6 +398,8 @@ def merge_bundles(bundle_dirs: list[Path], out_dir: Path, tar_out: Path | None) 
             tf.add(manifest_path, arcname="manifest.json")
             for bf in sorted(bins_dir.glob("*.bin")):
                 tf.add(bf, arcname=f"bins/{bf.name}")
+            _add_dir_to_tar(tf, out_dir, "dicts")
+            _add_dir_to_tar(tf, out_dir, "tools")
         print(f"Packed merged bundle archive: {tar_out} ({tar_out.stat().st_size} bytes)", flush=True)
 
     print(
@@ -375,9 +456,12 @@ def main() -> None:
         sys.exit(2)
 
     bins_dir = out_dir / "bins"
+    dicts_dir = out_dir / "dicts"
     work_dir = out_dir / "_build"
     bins_dir.mkdir(parents=True, exist_ok=True)
+    dicts_dir.mkdir(parents=True, exist_ok=True)
     work_dir.mkdir(parents=True, exist_ok=True)
+    copy_log_dict_tools(zephyr_dir, out_dir)
 
     manifest_cases: list[dict] = []
     built_ok = 0
@@ -390,7 +474,7 @@ def main() -> None:
             f"[{idx}/{len(cases)}] Building {case['name']} ({case['suite']}, {case['profile']})...",
             flush=True,
         )
-        ok, build_time, bin_path, reason = build_case(
+        ok, build_time, bin_path, dict_path, reason = build_case(
             case,
             zephyr_dir,
             args.board,
@@ -399,10 +483,15 @@ def main() -> None:
             [module_dir],
         )
         bin_relpath = ""
+        dict_relpath = ""
         if ok and bin_path is not None:
             dst = bins_dir / f"{safe}.bin"
             shutil.copy2(bin_path, dst)
             bin_relpath = f"bins/{safe}.bin"
+            if dict_path is not None and dict_path.is_file():
+                ddst = dicts_dir / f"{safe}.json"
+                shutil.copy2(dict_path, ddst)
+                dict_relpath = f"dicts/{safe}.json"
             built_ok += 1
             print(f"  -> OK ({build_time:.2f}s, {dst.stat().st_size} bytes)", flush=True)
         else:
@@ -426,6 +515,7 @@ def main() -> None:
                 "timeout": case["timeout"],
                 "testcases": case["testcases"],
                 "bin_relpath": bin_relpath,
+                "dict_relpath": dict_relpath,
                 "build_status": "built" if ok else "error",
                 "build_time": f"{build_time:.2f}",
                 "build_reason": "" if ok else reason[-800:],
@@ -461,6 +551,8 @@ def main() -> None:
             tf.add(manifest_path, arcname="manifest.json")
             for bf in sorted(bins_dir.glob("*.bin")):
                 tf.add(bf, arcname=f"bins/{bf.name}")
+            _add_dir_to_tar(tf, out_dir, "dicts")
+            _add_dir_to_tar(tf, out_dir, "tools")
         print(f"Packed bundle archive: {tar_out} ({tar_out.stat().st_size} bytes)", flush=True)
 
     print(

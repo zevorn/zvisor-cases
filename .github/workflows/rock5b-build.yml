@@ -29,7 +29,7 @@ jobs:
       matrix:
         include:
           - id: smoke-arch
-            suites: "smoke arm64_virt arch"
+            suites: "smoke arm64_virt multi_vm arch"
             shard: ""
           - id: ztest
             suites: "ztest"

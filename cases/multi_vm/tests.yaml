@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  sysbuild: true
+  platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
+  integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+  timeout: 60
+
+tests:
+  zvisor_cases.multi_vm.ivshmem_doorbell:
+    tags:
+      - arm64
+      - ipc
+      - ivshmem
+      - multi-vm
+      - qemu
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_MULTI_VM_IVSHMEM_DOORBELL=y
+      - CONFIG_ZVISOR_CASE_MULTI_VM_CONCURRENT_ISOLATION_JITTER=n
+  zvisor_cases.multi_vm.concurrent_isolation_jitter:
+    tags:
+      - arm64
+      - isolation
+      - multi-vm
+      - qemu
+      - timer
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_MULTI_VM_IVSHMEM_DOORBELL=n
+      - CONFIG_ZVISOR_CASE_MULTI_VM_CONCURRENT_ISOLATION_JITTER=y

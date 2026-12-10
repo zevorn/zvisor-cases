@@ -83,7 +83,7 @@ jobs:
           if [ -n "${INPUT_SUITES}" ]; then
             read -r -a SUITE_ARGS <<< "${INPUT_SUITES}"
           else
-            SUITE_ARGS=(arm64_el2 el2_benchmarks smoke arm64_virt multi_vm arch kernel ztest drivers lib subsys net benchmarks samples)
+            SUITE_ARGS=(el1_benchmarks arm64_el2 el2_benchmarks smoke arm64_virt multi_vm arch kernel ztest drivers lib subsys net benchmarks samples)
           fi
           CASE_ARGS=()
           if [ -n "${INPUT_CASES}" ]; then

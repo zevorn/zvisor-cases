@@ -1279,7 +1279,7 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
             elif raw_path.startswith("cases/multi_vm"):
                 suite = "multi_vm"
             elif raw_path.startswith("tests/benchmarks/"):
-                suite = "benchmarks"
+                suite = "el2_benchmarks"
             elif raw_path.startswith(("tests/arch/", "tests/drivers/interrupt_controller/gic_v3_virt")):
                 suite = "arm64_el2"
             else:

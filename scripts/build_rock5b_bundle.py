@@ -17,6 +17,192 @@ import yaml
 UNSUPPORTED_HARNESSES: set[str] = set()
 EXCLUDED_ROCK5B_CASES: set[str] = set()
 
+ROCK5B_EL2_BASE_CONFIGS = [
+    "CONFIG_ZVISOR_CASES_ROCK5B_EL2=y",
+    "CONFIG_ARM64_KERNEL_EL2=y",
+    "CONFIG_ARM64_SET_CNTFRQ_EL0=n",
+    "CONFIG_BUILD_OUTPUT_BIN=y",
+]
+
+EL2_BARE_UPSTREAM_DIRS = (
+    "tests/arch/arm64/arm64_el2",
+    "tests/arch/arm64/arm64_isa_features",
+    "tests/drivers/interrupt_controller/gic_v3_virt",
+)
+
+EL2_BENCHMARK_EXCLUDED_PREFIXES = (
+    "tests/benchmarks/cmsis_dsp/",
+    "tests/benchmarks/pmu",
+    "tests/benchmarks/footprints",
+)
+
+EL2_SMP_BENCHMARK_DIRS = (
+    "tests/benchmarks/ipi_metric",
+    "tests/benchmarks/sched_cpu_mask",
+)
+
+
+def _as_list(val) -> list[str]:
+    if val is None:
+        return []
+    if isinstance(val, str):
+        return [x.strip() for x in val.split() if x.strip()]
+    if isinstance(val, list):
+        return [str(x) for x in val]
+    return [str(val)]
+
+
+def _merge_yaml_spec(base: dict, override: dict) -> dict:
+    out = dict(base)
+    for k, v in (override or {}).items():
+        if isinstance(v, list) and isinstance(out.get(k), list):
+            out[k] = list(out[k]) + list(v)
+        elif isinstance(v, dict) and isinstance(out.get(k), dict):
+            merged = dict(out[k])
+            merged.update(v)
+            out[k] = merged
+        else:
+            out[k] = v
+    return out
+
+
+def _filter_standalone_cfg(cfg: str) -> str | None:
+    cfg = cfg.strip()
+    if not cfg:
+        return None
+    if cfg.startswith("arch:"):
+        parts = cfg.split(":", 2)
+        return parts[2] if len(parts) == 3 and parts[1] == "arm64" else None
+    if cfg.startswith("platform:"):
+        parts = cfg.split(":", 2)
+        return parts[2] if len(parts) == 3 and parts[1].startswith("rock_5b_plus") else None
+    if cfg.startswith("CONFIG_QEMU_"):
+        return None
+    return cfg
+
+
+def _load_standalone_el2_dir(
+    zephyr_dir: Path,
+    rel_path: str,
+    suite_name: str,
+    case_filter: set[str] | None,
+    available_modules: set[str],
+    is_smp: bool,
+) -> list[dict]:
+    app_dir = zephyr_dir / rel_path
+    yfile = None
+    for yname in ("tests.yaml", "testcase.yaml", "sample.yaml"):
+        cand = app_dir / yname
+        if cand.is_file():
+            yfile = cand
+            break
+    if yfile is None or not (app_dir / "CMakeLists.txt").is_file():
+        return []
+
+    doc = yaml.safe_load(yfile.read_text(encoding="utf-8")) or {}
+    common = doc.get("common") if isinstance(doc.get("common"), dict) else {}
+    tests_map = doc.get("tests") if isinstance(doc.get("tests"), dict) else {}
+    out: list[dict] = []
+
+    for tname, raw_spec in tests_map.items():
+        spec = _merge_yaml_spec(common, raw_spec if isinstance(raw_spec, dict) else {})
+        if spec.get("build_only"):
+            continue
+        req_mods = set(_as_list(spec.get("modules")))
+        if req_mods and not req_mods.issubset(available_modules):
+            continue
+
+        cid = f"el2.{tname}"
+        if not _matches_case_filter(cid, case_filter):
+            continue
+
+        extra_args: list[str] = []
+        extra_cfgs: list[str] = list(ROCK5B_EL2_BASE_CONFIGS)
+        extra_confs: list[str] = []
+
+        if isinstance(spec.get("conf_file"), str):
+            extra_args.append(f"CONF_FILE={spec['conf_file']}")
+        for cf in _as_list(spec.get("extra_conf_files")):
+            for item in cf.split(";"):
+                item = item.strip()
+                if item and (app_dir / item).is_file():
+                    extra_confs.append(item)
+
+        for ec in _as_list(spec.get("extra_configs")):
+            cleaned = _filter_standalone_cfg(ec)
+            if cleaned:
+                extra_cfgs.append(cleaned)
+
+        for ea in _as_list(spec.get("extra_args")):
+            cleaned = _filter_standalone_cfg(ea)
+            if not cleaned:
+                continue
+            if cleaned.startswith(("EXTRA_CONF_FILE=", "OVERLAY_CONFIG=")):
+                val = cleaned.split("=", 1)[1].strip('"').strip("'")
+                for item in val.split(";"):
+                    item = item.strip()
+                    if item and (app_dir / item).is_file():
+                        extra_confs.append(item)
+            elif cleaned.startswith(("CONF_FILE=", "FILE_SUFFIX=")):
+                extra_args.append(cleaned)
+            elif cleaned.startswith("CONFIG_"):
+                extra_cfgs.append(cleaned)
+
+        if extra_confs:
+            extra_args.append(f"EXTRA_CONF_FILE={';'.join(dict.fromkeys(extra_confs))}")
+
+        # Skip EL0 userspace variants: ARM64_KERNEL_EL2 disables ARCH_HAS_USERSPACE.
+        cfg_blob = "\n".join(extra_cfgs) + "\n" + str(spec.get("filter") or "")
+        prj_text = (app_dir / "prj.conf").read_text(encoding="utf-8", errors="replace") if (app_dir / "prj.conf").is_file() else ""
+        if (
+            ".user" in tname
+            or "_userspace" in tname
+            or "userspace" in set(_as_list(spec.get("tags")))
+            or re.search(r"CONFIG_(USERSPACE|TEST_USERSPACE)\s*=\s*y|CONFIG_ARCH_HAS_USERSPACE", cfg_blob + "\n" + prj_text)
+        ):
+            continue
+
+        if is_smp:
+            extra_cfgs.append("CONFIG_SMP=y")
+            if not any(c.startswith("CONFIG_MP_MAX_NUM_CPUS=") for c in extra_cfgs):
+                extra_cfgs.append("CONFIG_MP_MAX_NUM_CPUS=2")
+            profile = "el2_smp_2cpu"
+        else:
+            extra_cfgs = [
+                c for c in extra_cfgs
+                if not c.startswith(("CONFIG_SMP=", "CONFIG_MP_MAX_NUM_CPUS="))
+            ]
+            extra_cfgs.extend(["CONFIG_SMP=n", "CONFIG_MP_MAX_NUM_CPUS=1"])
+            profile = "el2_up"
+
+        # Deduplicate configs preserving last assignment per symbol.
+        dedup_cfgs: dict[str, str] = {}
+        for c in extra_cfgs:
+            if "=" in c:
+                k, _ = c.split("=", 1)
+                dedup_cfgs[k] = c
+        final_cfgs = list(dedup_cfgs.values())
+
+        out.append(
+            {
+                "name": cid,
+                "suite": suite_name,
+                "app_dir": app_dir,
+                "app_name": app_dir.name,
+                "rel_app_path": rel_path,
+                "profile": profile,
+                "guest_path": "",
+                "standalone": True,
+                "extra_args": extra_args,
+                "extra_configs": final_cfgs,
+                "harness": spec.get("harness") or "ztest",
+                "harness_config": spec.get("harness_config") or {},
+                "timeout": int(spec.get("timeout", 60)),
+                "testcases": list(_as_list(spec.get("testcases"))),
+            }
+        )
+    return out
+
 
 def sanitize_filename(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", name)
@@ -62,6 +248,7 @@ def _matches_case_filter(cid: str, case_filter: set[str] | None) -> bool:
 
 
 def load_cases(
+    zephyr_dir: Path,
     module_dir: Path,
     suites: list[str],
     case_filter: set[str] | None,
@@ -71,6 +258,35 @@ def load_cases(
     selected: list[dict] = []
 
     for suite in suites:
+        if suite == "arm64_el2":
+            for rel in EL2_BARE_UPSTREAM_DIRS:
+                selected.extend(
+                    _load_standalone_el2_dir(
+                        zephyr_dir, rel, "arm64_el2", case_filter, available_modules, is_smp=False
+                    )
+                )
+            continue
+
+        if suite == "el2_benchmarks":
+            bench_root = zephyr_dir / "tests" / "benchmarks"
+            seen_dirs: set[str] = set()
+            for yml in sorted(bench_root.rglob("*.yaml")):
+                if yml.name not in ("tests.yaml", "testcase.yaml", "sample.yaml"):
+                    continue
+                rel = yml.parent.relative_to(zephyr_dir).as_posix()
+                if rel in seen_dirs:
+                    continue
+                seen_dirs.add(rel)
+                if any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in EL2_BENCHMARK_EXCLUDED_PREFIXES):
+                    continue
+                is_smp = rel in EL2_SMP_BENCHMARK_DIRS
+                selected.extend(
+                    _load_standalone_el2_dir(
+                        zephyr_dir, rel, "el2_benchmarks", case_filter, available_modules, is_smp=is_smp
+                    )
+                )
+            continue
+
         if suite == "smoke":
             app_dir = module_dir / "cases" / "smoke" / "hello_world"
             doc = yaml.safe_load((app_dir / "sample.yaml").read_text(encoding="utf-8"))
@@ -227,25 +443,44 @@ def build_case(
     if build_dir.exists():
         shutil.rmtree(build_dir)
 
-    cmake_cmd = [
-        "cmake",
-        "-GNinja",
-        "-S",
-        str(zephyr_dir / "share" / "sysbuild"),
-        "-B",
-        str(build_dir),
-        f"-DBOARD={board}",
-        f"-DAPP_DIR={case['app_dir']}",
-        f"-DPython3_EXECUTABLE={python_exe}",
-    ]
-    if extra_modules:
-        mod_str = ";".join(str(p) for p in extra_modules)
-        cmake_cmd.append(f"-DZEPHYR_EXTRA_MODULES={mod_str}")
+    if case.get("standalone"):
+        cmake_cmd = [
+            "cmake",
+            "-GNinja",
+            "-S",
+            str(case["app_dir"]),
+            "-B",
+            str(build_dir),
+            f"-DBOARD={board}",
+            f"-DPython3_EXECUTABLE={python_exe}",
+        ]
+        if extra_modules:
+            mod_str = ";".join(str(p) for p in extra_modules)
+            cmake_cmd.append(f"-DZEPHYR_EXTRA_MODULES={mod_str}")
+        for arg in case["extra_args"]:
+            cmake_cmd.append(f"-D{arg}")
+        for cfg in case["extra_configs"]:
+            cmake_cmd.append(f"-D{cfg}")
+    else:
+        cmake_cmd = [
+            "cmake",
+            "-GNinja",
+            "-S",
+            str(zephyr_dir / "share" / "sysbuild"),
+            "-B",
+            str(build_dir),
+            f"-DBOARD={board}",
+            f"-DAPP_DIR={case['app_dir']}",
+            f"-DPython3_EXECUTABLE={python_exe}",
+        ]
+        if extra_modules:
+            mod_str = ";".join(str(p) for p in extra_modules)
+            cmake_cmd.append(f"-DZEPHYR_EXTRA_MODULES={mod_str}")
 
-    for arg in case["extra_args"]:
-        cmake_cmd.append(f"-D{arg}")
-    for cfg in case["extra_configs"]:
-        cmake_cmd.append(f"-D{case['app_name']}_{cfg}")
+        for arg in case["extra_args"]:
+            cmake_cmd.append(f"-D{arg}")
+        for cfg in case["extra_configs"]:
+            cmake_cmd.append(f"-D{case['app_name']}_{cfg}")
 
     env = os.environ.copy()
     env["ZEPHYR_BASE"] = str(zephyr_dir)
@@ -275,12 +510,16 @@ def build_case(
         tail = "\n".join(bld_proc.stdout.splitlines()[-25:])
         return False, dt, None, None, f"ninja failed (rc={bld_proc.returncode}): {tail}"
 
-    bin_path = build_dir / case["app_name"] / "zephyr" / "zephyr.bin"
+    if case.get("standalone"):
+        bin_path = build_dir / "zephyr" / "zephyr.bin"
+    else:
+        bin_path = build_dir / case["app_name"] / "zephyr" / "zephyr.bin"
     if not bin_path.is_file():
         return False, dt, None, None, f"missing output binary: {bin_path}"
 
     dict_path: Path | None = None
     for cand in (
+        build_dir / "zephyr" / "log_dictionary.json",
         build_dir / case["app_name"] / "zephyr" / "log_dictionary.json",
         build_dir / "zvisor_guest" / "zephyr" / "log_dictionary.json",
     ):
@@ -442,7 +681,7 @@ def main() -> None:
 
     available_modules = discover_available_modules(ws_dir)
     case_filter = set(args.cases) if args.cases else None
-    cases = load_cases(module_dir, args.suites, case_filter, available_modules, None)
+    cases = load_cases(zephyr_dir, module_dir, args.suites, case_filter, available_modules, None)
     if args.shard:
         idx_s, total_s = args.shard.split("/", 1)
         shard_idx, shard_total = int(idx_s), int(total_s)

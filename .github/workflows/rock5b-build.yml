@@ -28,6 +28,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - id: el2-bare
+            suites: "arm64_el2 el2_benchmarks"
+            shard: ""
           - id: smoke-arch
             suites: "smoke arm64_virt multi_vm arch"
             shard: ""

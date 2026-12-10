@@ -1278,6 +1278,10 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 suite = "arm64_virt"
             elif raw_path.startswith("cases/multi_vm"):
                 suite = "multi_vm"
+            elif raw_path.startswith("tests/benchmarks/"):
+                suite = "benchmarks"
+            elif raw_path.startswith(("tests/arch/", "tests/drivers/interrupt_controller/gic_v3_virt")):
+                suite = "arm64_el2"
             else:
                 suite = Path(raw_path).name if raw_path else "unknown"
             plat = normalize_platform(ts.get("platform", ""))

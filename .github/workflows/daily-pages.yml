@@ -31,6 +31,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - id: el2-bare
+            suite: arm64_el2
+            platform: qemu_cortex_a53/qemu_cortex_a53/el2
+            target_dirs: "zephyr/tests/arch/arm64/arm64_el2 zephyr/tests/arch/arm64/arm64_isa_features zephyr/tests/arch/arm64/arm64_pacbti zephyr/tests/drivers/interrupt_controller/gic_v3_virt"
+            subset: ""
+          - id: el2-benchmarks
+            suite: benchmarks
+            platform: qemu_cortex_a53/qemu_cortex_a53/el2
+            target_dirs: "zephyr/tests/benchmarks"
+            extra_twister_args: "-x CONFIG_QEMU_ICOUNT=n"
+            subset: ""
           - id: arm64_virt
             suite: arm64_virt
             target_dir: zvisor_cases/cases/arm64_virt
@@ -105,23 +116,38 @@ jobs:
       - name: Run Twister for ${{ matrix.id }}
         working-directory: ws
         run: |
-          SUBSET_ARG=""
+          SUBSET_ARG=()
           if [ -n "${{ matrix.subset }}" ]; then
-            SUBSET_ARG="-B ${{ matrix.subset }}"
+            SUBSET_ARG=(-B "${{ matrix.subset }}")
+          fi
+          PLATFORM="${{ matrix.platform }}"
+          if [ -z "${PLATFORM}" ]; then
+            PLATFORM="qemu_cortex_a53/qemu_cortex_a53/smp_el2"
           fi
           mkdir -p "out-${{ matrix.id }}"
           echo "${{ steps.env.outputs.zephyr-sha }}" > "out-${{ matrix.id }}/zephyr_sha.txt"
-          TARGET_DIR="${{ matrix.target_dir }}"
-          if [ -z "${TARGET_DIR}" ]; then
-            TARGET_DIR="zvisor_cases/suites/${{ matrix.suite }}"
+          TARGET_ARGS=()
+          if [ -n "${{ matrix.target_dirs }}" ]; then
+            for td in ${{ matrix.target_dirs }}; do
+              TARGET_ARGS+=(-T "${td}")
+            done
+          elif [ -n "${{ matrix.target_dir }}" ]; then
+            TARGET_ARGS=(-T "${{ matrix.target_dir }}")
+          else
+            TARGET_ARGS=(-T "zvisor_cases/suites/${{ matrix.suite }}")
+          fi
+          EXTRA_ARGS=()
+          if [ -n "${{ matrix.extra_twister_args }}" ]; then
+            read -r -a EXTRA_ARGS <<< "${{ matrix.extra_twister_args }}"
           fi
           python3 zephyr/scripts/twister \
             -j "$(nproc)" \
             --timeout-multiplier 3 \
             -O "out-${{ matrix.id }}" \
-            -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
-            -T "${TARGET_DIR}" \
-            ${SUBSET_ARG} \
+            -p "${PLATFORM}" \
+            "${TARGET_ARGS[@]}" \
+            "${SUBSET_ARG[@]}" \
+            "${EXTRA_ARGS[@]}" \
             --no-detailed-test-id || true
           test -f "out-${{ matrix.id }}/twister.json"
           python3 zvisor_cases/scripts/collect_twister_logs.py \

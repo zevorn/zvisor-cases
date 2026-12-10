@@ -3878,6 +3878,8 @@ tests:
     - threads_scheduling.k_thread_priority_set_overmax
     - threads_scheduling.k_thread_priority_set_upgrade
     - threads_scheduling.k_wakeup_init_null
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
   zvisor.kernel.scheduler.multiq_no_timeslicing:
     sysbuild: true
     platform_allow:
@@ -4093,6 +4095,8 @@ tests:
     - threads_scheduling.k_thread_priority_set_overmax
     - threads_scheduling.k_thread_priority_set_upgrade
     - threads_scheduling.k_wakeup_init_null
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
   zvisor.kernel.scheduler.slice_perthread:
     sysbuild: true
     platform_allow:
@@ -4146,6 +4150,8 @@ tests:
     - threads_scheduling.k_thread_priority_set_overmax
     - threads_scheduling.k_thread_priority_set_upgrade
     - threads_scheduling.k_wakeup_init_null
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
   zvisor.kernel.semaphore:
     sysbuild: true
     platform_allow:

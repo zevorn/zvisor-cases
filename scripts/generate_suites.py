@@ -344,6 +344,19 @@ def apply_zvisor_guest_config_fixes(
                 host_cfgs.append(cfg)
         entry["extra_configs"] = host_cfgs
 
+    # Enable deterministic icount for 1-vCPU timeslicing tests that assert tick_delta
+    # strictly within [SLICE_TICKS, SLICE_TICKS + 1] (sensitive to MTTCG host jitter).
+    if name in (
+        "kernel.scheduler.multiq",
+        "kernel.scheduler.simple_timeslicing",
+        "kernel.scheduler.slice_perthread",
+    ):
+        host_cfgs = list(entry.get("extra_configs", []))
+        cfg = "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y"
+        if cfg not in host_cfgs:
+            host_cfgs.append(cfg)
+        entry["extra_configs"] = host_cfgs
+
     # Supply software PRNG when zvisor_vm has no hardware entropy device.
     if (is_net or is_modem) and not re.search(r"^CONFIG_TEST_RANDOM_GENERATOR\s*=", cfg_blob, re.M):
         guest_extra_cfgs.append("CONFIG_TEST_RANDOM_GENERATOR=y")
@@ -851,6 +864,12 @@ def sync_suites_in_place(module_dir: Path) -> None:
                 if name == "net.tcp.window_scale":
                     host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT=y")
                     host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT_SHIFT=1")
+                if name in (
+                    "kernel.scheduler.multiq",
+                    "kernel.scheduler.simple_timeslicing",
+                    "kernel.scheduler.slice_perthread",
+                ):
+                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT=y")
 
             host_cfgs = list(dict.fromkeys(host_cfgs))
             if host_cfgs:

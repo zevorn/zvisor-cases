@@ -102,6 +102,7 @@ EXCLUDED_CASE_NAMES = {
 # spinlock fairness cases that are unreliable under QEMU TCG emulation; keep
 # enabled on real ROCK 5B+ hardware.
 QEMU_EXCLUDED_CASE_NAMES = {
+    "arch.common.timing",
     "arch.common.timing.smp",
     "kernel.context",
     "kernel.context.minimallibc",

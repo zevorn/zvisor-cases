@@ -28,6 +28,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - id: el1-benchmarks
+            suites: "el1_benchmarks"
+            shard: ""
           - id: el2-bare
             suites: "arm64_el2 el2_benchmarks"
             shard: ""

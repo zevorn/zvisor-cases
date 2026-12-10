@@ -24,6 +24,11 @@ ROCK5B_EL2_BASE_CONFIGS = [
     "CONFIG_BUILD_OUTPUT_BIN=y",
 ]
 
+ROCK5B_EL1_BASE_CONFIGS = [
+    "CONFIG_ARM64_SET_CNTFRQ_EL0=n",
+    "CONFIG_BUILD_OUTPUT_BIN=y",
+]
+
 EL2_BARE_UPSTREAM_DIRS = (
     "tests/arch/arm64/arm64_el2",
     "tests/arch/arm64/arm64_isa_features",
@@ -81,13 +86,14 @@ def _filter_standalone_cfg(cfg: str) -> str | None:
     return cfg
 
 
-def _load_standalone_el2_dir(
+def _load_standalone_bare_dir(
     zephyr_dir: Path,
     rel_path: str,
     suite_name: str,
     case_filter: set[str] | None,
     available_modules: set[str],
     is_smp: bool,
+    el_mode: str = "el2",
 ) -> list[dict]:
     app_dir = zephyr_dir / rel_path
     yfile = None
@@ -103,6 +109,7 @@ def _load_standalone_el2_dir(
     common = doc.get("common") if isinstance(doc.get("common"), dict) else {}
     tests_map = doc.get("tests") if isinstance(doc.get("tests"), dict) else {}
     out: list[dict] = []
+    base_configs = ROCK5B_EL2_BASE_CONFIGS if el_mode == "el2" else ROCK5B_EL1_BASE_CONFIGS
 
     for tname, raw_spec in tests_map.items():
         spec = _merge_yaml_spec(common, raw_spec if isinstance(raw_spec, dict) else {})
@@ -112,12 +119,12 @@ def _load_standalone_el2_dir(
         if req_mods and not req_mods.issubset(available_modules):
             continue
 
-        cid = f"el2.{tname}"
+        cid = f"{el_mode}.{tname}"
         if not _matches_case_filter(cid, case_filter):
             continue
 
         extra_args: list[str] = []
-        extra_cfgs: list[str] = list(ROCK5B_EL2_BASE_CONFIGS)
+        extra_cfgs: list[str] = list(base_configs)
         extra_confs: list[str] = []
 
         if isinstance(spec.get("conf_file"), str):
@@ -151,29 +158,30 @@ def _load_standalone_el2_dir(
         if extra_confs:
             extra_args.append(f"EXTRA_CONF_FILE={';'.join(dict.fromkeys(extra_confs))}")
 
-        # Skip EL0 userspace variants: ARM64_KERNEL_EL2 disables ARCH_HAS_USERSPACE.
-        cfg_blob = "\n".join(extra_cfgs) + "\n" + str(spec.get("filter") or "")
-        prj_text = (app_dir / "prj.conf").read_text(encoding="utf-8", errors="replace") if (app_dir / "prj.conf").is_file() else ""
-        if (
-            ".user" in tname
-            or "_userspace" in tname
-            or "userspace" in set(_as_list(spec.get("tags")))
-            or re.search(r"CONFIG_(USERSPACE|TEST_USERSPACE)\s*=\s*y|CONFIG_ARCH_HAS_USERSPACE", cfg_blob + "\n" + prj_text)
-        ):
-            continue
+        # Skip EL0 userspace variants under EL2 (ARM64_KERNEL_EL2 disables ARCH_HAS_USERSPACE).
+        if el_mode == "el2":
+            cfg_blob = "\n".join(extra_cfgs) + "\n" + str(spec.get("filter") or "")
+            prj_text = (app_dir / "prj.conf").read_text(encoding="utf-8", errors="replace") if (app_dir / "prj.conf").is_file() else ""
+            if (
+                ".user" in tname
+                or "_userspace" in tname
+                or "userspace" in set(_as_list(spec.get("tags")))
+                or re.search(r"CONFIG_(USERSPACE|TEST_USERSPACE)\s*=\s*y|CONFIG_ARCH_HAS_USERSPACE", cfg_blob + "\n" + prj_text)
+            ):
+                continue
 
         if is_smp:
             extra_cfgs.append("CONFIG_SMP=y")
             if not any(c.startswith("CONFIG_MP_MAX_NUM_CPUS=") for c in extra_cfgs):
                 extra_cfgs.append("CONFIG_MP_MAX_NUM_CPUS=2")
-            profile = "el2_smp_2cpu"
+            profile = f"{el_mode}_smp_2cpu"
         else:
             extra_cfgs = [
                 c for c in extra_cfgs
                 if not c.startswith(("CONFIG_SMP=", "CONFIG_MP_MAX_NUM_CPUS="))
             ]
             extra_cfgs.extend(["CONFIG_SMP=n", "CONFIG_MP_MAX_NUM_CPUS=1"])
-            profile = "el2_up"
+            profile = f"{el_mode}_up"
 
         # Deduplicate configs preserving last assignment per symbol.
         dedup_cfgs: dict[str, str] = {}
@@ -261,13 +269,14 @@ def load_cases(
         if suite == "arm64_el2":
             for rel in EL2_BARE_UPSTREAM_DIRS:
                 selected.extend(
-                    _load_standalone_el2_dir(
-                        zephyr_dir, rel, "arm64_el2", case_filter, available_modules, is_smp=False
+                    _load_standalone_bare_dir(
+                        zephyr_dir, rel, "arm64_el2", case_filter, available_modules, is_smp=False, el_mode="el2"
                     )
                 )
             continue
 
-        if suite == "el2_benchmarks":
+        if suite in ("el1_benchmarks", "el2_benchmarks"):
+            el_mode = "el1" if suite == "el1_benchmarks" else "el2"
             bench_root = zephyr_dir / "tests" / "benchmarks"
             seen_dirs: set[str] = set()
             for yml in sorted(bench_root.rglob("*.yaml")):
@@ -281,8 +290,8 @@ def load_cases(
                     continue
                 is_smp = rel in EL2_SMP_BENCHMARK_DIRS
                 selected.extend(
-                    _load_standalone_el2_dir(
-                        zephyr_dir, rel, "el2_benchmarks", case_filter, available_modules, is_smp=is_smp
+                    _load_standalone_bare_dir(
+                        zephyr_dir, rel, suite, case_filter, available_modules, is_smp=is_smp, el_mode=el_mode
                     )
                 )
             continue

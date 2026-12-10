@@ -166,6 +166,14 @@ jobs:
 
           python3 scripts/run_rock5b_minilab.py "${ARGS[@]}"
 
+      - name: Ensure radxa-rock-5b-plus-00 is released
+        if: always()
+        run: |
+          if board status radxa-rock-5b-plus-00 2>/dev/null | grep -Eq '^[[:space:]]*owner[[:space:]]+github[[:space:]]*$'; then
+            echo "Releasing lingering radxa-rock-5b-plus-00 session owned by github..."
+            board release radxa-rock-5b-plus-00 || true
+          fi
+
       - name: Upload hardware run logs and results
         if: always()
         uses: actions/upload-artifact@v4

@@ -8,6 +8,7 @@ import os
 import re
 import select
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -62,6 +63,68 @@ def classify_case_mode(harness: str, harness_config: dict) -> str:
 
 def sanitize_filename(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", name)
+
+
+class _CancelRequested(BaseException):
+    def __init__(self, signum: int) -> None:
+        super().__init__(f"Cancelled by signal {signum}")
+        self.signum = signum
+
+
+_ACTIVE_CHILD_PROC: subprocess.Popen | None = None
+
+
+def _terminate_proc_group(proc: subprocess.Popen, grace_s: float = 1.5) -> None:
+    if proc.poll() is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return
+    except OSError:
+        try:
+            proc.terminate()
+        except OSError:
+            pass
+    deadline = time.monotonic() + grace_s
+    while time.monotonic() < deadline:
+        if proc.poll() is not None:
+            return
+        time.sleep(0.05)
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return
+    except OSError:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    try:
+        proc.wait(timeout=2.0)
+    except Exception:
+        pass
+
+
+def _run_flash_subprocess(cmd: list[str]) -> subprocess.CompletedProcess:
+    global _ACTIVE_CHILD_PROC
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
+    _ACTIVE_CHILD_PROC = proc
+    try:
+        out, _ = proc.communicate()
+        return subprocess.CompletedProcess(cmd, proc.returncode, out, "")
+    except BaseException:
+        _terminate_proc_group(proc)
+        raise
+    finally:
+        if _ACTIVE_CHILD_PROC is proc:
+            _ACTIVE_CHILD_PROC = None
 
 
 def run_cmd(cmd: list[str], cwd: Path | None = None, check: bool = True) -> subprocess.CompletedProcess:
@@ -1007,6 +1070,22 @@ def main() -> None:
     executed_since_sync = 0
     board_serial_dev = ""
     board_baud = 1500000
+    cancel_signum: int | None = None
+
+    def _on_cancel_signal(signum: int, _frame) -> None:
+        proc = _ACTIVE_CHILD_PROC
+        if proc is not None and proc.poll() is None:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except OSError:
+                pass
+        raise _CancelRequested(signum)
+
+    prev_sigint = signal.getsignal(signal.SIGINT)
+    prev_sigterm = signal.getsignal(signal.SIGTERM)
+    signal.signal(signal.SIGINT, _on_cancel_signal)
+    signal.signal(signal.SIGTERM, _on_cancel_signal)
+
     try:
         if not args.skip_acquire:
             session_id = acquire_board(args.board_cmd, args.board_id)
@@ -1094,12 +1173,7 @@ def main() -> None:
                 if boot_log.exists():
                     boot_log.unlink()
                 t0 = time.monotonic()
-                proc = subprocess.run(
-                    flash_cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                )
+                proc = _run_flash_subprocess(flash_cmd)
                 exec_time = round(time.monotonic() - t0, 2)
                 log_text = (
                     boot_log.read_text(encoding="utf-8", errors="replace")
@@ -1210,9 +1284,27 @@ def main() -> None:
                         merge_remote=args.merge_remote,
                     )
                 executed_since_sync = 0
+    except _CancelRequested as exc:
+        cancel_signum = exc.signum
+        print(
+            f"\nReceived signal {cancel_signum}; aborting remaining cases and releasing {args.board_id}...",
+            file=sys.stderr,
+            flush=True,
+        )
     finally:
-        if acquired:
-            release_board(args.board_cmd, args.board_id, session_id)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            if acquired:
+                release_board(args.board_cmd, args.board_id, session_id)
+        finally:
+            signal.signal(signal.SIGINT, prev_sigint)
+            signal.signal(signal.SIGTERM, prev_sigterm)
+
+    if cancel_signum is not None:
+        if testsuites:
+            write_outputs()
+        sys.exit(128 + cancel_signum)
 
     meta = write_outputs()
     summary = meta["summary"]

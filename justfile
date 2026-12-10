@@ -53,6 +53,14 @@ hw-build suites="":
     gh workflow run rock5b-build.yml -R "{{repo}}" --ref "{{ref}}" \
       -f suites="{{suites}}"
 
+# Publish an existing rock5b-hw-test run artifact directly to GitHub Pages
+[group('ci-hw')]
+publish-run run_id merge="false":
+    gh workflow run rock5b-hw-test.yml -R "{{repo}}" --ref "{{ref}}" \
+      -f publish_artifact_run_id="{{run_id}}" \
+      -f merge_results="{{merge}}" \
+      -f publish_pages="true"
+
 # --- Remote QEMU CI & Pages (via gh) ---
 
 # Trigger full QEMU daily regression and Pages deploy

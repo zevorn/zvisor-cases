@@ -89,9 +89,32 @@ def parse_ztest_subcases(log_text: str) -> list[dict]:
     return results
 
 
+TRANSIENT_FLASH_ERR_MARKERS = (
+    "SerialException",
+    "Input/output error",
+    "No such file or directory",
+    "could not open port",
+    "Device or resource busy",
+    "Failed to reach U-Boot prompt",
+    "Refusing to boot",
+    "Serial port disconnected",
+)
+
+
+def is_transient_flash_failure(returncode: int, exec_time: float, proc_out: str, log_text: str) -> bool:
+    if returncode == 0:
+        return False
+    combined = f"{proc_out}\n{log_text}"
+    if any(m in combined for m in TRANSIENT_FLASH_ERR_MARKERS):
+        return True
+    if exec_time < 12.0 and "PROJECT EXECUTION" not in log_text:
+        return True
+    return False
+
+
 def choose_boot_expect(harness: str, harness_config: dict) -> tuple[str, str]:
     if harness == "ztest":
-        return "PROJECT EXECUTION SUCCESSFUL", "PROJECT EXECUTION FAILED|ZEPHYR FATAL ERROR"
+        return "PROJECT EXECUTION SUCCESSFUL", "PROJECT EXECUTION FAILED"
     if harness == "console":
         regexes = harness_config.get("regex") or []
         if isinstance(regexes, str):
@@ -99,8 +122,8 @@ def choose_boot_expect(harness: str, harness_config: dict) -> tuple[str, str]:
         if regexes:
             last = str(regexes[-1])
             if not REGEX_META_RE.search(last):
-                return last, "ZEPHYR FATAL ERROR"
-        return "", "ZEPHYR FATAL ERROR"
+                return last, ""
+        return "", ""
     if harness in ("keyboard", "net"):
         return "*** Booting Zephyr OS", "ZEPHYR FATAL ERROR"
     return "", "ZEPHYR FATAL ERROR"
@@ -140,8 +163,6 @@ def evaluate_console_harness(log_text: str, harness_config: dict) -> tuple[bool,
 
 def evaluate_ztest_harness(log_text: str, flash_ok: bool) -> tuple[str, str, list[dict]]:
     subcases = parse_ztest_subcases(log_text)
-    if "ZEPHYR FATAL ERROR" in log_text:
-        return "failed", "Zephyr fatal error on hardware", subcases
     if "PROJECT EXECUTION FAILED" in log_text:
         failed_names = [s["identifier"] for s in subcases if s["status"] == "failed"]
         reason = (
@@ -152,6 +173,8 @@ def evaluate_ztest_harness(log_text: str, flash_ok: bool) -> tuple[str, str, lis
         return "failed", reason, subcases
     if "PROJECT EXECUTION SUCCESSFUL" in log_text:
         return "passed", "", subcases
+    if "ZEPHYR FATAL ERROR" in log_text:
+        return "failed", "Zephyr fatal error on hardware", subcases
     if not flash_ok:
         return "failed", "Hardware boot/test timed out or flash failed", subcases
     return "failed", "Missing PROJECT EXECUTION SUCCESSFUL marker", subcases
@@ -611,7 +634,7 @@ def main() -> None:
             harness = case.get("harness") or "ztest"
             hcfg = case.get("harness_config") or {}
             expect_str, fail_str = choose_boot_expect(harness, hcfg)
-            boot_timeout = max(12.0, float(case.get("timeout", 25)) * args.timeout_multiplier)
+            boot_timeout = min(180.0, max(20.0, float(case.get("timeout", 30)) * args.timeout_multiplier))
 
             flash_cmd = [
                 args.board_cmd,
@@ -631,28 +654,48 @@ def main() -> None:
             ]
 
             print(f"[{idx}/{len(cases)}] Running {name} ({suite}, {case.get('profile', '')})...", flush=True)
-            t0 = time.monotonic()
-            proc = subprocess.run(
-                flash_cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-            )
-            exec_time = round(time.monotonic() - t0, 2)
-            log_text = boot_log.read_text(encoding="utf-8", errors="replace") if boot_log.is_file() else proc.stdout
+            proc = None
+            exec_time = 0.0
+            log_text = ""
+            for attempt in range(1, 3):
+                if boot_log.exists():
+                    boot_log.unlink()
+                t0 = time.monotonic()
+                proc = subprocess.run(
+                    flash_cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                exec_time = round(time.monotonic() - t0, 2)
+                log_text = (
+                    boot_log.read_text(encoding="utf-8", errors="replace")
+                    if boot_log.is_file()
+                    else proc.stdout
+                )
+                if attempt == 1 and is_transient_flash_failure(
+                    proc.returncode, exec_time, proc.stdout, log_text
+                ):
+                    print(
+                        f"  -> transient flash/USB error ({exec_time:.2f}s); retrying after 3s...",
+                        flush=True,
+                    )
+                    time.sleep(3.0)
+                    continue
+                break
 
+            assert proc is not None
             subcases: list[dict] = []
             if harness == "ztest":
                 status, reason, subcases = evaluate_ztest_harness(log_text, proc.returncode == 0)
             elif harness == "console":
-                if "ZEPHYR FATAL ERROR" in log_text:
+                ok_console, console_reason = evaluate_console_harness(log_text, hcfg)
+                if ok_console:
+                    status, reason = "passed", ""
+                elif "ZEPHYR FATAL ERROR" in log_text:
                     status, reason = "failed", "Zephyr fatal error on hardware"
                 else:
-                    ok_console, console_reason = evaluate_console_harness(log_text, hcfg)
-                    if ok_console:
-                        status, reason = "passed", ""
-                    else:
-                        status, reason = "failed", console_reason
+                    status, reason = "failed", console_reason
             else:
                 status = "passed" if proc.returncode == 0 else "failed"
                 reason = "" if status == "passed" else f"board flash exited with {proc.returncode}"

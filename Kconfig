@@ -11,7 +11,7 @@ config ZVISOR_CASES_MODULE
 
 config ZVISOR_CASES_ROCK5B_EL2
 	bool "Enable EL2 hypervisor contract for Radxa ROCK 5B+"
-	depends on BOARD_ROCK_5B_PLUS_RK3588_SMP
+	depends on BOARD_ROCK_5B_PLUS_RK3588 || BOARD_ROCK_5B_PLUS_RK3588_SMP
 	select ARM64_KERNEL_EL2_SUPPORTED
 	help
 	  Select ARM64_KERNEL_EL2_SUPPORTED when booting Zephyr on Radxa ROCK 5B+

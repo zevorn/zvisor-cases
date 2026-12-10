@@ -2,8 +2,8 @@ name: Build Radxa ROCK 5B+ Bundle
 
 on:
   schedule:
-    # Build daily at 18:30 UTC (02:30 UTC+8)
-    - cron: "30 18 * * *"
+    # Build daily at 14:30 UTC (22:30 UTC+8)
+    - cron: "30 14 * * *"
   workflow_dispatch:
     inputs:
       suites:

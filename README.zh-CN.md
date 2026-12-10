@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- |
 | [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | 复用 CI 环境 Action：拉取 `zevorn/zephyr@zvisor`，缓存 Python 虚拟环境、`west` 模块、Zephyr SDK `1.0.1` 与静态 `ccache 4.14.4` |
 | [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) | PR 门禁工作流：先执行 `hello_world` 冒烟测试，随后运行 17 路分片回归并生成 Job Summary |
-| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | 每日定时全量 QEMU 回归（UTC 18:00）与 GitHub Pages 发布（自动保留已发布真机结果） |
+| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | 每日定时全量 QEMU 回归（UTC 14:00 / 北京时间 22:00）与 GitHub Pages 发布（自动保留已发布真机结果） |
 | [`.github/workflows/rock5b-build.yml`](.github/workflows/rock5b-build.yml) | 17 路分片云端编译 `rock_5b_plus/rk3588/smp` 镜像包并发布至滚动 Release `rock5b-latest` |
 | [`.github/workflows/rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml) | 每日与手动在 `ulan-rock5b` Runner 执行 ROCK 5B+ 真机测试并直接合并发布至 GitHub Pages |
 | [`justfile`](justfile) | 基于 `just` + `gh` 封装的本地快速命令（单用例、批量、日志、Runner 查询与本机运行） |
@@ -125,7 +125,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 ## CI 与 GitHub Pages
 
 - **PR 自动验证（[`pr-ci.yml`](.github/workflows/pr-ci.yml)）**：先运行 `cases/smoke/hello_world` 冒烟门禁，随后按 17 路矩阵并行跑完 9 域测试套，与每日回归共享 `ccache` 命名空间，并在 Job Summary 汇总结果。
-- **每日定时回归与 Pages 发布（[`daily-pages.yml`](.github/workflows/daily-pages.yml)）**：每天 UTC 18:00（北京时间 02:00）拉取 `zevorn/zephyr@zvisor` 最新提交运行全量测试，通过 [`scripts/build_pages.py`](scripts/build_pages.py) 生成静态页面并部署至 GitHub Pages。手动触发命令：
+- **每日定时回归与 Pages 发布（[`daily-pages.yml`](.github/workflows/daily-pages.yml)）**：每天 UTC 14:00（北京时间 22:00）拉取 `zevorn/zephyr@zvisor` 最新提交运行全量测试，通过 [`scripts/build_pages.py`](scripts/build_pages.py) 生成静态页面并部署至 GitHub Pages。手动触发命令：
 
 ```bash
 # 全量回归并更新看板

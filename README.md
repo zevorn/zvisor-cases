@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- |
 | [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | Composite CI action: `zevorn/zephyr@zvisor` checkout, cached Python venv, `west` modules, Zephyr SDK `1.0.1`, and static `ccache 4.14.4` |
 | [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) | PR gate: `hello_world` smoke check followed by 17-shard regression and Markdown Job Summary |
-| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | Scheduled daily QEMU regression (18:00 UTC) and GitHub Pages deployment (preserves published ROCK 5B+ results) |
+| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | Scheduled daily QEMU regression (14:00 UTC / 22:00 UTC+8) and GitHub Pages deployment (preserves published ROCK 5B+ results) |
 | [`.github/workflows/rock5b-build.yml`](.github/workflows/rock5b-build.yml) | 17-shard cloud build for `rock_5b_plus/rk3588/smp` published to the rolling `rock5b-latest` Release |
 | [`.github/workflows/rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml) | Daily and on-demand ROCK 5B+ hardware execution on `ulan-rock5b` self-hosted runner with direct Pages publish |
 | [`justfile`](justfile) | `just` wrappers for triggering remote `gh` CI runs (single-case, suite, full batch), checking logs/runners, and local runs |
@@ -125,7 +125,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 ## CI & GitHub Pages
 
 - **PR Verification ([`pr-ci.yml`](.github/workflows/pr-ci.yml))**: Runs `cases/smoke/hello_world` first, then fans out across 17 parallel suite shards sharing `ccache` namespaces with the daily pipeline, and renders a Markdown summary.
-- **Daily Regression & Dashboard ([`daily-pages.yml`](.github/workflows/daily-pages.yml))**: Runs daily at `18:00 UTC` (`02:00 UTC+8`) against the latest `zevorn/zephyr@zvisor` commit, aggregates all `twister.json` artifacts with [`scripts/build_pages.py`](scripts/build_pages.py), and deploys to GitHub Pages. Trigger manually via:
+- **Daily Regression & Dashboard ([`daily-pages.yml`](.github/workflows/daily-pages.yml))**: Runs daily at `14:00 UTC` (`22:00 UTC+8`) against the latest `zevorn/zephyr@zvisor` commit, aggregates all `twister.json` artifacts with [`scripts/build_pages.py`](scripts/build_pages.py), and deploys to GitHub Pages. Trigger manually via:
 
 ```bash
 # Full regression + Pages publish
@@ -140,7 +140,7 @@ gh workflow run daily-pages.yml -R zevorn/zvisor-cases -f pages_only=true
 `zvisor-cases` supports running ZVisor EL2 Hosts with `zvisor_vm` Guests on Radxa ROCK 5B+ (`rock_5b_plus/rk3588/smp`) using RK3588 `uart2` (NS16550, 1500000 bps) passthrough and `minilab`'s `board` CLI:
 
 - **Cloud Bundle Build ([`rock5b-build.yml`](.github/workflows/rock5b-build.yml))**: Builds all 17 shards for `rock_5b_plus/rk3588/smp` via [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) and publishes `zvisor-rock5b-bundle.tar.gz` to the rolling `rock5b-latest` GitHub Release.
-- **Remote Hardware Execution & Direct Pages Publish ([`rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml))**: Runs on the `ulan-rock5b` self-hosted runner (dedicated non-sudo `github` user, outbound HTTPS only) for daily regressions (`20:00 UTC`) or manual batch/single-case runs, then merges results directly with published QEMU data into GitHub Pages (single `main` branch only).
+- **Remote Hardware Execution & Direct Pages Publish ([`rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml))**: Runs on the `ulan-rock5b` self-hosted runner (dedicated non-sudo `github` user, outbound HTTPS only) for daily regressions (`16:00 UTC` / `00:00 UTC+8`) or manual batch/single-case runs, then merges results directly with published QEMU data into GitHub Pages (single `main` branch only).
 - **Quick `just` Commands** (see [`docs/ci-and-just-guide.md`](docs/ci-and-just-guide.md) and [`docs/rock5b-runner-setup.md`](docs/rock5b-runner-setup.md)):
 
 ```bash

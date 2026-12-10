@@ -2,8 +2,8 @@ name: Daily Regression & GitHub Pages
 
 on:
   schedule:
-    # Run daily at 18:00 UTC (02:00 UTC+8 Beijing Time)
-    - cron: "0 18 * * *"
+    # Run daily at 14:00 UTC (22:00 UTC+8 Beijing Time)
+    - cron: "0 14 * * *"
   workflow_dispatch:
     inputs:
       pages_only:

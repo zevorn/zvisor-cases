@@ -2,8 +2,8 @@ name: Run Radxa ROCK 5B+ Hardware Tests
 
 on:
   schedule:
-    # Run daily hardware regression at 20:00 UTC (04:00 UTC+8), after rock5b-build.yml
-    - cron: "0 20 * * *"
+    # Run daily hardware regression at 16:00 UTC (00:00 UTC+8), after rock5b-build.yml
+    - cron: "0 16 * * *"
   workflow_dispatch:
     inputs:
       source:

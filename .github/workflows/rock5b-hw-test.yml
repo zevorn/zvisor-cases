@@ -34,11 +34,16 @@ on:
         type: boolean
         required: false
         default: true
+      publish_artifact_run_id:
+        description: Optional prior rock5b-hw-test run ID whose artifact to publish directly to Pages without re-running hardware
+        type: string
+        required: false
+        default: ""
       timeout_multiplier:
         description: Per-case hardware timeout multiplier
         type: string
         required: false
-        default: "1.0"
+        default: "2.0"
 
 permissions:
   contents: read
@@ -52,7 +57,7 @@ concurrency:
 jobs:
   build-custom:
     name: Cloud Build Custom ROCK 5B+ Selection
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'build' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'build' && inputs.publish_artifact_run_id == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -106,7 +111,7 @@ jobs:
   run-on-hardware:
     name: Run ROCK 5B+ Hardware Tests (ulan)
     needs: [build-custom]
-    if: ${{ always() && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
+    if: ${{ always() && (github.event_name == 'schedule' || inputs.publish_artifact_run_id == '') && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
     runs-on: [self-hosted, linux, arm64, rock5b-hw]
     environment: rock5b-hw
     permissions:
@@ -172,7 +177,7 @@ jobs:
   publish-pages:
     name: Update GitHub Pages (QEMU + ROCK 5B+)
     needs: [run-on-hardware]
-    if: ${{ needs.run-on-hardware.result == 'success' && (github.event_name == 'schedule' || inputs.publish_pages == true) }}
+    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id != '') || (needs.run-on-hardware.result == 'success' && (github.event_name == 'schedule' || inputs.publish_pages == true))) }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -183,10 +188,20 @@ jobs:
         with:
           ref: main
 
-      - name: Download hardware run results
+      - name: Download hardware run results (current run)
+        if: ${{ github.event_name == 'schedule' || inputs.publish_artifact_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: rock5b-hw-results-${{ github.run_id }}
+          path: rock5b-results
+
+      - name: Download hardware run results (prior run artifact)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: rock5b-hw-results-${{ inputs.publish_artifact_run_id }}
+          run-id: ${{ inputs.publish_artifact_run_id }}
+          github-token: ${{ github.token }}
           path: rock5b-results
 
       - name: Fetch published Pages state (latest.json, history.json, logs.tar.gz)

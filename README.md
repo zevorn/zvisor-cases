@@ -14,8 +14,8 @@
   <a href="https://zevorn.github.io/zvisor-cases/?lang=en">
     <img src="https://img.shields.io/badge/Dashboard-GitHub%20Pages-0969da?logo=githubpages&amp;logoColor=white" alt="Live Dashboard" />
   </a>
-  <a href="https://github.com/zevorn/zephyr/tree/zvisor">
-    <img src="https://img.shields.io/badge/Zephyr-zvisor%20branch-7829d1?logo=zephyr&amp;logoColor=white" alt="zevorn/zephyr@zvisor" />
+  <a href="https://github.com/processmission/zephyr/tree/zvisor">
+    <img src="https://img.shields.io/badge/Zephyr-zvisor%20branch-7829d1?logo=zephyr&amp;logoColor=white" alt="processmission/zephyr@zvisor" />
   </a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0">
     <img src="https://img.shields.io/badge/License-Apache--2.0-3fb950" alt="License Apache-2.0" />
@@ -28,7 +28,7 @@
 
 ---
 
-**zvisor-cases** is an out-of-tree Zephyr module and Sysbuild regression harness targeting [zevorn/zephyr (`zvisor` branch)](https://github.com/zevorn/zephyr/tree/zvisor). Without modifying upstream Zephyr test sources, it wraps existing `tests/`, `samples/`, and `benchmarks/` into `zvisor_vm` Guest images, executes them on QEMU AArch64 SMP EL2 (`qemu_cortex_a53/smp_el2`) via Twister, and publishes daily pass-rate trends to GitHub Pages.
+**zvisor-cases** is an out-of-tree Zephyr module and Sysbuild regression harness targeting [processmission/zephyr (`zvisor` branch)](https://github.com/processmission/zephyr/tree/zvisor). Without modifying upstream Zephyr test sources, it wraps existing `tests/`, `samples/`, and `benchmarks/` into `zvisor_vm` Guest images, executes them on QEMU AArch64 SMP EL2 (`qemu_cortex_a53/smp_el2`) via Twister, and publishes daily pass-rate trends to GitHub Pages.
 
 ## Architecture
 
@@ -45,7 +45,7 @@ flowchart LR
 ## Key Features
 
 - **Zero upstream test patches**: Consumes upstream Zephyr `tests/`, `samples/`, and `benchmarks/` directly via parametric Sysbuild macros in [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake).
-- **Dynamic West manifest**: [`west.yml`](west.yml) tracks `zevorn/zephyr@zvisor` and imports pure-software modules through `name-allowlist` with no pinned commit SHAs.
+- **Dynamic West manifest**: [`west.yml`](west.yml) tracks `processmission/zephyr@zvisor` and imports pure-software modules through `name-allowlist` with no pinned commit SHAs.
 - **SMP EL2 Host architecture**: All ZVisor QEMU suites target `qemu_cortex_a53/qemu_cortex_a53/smp_el2` (`CONFIG_SMP=y`, `CONFIG_QEMU_ICOUNT=n`), keeping CPU 0 dedicated to the Host while pinning 1/2/4 Guest vCPUs onto secondary pCPUs (`CONFIG_MP_MAX_NUM_CPUS=2/3/5`) with a 10 kHz Host timer and 100 Hz QEMU Guest tick default. Hardware-sensitive timing cases are routed exclusively to `rock_5b_plus/rk3588/smp`.
 - **Fast CI with layered caching**: 17 balanced matrix shards backed by static `ccache 4.14.4` (per-shard compiler cache), cached Python virtualenv, cached `west` modules, and cached Zephyr SDK `1.0.1`.
 - **Interactive bilingual dashboard**: Hosted at [zevorn.github.io/zvisor-cases](https://zevorn.github.io/zvisor-cases/?lang=en) with English/Chinese switching, 30-day pass-rate trend chart, clickable suite breakdown, and searchable case-level results.
@@ -68,14 +68,14 @@ flowchart LR
 
 | Path | Description |
 | --- | --- |
-| [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | Composite CI action: `zevorn/zephyr@zvisor` checkout, cached Python venv, `west` modules, Zephyr SDK `1.0.1`, and static `ccache 4.14.4` |
+| [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | Composite CI action: `processmission/zephyr@zvisor` checkout, cached Python venv, `west` modules, Zephyr SDK `1.0.1`, and static `ccache 4.14.4` |
 | [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) | PR gate: `hello_world` smoke check followed by 17-shard regression and Markdown Job Summary |
 | [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | Scheduled daily QEMU regression (14:00 UTC / 22:00 UTC+8) and GitHub Pages deployment (preserves published ROCK 5B+ results) |
 | [`.github/workflows/rock5b-build.yml`](.github/workflows/rock5b-build.yml) | 17-shard cloud build for `rock_5b_plus/rk3588/smp` published to the rolling `rock5b-latest` Release |
 | [`.github/workflows/rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml) | Daily and on-demand ROCK 5B+ hardware execution on `ulan-rock5b` self-hosted runner with direct Pages publish |
 | [`justfile`](justfile) | `just` wrappers for triggering remote `gh` CI runs (single-case, suite, full batch), checking logs/runners, and local runs |
 | [`docs/`](docs/README.md) | Operation manuals (`ci-and-just-guide.md`, `rock5b-runner-setup.md`) and upstream evaluation report |
-| [`west.yml`](west.yml) | West manifest importing `zevorn/zephyr@zvisor` and software modules |
+| [`west.yml`](west.yml) | West manifest importing `processmission/zephyr@zvisor` and software modules |
 | [`zephyr/module.yml`](zephyr/module.yml) | Zephyr out-of-tree module declaration (`dts_root: .`) |
 | [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) | Parametric Sysbuild wrapper for upstream Guest applications |
 | [`conf/`](conf/) | Reusable Guest Kconfig fragments (MMU, Userspace, FPU, SMP, UART IRQ, QEMU clock) |
@@ -125,7 +125,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 ## CI & GitHub Pages
 
 - **PR Verification ([`pr-ci.yml`](.github/workflows/pr-ci.yml))**: Runs `cases/smoke/hello_world` first, then fans out across 17 parallel suite shards sharing `ccache` namespaces with the daily pipeline, and renders a Markdown summary.
-- **Daily Regression & Dashboard ([`daily-pages.yml`](.github/workflows/daily-pages.yml))**: Runs daily at `14:00 UTC` (`22:00 UTC+8`) against the latest `zevorn/zephyr@zvisor` commit, aggregates all `twister.json` artifacts with [`scripts/build_pages.py`](scripts/build_pages.py), and deploys to GitHub Pages. Trigger manually via:
+- **Daily Regression & Dashboard ([`daily-pages.yml`](.github/workflows/daily-pages.yml))**: Runs daily at `14:00 UTC` (`22:00 UTC+8`) against the latest `processmission/zephyr@zvisor` commit, aggregates all `twister.json` artifacts with [`scripts/build_pages.py`](scripts/build_pages.py), and deploys to GitHub Pages. Trigger manually via:
 
 ```bash
 # Full regression + Pages publish

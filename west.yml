@@ -3,12 +3,12 @@ manifest:
     path: zvisor_cases
 
   remotes:
-    - name: zevorn
-      url-base: https://github.com/zevorn
+    - name: processmission
+      url-base: https://github.com/processmission
 
   projects:
     - name: zephyr
-      remote: zevorn
+      remote: processmission
       repo-path: zephyr.git
       revision: zvisor
       path: zephyr

@@ -14,8 +14,8 @@
   <a href="https://zevorn.github.io/zvisor-cases/?lang=zh">
     <img src="https://img.shields.io/badge/Dashboard-GitHub%20Pages-0969da?logo=githubpages&amp;logoColor=white" alt="每日回归看板" />
   </a>
-  <a href="https://github.com/zevorn/zephyr/tree/zvisor">
-    <img src="https://img.shields.io/badge/Zephyr-zvisor%20branch-7829d1?logo=zephyr&amp;logoColor=white" alt="zevorn/zephyr@zvisor" />
+  <a href="https://github.com/processmission/zephyr/tree/zvisor">
+    <img src="https://img.shields.io/badge/Zephyr-zvisor%20branch-7829d1?logo=zephyr&amp;logoColor=white" alt="processmission/zephyr@zvisor" />
   </a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0">
     <img src="https://img.shields.io/badge/License-Apache--2.0-3fb950" alt="License Apache-2.0" />
@@ -28,7 +28,7 @@
 
 ---
 
-**zvisor-cases** 是面向 [zevorn/zephyr（`zvisor` 分支）](https://github.com/zevorn/zephyr/tree/zvisor) 的 Zephyr 树外（out-of-tree）模块与 Sysbuild 回归测试框架。它无需修改上游 Zephyr 测试源码，直接将上游 `tests/`、`samples/` 与 `benchmarks/` 封装为 `zvisor_vm` Guest 镜像，通过 Twister 在 QEMU AArch64 SMP EL2（`qemu_cortex_a53/smp_el2`）上自动构建与运行，并每日发布静态回归看板至 GitHub Pages。
+**zvisor-cases** 是面向 [processmission/zephyr（`zvisor` 分支）](https://github.com/processmission/zephyr/tree/zvisor) 的 Zephyr 树外（out-of-tree）模块与 Sysbuild 回归测试框架。它无需修改上游 Zephyr 测试源码，直接将上游 `tests/`、`samples/` 与 `benchmarks/` 封装为 `zvisor_vm` Guest 镜像，通过 Twister 在 QEMU AArch64 SMP EL2（`qemu_cortex_a53/smp_el2`）上自动构建与运行，并每日发布静态回归看板至 GitHub Pages。
 
 ## 整体架构
 
@@ -45,7 +45,7 @@ flowchart LR
 ## 核心特性
 
 - **零侵入封装上游用例**：通过 [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) 中的参数化 Sysbuild 宏直接引用上游 `tests/`、`samples/` 与 `benchmarks/`。
-- **动态 West 清单**：[`west.yml`](west.yml) 动态跟踪 `zevorn/zephyr@zvisor` 分支，并通过 `name-allowlist` 自动导入所需软件模块，不写死提交哈希。
+- **动态 West 清单**：[`west.yml`](west.yml) 动态跟踪 `processmission/zephyr@zvisor` 分支，并通过 `name-allowlist` 自动导入所需软件模块，不写死提交哈希。
 - **统一 SMP EL2 宿主机架构**：全部 ZVisor QEMU 套件统一运行在 `qemu_cortex_a53/qemu_cortex_a53/smp_el2`（`CONFIG_SMP=y`、`CONFIG_QEMU_ICOUNT=n`）上，Host 独占 CPU 0，1/2/4 核 Guest vCPU 绑定至从核（`CONFIG_MP_MAX_NUM_CPUS=2/3/5`），配合 Host 10 kHz 时钟与 QEMU 下 Guest 100 Hz 默认滴答率；对时序敏感的用例仅在 `rock_5b_plus/rk3588/smp` 真机执行。
 - **分层缓存加速 CI**：采用 17 路均衡矩阵分片，结合静态 `ccache 4.14.4`（按分片持久化编译缓存）、Python 虚拟环境缓存、`west` 模块目录缓存以及 Zephyr SDK `1.0.1` 缓存。
 - **中英双语在线看板**：部署于 [zevorn.github.io/zvisor-cases](https://zevorn.github.io/zvisor-cases/?lang=zh)，提供中英文即时切换、近 30 日通过率趋势图、可点击筛选的分域汇总及全量用例明细检索。
@@ -68,14 +68,14 @@ flowchart LR
 
 | 路径 | 说明 |
 | --- | --- |
-| [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | 复用 CI 环境 Action：拉取 `zevorn/zephyr@zvisor`，缓存 Python 虚拟环境、`west` 模块、Zephyr SDK `1.0.1` 与静态 `ccache 4.14.4` |
+| [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | 复用 CI 环境 Action：拉取 `processmission/zephyr@zvisor`，缓存 Python 虚拟环境、`west` 模块、Zephyr SDK `1.0.1` 与静态 `ccache 4.14.4` |
 | [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) | PR 门禁工作流：先执行 `hello_world` 冒烟测试，随后运行 17 路分片回归并生成 Job Summary |
 | [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | 每日定时全量 QEMU 回归（UTC 14:00 / 北京时间 22:00）与 GitHub Pages 发布（自动保留已发布真机结果） |
 | [`.github/workflows/rock5b-build.yml`](.github/workflows/rock5b-build.yml) | 17 路分片云端编译 `rock_5b_plus/rk3588/smp` 镜像包并发布至滚动 Release `rock5b-latest` |
 | [`.github/workflows/rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml) | 每日与手动在 `ulan-rock5b` Runner 执行 ROCK 5B+ 真机测试并直接合并发布至 GitHub Pages |
 | [`justfile`](justfile) | 基于 `just` + `gh` 封装的本地快速命令（单用例、批量、日志、Runner 查询与本机运行） |
 | [`docs/`](docs/README.md) | 操作手册（[`ci-and-just-guide.md`](docs/ci-and-just-guide.md)、[`rock5b-runner-setup.md`](docs/rock5b-runner-setup.md)）与基线评估报告 |
-| [`west.yml`](west.yml) | West 清单，动态引入 `zevorn/zephyr@zvisor` 与软件模块 |
+| [`west.yml`](west.yml) | West 清单，动态引入 `processmission/zephyr@zvisor` 与软件模块 |
 | [`zephyr/module.yml`](zephyr/module.yml) | Zephyr 树外模块声明（`dts_root: .`） |
 | [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) | 上游 Guest 用例参数化 Sysbuild 封装宏 |
 | [`conf/`](conf/) | 可复用 Guest Kconfig 片段（MMU、Userspace、FPU、SMP、UART IRQ、QEMU 时钟） |
@@ -125,7 +125,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 ## CI 与 GitHub Pages
 
 - **PR 自动验证（[`pr-ci.yml`](.github/workflows/pr-ci.yml)）**：先运行 `cases/smoke/hello_world` 冒烟门禁，随后按 17 路矩阵并行跑完 9 域测试套，与每日回归共享 `ccache` 命名空间，并在 Job Summary 汇总结果。
-- **每日定时回归与 Pages 发布（[`daily-pages.yml`](.github/workflows/daily-pages.yml)）**：每天 UTC 14:00（北京时间 22:00）拉取 `zevorn/zephyr@zvisor` 最新提交运行全量测试，通过 [`scripts/build_pages.py`](scripts/build_pages.py) 生成静态页面并部署至 GitHub Pages。手动触发命令：
+- **每日定时回归与 Pages 发布（[`daily-pages.yml`](.github/workflows/daily-pages.yml)）**：每天 UTC 14:00（北京时间 22:00）拉取 `processmission/zephyr@zvisor` 最新提交运行全量测试，通过 [`scripts/build_pages.py`](scripts/build_pages.py) 生成静态页面并部署至 GitHub Pages。手动触发命令：
 
 ```bash
 # 全量回归并更新看板

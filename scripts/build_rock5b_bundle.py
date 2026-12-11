@@ -15,7 +15,11 @@ import yaml
 
 
 UNSUPPORTED_HARNESSES: set[str] = set()
-EXCLUDED_ROCK5B_CASES: set[str] = set()
+EXCLUDED_ROCK5B_CASES: set[str] = {
+    # 1-hour soak variant of zvisor.kernel.timer.starve (already covered by 90s run;
+    # skipped as slow=true on QEMU).
+    "zvisor.kernel.timer.starve.soak",
+}
 
 ROCK5B_EL2_BASE_CONFIGS = [
     "CONFIG_ZVISOR_CASES_ROCK5B_EL2=y",

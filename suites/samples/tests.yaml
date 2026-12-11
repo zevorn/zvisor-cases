@@ -1633,6 +1633,7 @@ tests:
     - ZVISOR_GUEST_PATH=samples/subsys/shell/shell_module
     - ZVISOR_GUEST_PROFILE=1vcpu_uart_irq
     - ZVISOR_GUEST_CONF_FILE=prj_minimal.conf
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_SHELL_STACK_SIZE=4096
     tags:
     - arm64
     - qemu

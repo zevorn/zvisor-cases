@@ -22,6 +22,11 @@ DEFAULT_RELEASE_URL = (
     "https://github.com/zevorn/zvisor-cases/releases/download/"
     "rock5b-latest/zvisor-rock5b-bundle.tar.gz"
 )
+DEFAULT_DOWNLOAD_RETRIES = 4
+DEFAULT_DOWNLOAD_CONNECT_TIMEOUT = 20
+DEFAULT_DOWNLOAD_MAX_TIME = 600
+DEFAULT_DOWNLOAD_SPEED_LIMIT = 10240
+DEFAULT_DOWNLOAD_SPEED_TIME = 60
 
 ZTEST_SUBCASE_RE = re.compile(
     r"^\s*(PASS|FAIL|SKIP)\s+-\s+([A-Za-z0-9_.-]+)(?:\s+in\s+([0-9.]+)\s+seconds)?",
@@ -145,18 +150,62 @@ def run_cmd(cmd: list[str], cwd: Path | None = None, check: bool = True) -> subp
     )
 
 
-def download_release_bundle(url: str, tar_dest: Path) -> Path:
+def download_release_bundle(
+    url: str,
+    tar_dest: Path,
+    retries: int = DEFAULT_DOWNLOAD_RETRIES,
+    connect_timeout: int = DEFAULT_DOWNLOAD_CONNECT_TIMEOUT,
+    max_time: int = DEFAULT_DOWNLOAD_MAX_TIME,
+    retry_delay: float = 5.0,
+) -> Path:
     tar_dest.parent.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading ROCK 5B+ bundle from {url}...", flush=True)
-    proc = subprocess.run(
-        ["curl", "-fsSL", url, "-o", str(tar_dest)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"curl failed ({proc.returncode}): {proc.stdout.strip()}")
-    return tar_dest
+    tmp_dest = tar_dest.with_name(f"{tar_dest.name}.part")
+    attempts = max(1, retries + 1)
+    last_err = ""
+
+    for attempt in range(1, attempts + 1):
+        if tmp_dest.exists():
+            tmp_dest.unlink()
+        print(
+            f"Downloading ROCK 5B+ bundle from {url} "
+            f"(attempt {attempt}/{attempts}, connect_timeout={connect_timeout}s, max_time={max_time}s)...",
+            flush=True,
+        )
+        cmd = [
+            "curl",
+            "-fsSL",
+            "--connect-timeout",
+            str(connect_timeout),
+            "--max-time",
+            str(max_time),
+            "--speed-limit",
+            str(DEFAULT_DOWNLOAD_SPEED_LIMIT),
+            "--speed-time",
+            str(DEFAULT_DOWNLOAD_SPEED_TIME),
+            url,
+            "-o",
+            str(tmp_dest),
+        ]
+        try:
+            proc = _run_flash_subprocess(cmd)
+        except BaseException:
+            if tmp_dest.exists():
+                tmp_dest.unlink()
+            raise
+
+        if proc.returncode == 0 and tmp_dest.is_file():
+            tmp_dest.replace(tar_dest)
+            return tar_dest
+
+        if tmp_dest.exists():
+            tmp_dest.unlink()
+        last_err = f"curl failed ({proc.returncode}): {proc.stdout.strip()}"
+        if attempt < attempts:
+            wait_s = retry_delay * (2 ** (attempt - 1))
+            print(f"WARNING: {last_err}; retrying in {wait_s:.0f}s...", file=sys.stderr, flush=True)
+            time.sleep(wait_s)
+
+    raise RuntimeError(f"Failed to download {url} after {attempts} attempts; last error: {last_err}")
 
 
 def extract_bundle(tar_path: Path, extract_dir: Path) -> Path:
@@ -986,6 +1035,24 @@ def main() -> None:
     src_group.add_argument("--from-release", action="store_true", help="Download latest bundle from GitHub Releases")
 
     parser.add_argument("--release-url", default=DEFAULT_RELEASE_URL)
+    parser.add_argument(
+        "--download-retries",
+        type=int,
+        default=DEFAULT_DOWNLOAD_RETRIES,
+        help="Number of retry attempts when downloading the release bundle",
+    )
+    parser.add_argument(
+        "--download-connect-timeout",
+        type=int,
+        default=DEFAULT_DOWNLOAD_CONNECT_TIMEOUT,
+        help="TCP/TLS connect timeout in seconds for bundle download",
+    )
+    parser.add_argument(
+        "--download-max-time",
+        type=int,
+        default=DEFAULT_DOWNLOAD_MAX_TIME,
+        help="Per-attempt maximum transfer duration in seconds for bundle download",
+    )
     parser.add_argument("--board-id", default="radxa-rock-5b-plus-00")
     parser.add_argument("--board-cmd", default="board")
     parser.add_argument("--out-dir", type=Path, default=repo_dir / "rock5b-results")
@@ -1018,7 +1085,13 @@ def main() -> None:
     elif args.bundle_tar is not None:
         bundle_dir = extract_bundle(args.bundle_tar.resolve(), work_dir / "bundle")
     else:
-        tar_path = download_release_bundle(args.release_url, work_dir / "zvisor-rock5b-bundle.tar.gz")
+        tar_path = download_release_bundle(
+            args.release_url,
+            work_dir / "zvisor-rock5b-bundle.tar.gz",
+            retries=args.download_retries,
+            connect_timeout=args.download_connect_timeout,
+            max_time=args.download_max_time,
+        )
         bundle_dir = extract_bundle(tar_path, work_dir / "bundle")
 
     manifest = json.loads((bundle_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -1387,11 +1460,24 @@ def main() -> None:
             q_latest = work_dir / "qemu_latest.json"
             q_hist = work_dir / "qemu_history.json"
             q_logs = work_dir / "qemu_logs.tar.gz"
-            subprocess.run(["curl", "-fsSL", args.qemu_latest_url, "-o", str(q_latest)], check=False)
+            curl_preview_base = [
+                "curl",
+                "-fsSL",
+                "--connect-timeout",
+                str(args.download_connect_timeout),
+                "--max-time",
+                "120",
+                "--retry",
+                "3",
+                "--retry-delay",
+                "5",
+                "--retry-all-errors",
+            ]
+            subprocess.run([*curl_preview_base, args.qemu_latest_url, "-o", str(q_latest)], check=False)
             hist_url = args.qemu_latest_url.replace("latest.json", "history.json")
             logs_url = args.qemu_latest_url.replace("latest.json", "logs.tar.gz")
-            subprocess.run(["curl", "-fsSL", hist_url, "-o", str(q_hist)], check=False)
-            subprocess.run(["curl", "-fsSL", logs_url, "-o", str(q_logs)], check=False)
+            subprocess.run([*curl_preview_base, hist_url, "-o", str(q_hist)], check=False)
+            subprocess.run([*curl_preview_base, logs_url, "-o", str(q_logs)], check=False)
             if q_latest.is_file():
                 cmd.extend(["--reuse-latest", str(q_latest)])
             if q_hist.is_file():

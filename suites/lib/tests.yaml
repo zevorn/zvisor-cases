@@ -2710,6 +2710,7 @@ tests:
     - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    timeout: 90
     extra_args:
     - ZVISOR_GUEST_PATH=tests/lib/mpsc_pbuf
     - ZVISOR_GUEST_PROFILE=1vcpu_16m

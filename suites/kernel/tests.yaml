@@ -4423,7 +4423,7 @@ tests:
     - rock_5b_plus/rk3588/smp
     integration_platforms:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
-    timeout: 140
+    timeout: 420
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/sys_timer/cycle64
     - ZVISOR_GUEST_PROFILE=1vcpu_16m

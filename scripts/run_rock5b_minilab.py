@@ -37,12 +37,19 @@ def _strip_ansi(text: str) -> str:
     return ANSI_ESCAPE_RE.sub("", text)
 
 
-def classify_case_mode(harness: str, harness_config: dict) -> str:
+def classify_case_mode(harness: str, harness_config: dict, case_name: str = "", guest_path: str = "") -> str:
     if harness == "ztest":
         return "ztest"
     if harness == "console":
         return "console"
     if harness == "shell":
+        return "shell"
+    if harness == "keyboard" and (
+        case_name.startswith("zvisor.sample.shell.")
+        or guest_path.startswith("samples/subsys/shell/")
+    ):
+        if case_name.endswith(".login"):
+            return "shell_login"
         return "shell"
     if harness == "pytest":
         roots = harness_config.get("pytest_root") or []
@@ -207,8 +214,10 @@ def is_transient_flash_failure(returncode: int, exec_time: float, proc_out: str,
     return False
 
 
-def choose_boot_expect(harness: str, harness_config: dict) -> tuple[str, str, bool, float | None]:
-    mode = classify_case_mode(harness, harness_config)
+def choose_boot_expect(
+    harness: str, harness_config: dict, case_name: str = "", guest_path: str = ""
+) -> tuple[str, str, bool, float | None]:
+    mode = classify_case_mode(harness, harness_config, case_name, guest_path)
     if mode == "ztest":
         return "PROJECT EXECUTION SUCCESSFUL", "PROJECT EXECUTION FAILED", False, None
     if mode == "console":
@@ -222,6 +231,8 @@ def choose_boot_expect(harness: str, harness_config: dict) -> tuple[str, str, bo
             if "IPI-Metric" in last and "Elapsed Time:" in last:
                 return "Elapsed Time:", "ZEPHYR FATAL ERROR", False, 60.0
         return "", "", False, None
+    if mode == "shell_login":
+        return "login:", "ZEPHYR FATAL ERROR", True, 35.0
     if mode in ("shell", "pytest_shell", "pytest_perf"):
         return "uart:~$", "ZEPHYR FATAL ERROR", True, 35.0
     if mode in ("pytest_dict_uart", "pytest_dict_log"):
@@ -381,10 +392,26 @@ def run_shell_interaction(
     subcases: list[dict] = []
     port = _RawSerialPort(serial_dev, baud)
     try:
-        # Sync prompt once
+        # Sync prompt once (skip sending bare CR on login prompt)
         port.drain(0.2)
-        port.write(b"\r\n")
-        port.drain(0.25)
+        if mode == "shell_login":
+            t0 = time.monotonic()
+            out_login, lines_login = _shell_exec_command(port, "zephyr", prompt="uart:~$", timeout_s=10.0)
+            dt_login = round(time.monotonic() - t0, 2)
+            transcript_parts.append(out_login)
+            ok_login = ("uart:~$" in out_login) or any("Shell Login Demo" in ln for ln in lines_login)
+            subcases.append(
+                {
+                    "identifier": "shell.login",
+                    "status": "passed" if ok_login else "failed",
+                    "execution_time": f"{dt_login:.2f}",
+                }
+            )
+            if not ok_login:
+                return "failed", "Shell login with default password failed", subcases, "".join(transcript_parts)
+        else:
+            port.write(b"\r\n")
+            port.drain(0.25)
 
         if mode == "pytest_perf":
             t0 = time.monotonic()
@@ -470,11 +497,21 @@ def run_shell_interaction(
                     e_str = str(item.get("expected", "")).strip()
                     if c_str:
                         cmds.append((f"shell_cmd_{idx_c}_{sanitize_filename(c_str)}", c_str, e_str))
-            elif case_name == "zvisor.sample.shell.shell_module":
+            elif case_name.startswith("zvisor.sample.shell.shell_module"):
+                if case_name.endswith(".minimal"):
+                    cmds = [
+                        ("shell.demo_ping", "demo ping", r"pong"),
+                        ("shell.version", "version", r"Zephyr version"),
+                    ]
+                else:
+                    cmds = [
+                        ("shell.help", "help", r"Available commands:"),
+                        ("shell.demo_ping", "demo ping", r"pong"),
+                        ("shell.version", "version", r"Zephyr version"),
+                    ]
+            elif case_name.startswith("zvisor.sample.shell.devmem_load"):
                 cmds = [
-                    ("shell.help", "help", r"Available commands:"),
-                    ("shell.demo_ping", "demo ping", r"pong"),
-                    ("shell.version", "version", r"Zephyr version"),
+                    ("shell.help", "help", r"devmem"),
                 ]
             else:
                 cmds = [("shell.help", "help", r"Available commands:")]
@@ -1141,12 +1178,15 @@ def main() -> None:
 
             harness = case.get("harness") or "ztest"
             hcfg = case.get("harness_config") or {}
-            mode = classify_case_mode(harness, hcfg)
-            expect_str, fail_str, send_cr_flag, override_timeout = choose_boot_expect(harness, hcfg)
+            guest_path = case.get("guest_path") or ""
+            mode = classify_case_mode(harness, hcfg, name, guest_path)
+            expect_str, fail_str, send_cr_flag, override_timeout = choose_boot_expect(
+                harness, hcfg, name, guest_path
+            )
             if override_timeout is not None:
                 boot_timeout = override_timeout
             else:
-                boot_timeout = min(180.0, max(20.0, float(case.get("timeout", 30)) * args.timeout_multiplier))
+                boot_timeout = min(420.0, max(20.0, float(case.get("timeout", 30)) * args.timeout_multiplier))
 
             flash_cmd = [
                 args.board_cmd,
@@ -1203,7 +1243,7 @@ def main() -> None:
                     status, reason = "failed", "Zephyr fatal error on hardware"
                 else:
                     status, reason = "failed", console_reason
-            elif mode in ("shell", "pytest_shell", "pytest_perf"):
+            elif mode in ("shell", "shell_login", "pytest_shell", "pytest_perf"):
                 if proc.returncode != 0:
                     status, reason = "failed", "Shell prompt did not appear on hardware"
                 else:

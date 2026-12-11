@@ -1,5 +1,5 @@
 name: Setup ZVisor Zephyr Workspace
-description: Initialize Zephyr west workspace (zevorn/zephyr@zvisor), cached Python venv, west modules, Zephyr SDK, and ccache >= 4.12.
+description: Initialize Zephyr west workspace (processmission/zephyr@zvisor), cached Python venv, west modules, Zephyr SDK, and ccache >= 4.12.
 
 inputs:
   workspace-dir:
@@ -25,7 +25,7 @@ inputs:
 
 outputs:
   zephyr-sha:
-    description: Resolved commit SHA of zevorn/zephyr@zvisor
+    description: Resolved commit SHA of processmission/zephyr@zvisor
     value: ${{ steps.zephyr-fetch.outputs.zephyr_sha }}
 
 runs:
@@ -44,14 +44,14 @@ runs:
       with:
         python-version: "3.12"
 
-    - name: Fetch zevorn/zephyr@zvisor and compute cache keys
+    - name: Fetch processmission/zephyr@zvisor and compute cache keys
       id: zephyr-fetch
       shell: bash
       run: |
         set -euo pipefail
         WS="${{ inputs.workspace-dir }}"
         git clone --depth=1 --branch zvisor --single-branch \
-          https://github.com/zevorn/zephyr.git "${WS}/zephyr"
+          https://github.com/processmission/zephyr.git "${WS}/zephyr"
         ZEPHYR_SHA="$(git -C "${WS}/zephyr" rev-parse HEAD)"
         MODULES_HASH="$(sha256sum "${WS}/zvisor_cases/west.yml" "${WS}/zephyr/west.yml" | sha256sum | awk '{print $1}')"
         REQ_HASH="$(sha256sum \
@@ -64,7 +64,7 @@ runs:
         echo "req_hash=${REQ_HASH}" >> "${GITHUB_OUTPUT}"
         echo "py_ver=${PY_VER}" >> "${GITHUB_OUTPUT}"
         echo "ZEPHYR_BASE=${PWD}/${WS}/zephyr" >> "${GITHUB_ENV}"
-        echo "Resolved zevorn/zephyr@zvisor SHA: ${ZEPHYR_SHA}"
+        echo "Resolved processmission/zephyr@zvisor SHA: ${ZEPHYR_SHA}"
 
     - name: Cache Python virtualenv (west + Zephyr requirements)
       id: cache-venv

@@ -662,7 +662,7 @@ function renderTopBar() {
     links.push(`<a href="${esc(state.latest.run_url)}" target="_blank" rel="noopener">${l.linkActions}</a>`);
   }
   links.push(`<a href="https://github.com/zevorn/zvisor-cases" target="_blank" rel="noopener">${l.linkRepo}</a>`);
-  links.push(`<a href="https://github.com/zevorn/zephyr/tree/zvisor" target="_blank" rel="noopener">${l.linkZephyr}</a>`);
+  links.push(`<a href="https://github.com/processmission/zephyr/tree/zvisor" target="_blank" rel="noopener">${l.linkZephyr}</a>`);
   links.push(`<a href="data/latest.json" target="_blank" rel="noopener">${l.linkJson}</a>`);
   document.getElementById("title-links").innerHTML = links.join("");
 

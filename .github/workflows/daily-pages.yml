@@ -46,6 +46,23 @@ jobs:
             suite: el2_benchmarks
             platform: qemu_cortex_a53/qemu_cortex_a53/smp_el2
             target_dirs: "zephyr/tests/benchmarks/ipi_metric zephyr/tests/benchmarks/sched_cpu_mask"
+            extra_twister_args: "-x CONFIG_QEMU_ICOUNT=n"
+            subset: ""
+          - id: el2-zvisor-bench
+            suite: el2_zvisor_bench
+            platform: qemu_cortex_a53/qemu_cortex_a53/el2
+            target_dirs: "modules/benchmark/zvisor-benchmark/suites/coremark/payload modules/benchmark/zvisor-benchmark/suites/coremark_pro/payload modules/benchmark/zvisor-benchmark/suites/thread_metric/payload modules/benchmark/zvisor-benchmark/suites/vmexit/payload modules/benchmark/zvisor-benchmark/suites/mem_io/payload modules/benchmark/zvisor-benchmark/suites/irq_latency/payload"
+            extra_twister_args: "-x CONFIG_QEMU_ICOUNT=n"
+            subset: ""
+          - id: el2-zvisor-bench-smp
+            suite: el2_zvisor_bench
+            platform: qemu_cortex_a53/qemu_cortex_a53/smp_el2
+            target_dirs: "modules/benchmark/zvisor-benchmark/suites/smp_guest/payload"
+            extra_twister_args: "-x CONFIG_QEMU_ICOUNT=n"
+            subset: ""
+          - id: zvisor-bench
+            suite: zvisor_bench
+            target_dirs: "zvisor_cases/cases/zvisor_bench modules/benchmark/zvisor-benchmark/suites/lifecycle_boot modules/benchmark/zvisor-benchmark/suites/ivshmem_ipc modules/benchmark/zvisor-benchmark/suites/multi_vm"
             subset: ""
           - id: arm64_virt
             suite: arm64_virt
@@ -196,6 +213,8 @@ jobs:
         run: |
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
             -o prev_history.json || echo "[]" > prev_history.json
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/benchmarks_history.json" \
+            -o prev_bench_history.json || echo "[]" > prev_bench_history.json
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
             -o prev_latest.json || true
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/logs.tar.gz" \
@@ -216,6 +235,7 @@ jobs:
             python3 scripts/build_pages.py \
               "${REUSE_ARGS[@]}" \
               "${REUSE_LOGS_ARGS[@]}" \
+              --bench-history-in prev_bench_history.json \
               --out-dir site
             exit 0
           fi
@@ -245,6 +265,7 @@ jobs:
             "${PRESERVE_ARGS[@]}" \
             "${REUSE_LOGS_ARGS[@]}" \
             --history-in prev_history.json \
+            --bench-history-in prev_bench_history.json \
             --out-dir site \
             --zephyr-sha "${ZEPHYR_SHA}" \
             --repo-sha "${GITHUB_SHA}" \

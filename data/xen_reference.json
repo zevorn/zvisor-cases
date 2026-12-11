@@ -1,0 +1,20 @@
+{
+  "qemu_cortex_a53": {
+    "coremark.iterations_per_sec": 2538.06,
+    "thread_metric.basic": 402300.5,
+    "thread_metric.cooperative": 2165315.0,
+    "thread_metric.preemptive": 1334280.5,
+    "thread_metric.interrupt": 529125.0,
+    "thread_metric.interrupt_preemption": 403836.5,
+    "thread_metric.message": 2279420.0,
+    "thread_metric.synchronization": 2635601.5,
+    "thread_metric.memory_allocation": 2544219.0,
+    "vmexit.hvc.psci_version": 9120.0,
+    "vmexit.hvc.psci_migrate_type": 9104.0,
+    "vmexit.mmio.gicd_typer_read": 10912.0,
+    "vmexit.sysreg.id_aa64pfr0_read": 8944.0,
+    "vmexit.sysreg.icc_sre_read": 320.0,
+    "vmexit.timer.cntvct_pair": 320.0,
+    "vmexit.irq.vtimer_1tick_overrun": 3072.0
+  }
+}

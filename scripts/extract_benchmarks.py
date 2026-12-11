@@ -564,6 +564,63 @@ def parse_log_metrics(
                 )
             )
 
+    # 10b. Zephyr ZTEST_BENCHMARK CSV format (S/M stats + P percentiles in cycles -> ns)
+    if "PROJECT EXECUTION SUCCESSFUL" in clean and any(
+        raw.strip().startswith(("S,", "M,")) and len(raw.split(",")) >= 12 for raw in lines
+    ):
+        ztest_suite = (
+            "host_regression"
+            if "host_regression" in canonical_case
+            else "kernel_latency_ztest"
+        )
+        zstats: dict[str, dict[str, float]] = {}
+        for raw in lines:
+            p = [x.strip() for x in raw.strip().split(",")]
+            if not p:
+                continue
+            if p[0] in ("S", "M") and len(p) >= 12:
+                try:
+                    k = f"{p[1]}.{p[2]}"
+                    zstats.setdefault(k, {}).update(
+                        {
+                            "mean": max(0.0, float(p[5])) * ns_per_tick,
+                            "min": max(0.0, float(p[8])) * ns_per_tick,
+                            "max": max(0.0, float(p[10])) * ns_per_tick,
+                        }
+                    )
+                except ValueError:
+                    pass
+            elif p[0] == "P" and len(p) >= 11:
+                try:
+                    k = f"{p[1]}.{p[2]}"
+                    zstats.setdefault(k, {}).update(
+                        {
+                            "p50": max(0.0, float(p[5])) * ns_per_tick,
+                            "p99": max(0.0, float(p[7])) * ns_per_tick,
+                        }
+                    )
+                except ValueError:
+                    pass
+        for mname, st in zstats.items():
+            val = st.get("mean") if st.get("mean") is not None else st.get("p50")
+            if val is not None:
+                add(
+                    _metric_rec(
+                        category="rtos",
+                        suite_group=ztest_suite,
+                        metric=f"kl.{mname}",
+                        label=f"Kernel Latency {mname}",
+                        unit="ns",
+                        better="lower",
+                        value=val,
+                        min_val=st.get("min"),
+                        p50=st.get("p50"),
+                        mean_val=st.get("mean"),
+                        p99=st.get("p99"),
+                        max_val=st.get("max"),
+                    )
+                )
+
     # 11. Upstream Zephyr PSA Crypto benchmark
     if "crypto.psa" in canonical_case or "Cycles/Ops:" in clean:
         cur_algo: str | None = None

@@ -22,9 +22,11 @@ DEFAULT_RELEASE_URL = (
     "https://github.com/zevorn/zvisor-cases/releases/download/"
     "rock5b-latest/zvisor-rock5b-bundle.tar.gz"
 )
-DEFAULT_DOWNLOAD_RETRIES = 4
-DEFAULT_DOWNLOAD_CONNECT_TIMEOUT = 20
+DEFAULT_DOWNLOAD_RETRIES = 8
+DEFAULT_DOWNLOAD_CONNECT_TIMEOUT = 30
 DEFAULT_DOWNLOAD_MAX_TIME = 600
+DEFAULT_DOWNLOAD_RETRY_DELAY = 30.0
+DEFAULT_DOWNLOAD_MAX_RETRY_DELAY = 180.0
 DEFAULT_DOWNLOAD_SPEED_LIMIT = 10240
 DEFAULT_DOWNLOAD_SPEED_TIME = 60
 
@@ -156,7 +158,8 @@ def download_release_bundle(
     retries: int = DEFAULT_DOWNLOAD_RETRIES,
     connect_timeout: int = DEFAULT_DOWNLOAD_CONNECT_TIMEOUT,
     max_time: int = DEFAULT_DOWNLOAD_MAX_TIME,
-    retry_delay: float = 5.0,
+    retry_delay: float = DEFAULT_DOWNLOAD_RETRY_DELAY,
+    max_retry_delay: float = DEFAULT_DOWNLOAD_MAX_RETRY_DELAY,
 ) -> Path:
     tar_dest.parent.mkdir(parents=True, exist_ok=True)
     tmp_dest = tar_dest.with_name(f"{tar_dest.name}.part")
@@ -201,7 +204,7 @@ def download_release_bundle(
             tmp_dest.unlink()
         last_err = f"curl failed ({proc.returncode}): {proc.stdout.strip()}"
         if attempt < attempts:
-            wait_s = retry_delay * (2 ** (attempt - 1))
+            wait_s = min(max_retry_delay, retry_delay * (2 ** (attempt - 1)))
             print(f"WARNING: {last_err}; retrying in {wait_s:.0f}s...", file=sys.stderr, flush=True)
             time.sleep(wait_s)
 
@@ -1053,6 +1056,18 @@ def main() -> None:
         default=DEFAULT_DOWNLOAD_MAX_TIME,
         help="Per-attempt maximum transfer duration in seconds for bundle download",
     )
+    parser.add_argument(
+        "--download-retry-delay",
+        type=float,
+        default=DEFAULT_DOWNLOAD_RETRY_DELAY,
+        help="Initial backoff delay in seconds between failed bundle downloads",
+    )
+    parser.add_argument(
+        "--download-max-retry-delay",
+        type=float,
+        default=DEFAULT_DOWNLOAD_MAX_RETRY_DELAY,
+        help="Maximum backoff delay cap in seconds between failed bundle downloads",
+    )
     parser.add_argument("--board-id", default="radxa-rock-5b-plus-00")
     parser.add_argument("--board-cmd", default="board")
     parser.add_argument("--out-dir", type=Path, default=repo_dir / "rock5b-results")
@@ -1091,6 +1106,8 @@ def main() -> None:
             retries=args.download_retries,
             connect_timeout=args.download_connect_timeout,
             max_time=args.download_max_time,
+            retry_delay=args.download_retry_delay,
+            max_retry_delay=args.download_max_retry_delay,
         )
         bundle_dir = extract_bundle(tar_path, work_dir / "bundle")
 

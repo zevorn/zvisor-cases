@@ -129,8 +129,6 @@ jobs:
           if [ -z "${PLATFORM}" ]; then
             PLATFORM="qemu_cortex_a53/qemu_cortex_a53/smp_el2"
           fi
-          mkdir -p "out-${{ matrix.id }}"
-          echo "${{ steps.env.outputs.zephyr-sha }}" > "out-${{ matrix.id }}/zephyr_sha.txt"
           TARGET_ARGS=()
           if [ -n "${{ matrix.target_dirs }}" ]; then
             for td in ${{ matrix.target_dirs }}; do
@@ -155,6 +153,7 @@ jobs:
             "${EXTRA_ARGS[@]}" \
             --no-detailed-test-id || true
           test -f "out-${{ matrix.id }}/twister.json"
+          echo "${{ steps.env.outputs.zephyr-sha }}" > "out-${{ matrix.id }}/zephyr_sha.txt"
           python3 zvisor_cases/scripts/collect_twister_logs.py \
             --twister-out "out-${{ matrix.id }}"
 
@@ -219,28 +218,31 @@ jobs:
               --out-dir site
             exit 0
           fi
-          JSONS=$(find reports -name twister.json | sort)
-          if [ -z "${JSONS}" ]; then
+          mapfile -t JSONS < <(find reports -name twister.json | sort)
+          if (( ${#JSONS[@]} == 0 )); then
             echo "No twister.json artifacts found."
             exit 1
           fi
-          LOG_JSONS=$(find reports -name logs.json | sort || true)
+          mapfile -t LOG_JSONS < <(find reports -name logs.json | sort)
           LOG_ARGS=()
-          if [ -n "${LOG_JSONS}" ]; then
-            LOG_ARGS=(--logs-jsons ${LOG_JSONS})
+          if (( ${#LOG_JSONS[@]} > 0 )); then
+            LOG_ARGS=(--logs-jsons "${LOG_JSONS[@]}")
           fi
           PRESERVE_ARGS=()
           if [ -f "prev_latest.json" ]; then
             PRESERVE_ARGS=(--preserve-other-platforms prev_latest.json)
           fi
-          SHA_FILE=$(find reports -name zephyr_sha.txt | head -n 1)
-          ZEPHYR_SHA="unknown"
-          if [ -n "${SHA_FILE}" ] && [ -f "${SHA_FILE}" ]; then
-            ZEPHYR_SHA=$(tr -d '\r\n' < "${SHA_FILE}")
-          fi
+          ZEPHYR_SHA=$(cat "$(dirname "${JSONS[0]}")/zephyr_sha.txt")
+          for report in "${JSONS[@]}"; do
+            if [[ $(cat "$(dirname "$report")/zephyr_sha.txt") != "$ZEPHYR_SHA" ]]; then
+              echo "::warning::Reports contain multiple Zephyr revisions"
+              ZEPHYR_SHA=mixed
+              break
+            fi
+          done
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           python3 scripts/build_pages.py \
-            --twister-jsons ${JSONS} \
+            --twister-jsons "${JSONS[@]}" \
             "${LOG_ARGS[@]}" \
             "${PRESERVE_ARGS[@]}" \
             "${REUSE_LOGS_ARGS[@]}" \

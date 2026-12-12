@@ -316,6 +316,9 @@ def apply_zvisor_guest_config_fixes(
     is_net = rel_path.startswith("tests/net/")
     is_modem = rel_path.startswith("tests/drivers/modem/")
 
+    if name == "net.tftp.client":
+        entry["timeout"] = max(entry.get("timeout", 0), 120)
+
     # Supply RAM-backed sim-flash storage_partition for flash-dependent tests.
     if rel_path in ("tests/net/lib/http_server/h3", "tests/net/socket/tls_keygen"):
         if "dts/common/guest_sim_flash.overlay" not in guest_extra_overlays:
@@ -606,6 +609,10 @@ def choose_profile(rec: dict, spec: dict, cfg_blob: str) -> tuple[str, str]:
     tags = set(rec.get("tags", []))
     tier = rec["tier"]
     name = rec["name"]
+
+    # The TFTP block-number wrap test alone needs just over 32 MiB.
+    if name == "net.tftp.client":
+        return "1vcpu_48m", "qemu_cortex_a53/qemu_cortex_a53/smp_el2"
 
     # Determine CPU count requirement
     wants_4vcpu = (

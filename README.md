@@ -140,7 +140,7 @@ gh workflow run daily-pages.yml -R zevorn/zvisor-cases -f pages_only=true
 `zvisor-cases` supports running ZVisor EL2 Hosts with `zvisor_vm` Guests on Radxa ROCK 5B+ (`rock_5b_plus/rk3588/smp`) using RK3588 `uart2` (NS16550, 1500000 bps) passthrough and `minilab`'s `board` CLI:
 
 - **Cloud Bundle Build ([`rock5b-build.yml`](.github/workflows/rock5b-build.yml))**: Builds all 17 shards for `rock_5b_plus/rk3588/smp` via [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) and publishes `zvisor-rock5b-bundle.tar.gz` to the rolling `rock5b-latest` GitHub Release.
-- **Remote Hardware Execution & Direct Pages Publish ([`rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml))**: Runs on the `ulan-rock5b` self-hosted runner (dedicated non-sudo `github` user, outbound HTTPS only) for daily regressions (`16:00 UTC` / `00:00 UTC+8`) or manual batch/single-case runs, then merges results directly with published QEMU data into GitHub Pages (single `main` branch only).
+- **Remote Hardware Execution & Direct Pages Publish ([`rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml))**: Runs on the `ulan-rock5b` self-hosted runner (dedicated non-sudo `github` user, outbound HTTPS only), automatically chained via `workflow_run` after [`rock5b-build.yml`](.github/workflows/rock5b-build.yml) succeeds or triggered on demand, then merges results directly with published QEMU data into GitHub Pages (single `main` branch only).
 - **Quick `just` Commands** (see [`docs/ci-and-just-guide.md`](docs/ci-and-just-guide.md) and [`docs/rock5b-runner-setup.md`](docs/rock5b-runner-setup.md)):
 
 ```bash

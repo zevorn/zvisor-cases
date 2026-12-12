@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
     Dev["本地开发机<br/>just + gh"] -->|workflow_dispatch| GHA["GitHub Actions<br/>(main 分支)"]
-    Cron["每日定时触发<br/>rock5b-build 14:30 UTC<br/>rock5b-hw-test 16:00 UTC"] --> GHA
+    Cron["每日定时触发<br/>rock5b-build 14:30 UTC<br/>完成后串联 rock5b-hw-test"] --> GHA
     GHA -->|source=build| Build["ubuntu-latest<br/>云端编译选定用例"]
     GHA -->|source=release| Rel["rock5b-latest Release<br/>预编译全量镜像包"]
     Build -->|Artifact| Runner["ulan-rock5b<br/>Self-Hosted Runner (github 用户)"]
@@ -114,4 +114,4 @@ just local-hw-suite "smoke arch"
 | --- | --- | --- | --- |
 | [`daily-pages.yml`](../.github/workflows/daily-pages.yml) | `0 14 * * *` | 每日 `22:00` | 全量 QEMU 回归并发布 Pages（自动保留已有真机结果） |
 | [`rock5b-build.yml`](../.github/workflows/rock5b-build.yml) | `30 14 * * *` | 每日 `22:30` | 17 分片编译全量 ROCK 5B+ 镜像包并更新 `rock5b-latest` |
-| [`rock5b-hw-test.yml`](../.github/workflows/rock5b-hw-test.yml) | `0 16 * * *` | 每日 `00:00` | 在 `ulan` 真机执行全量 ROCK 5B+ 回归并合并更新 Pages |
+| [`rock5b-hw-test.yml`](../.github/workflows/rock5b-hw-test.yml) | `workflow_run`（串联） | `rock5b-build.yml` 成功后自动触发 | 在 `ulan` 真机执行全量 ROCK 5B+ 回归并合并更新 Pages |

@@ -1,9 +1,11 @@
 name: Run Radxa ROCK 5B+ Hardware Tests
 
 on:
-  schedule:
-    # Run daily hardware regression at 16:00 UTC (00:00 UTC+8), after rock5b-build.yml
-    - cron: "0 16 * * *"
+  workflow_run:
+    # Chain directly after Build Radxa ROCK 5B+ Bundle completes on main to avoid schedule race conditions.
+    workflows: ["Build Radxa ROCK 5B+ Bundle"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       source:
@@ -46,6 +48,7 @@ on:
         default: "2.0"
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -111,10 +114,11 @@ jobs:
   run-on-hardware:
     name: Run ROCK 5B+ Hardware Tests (ulan)
     needs: [build-custom]
-    if: ${{ always() && (github.event_name == 'schedule' || inputs.publish_artifact_run_id == '') && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
+    if: ${{ always() && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id == '')) && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
     runs-on: [self-hosted, linux, arm64, rock5b-hw]
     environment: rock5b-hw
     permissions:
+      actions: read
       contents: read
     timeout-minutes: 720
     steps:
@@ -128,6 +132,16 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: rock5b-custom-bundle
+          path: .work-ci-bundle
+
+      - name: Download chained build bundle artifact
+        if: ${{ github.event_name == 'workflow_run' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: zvisor-rock5b-bundle
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
           path: .work-ci-bundle
 
       - name: Execute tests on radxa-rock-5b-plus-00
@@ -150,6 +164,8 @@ jobs:
 
           if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${INPUT_SOURCE}" = "build" ]; then
             ARGS+=(--bundle-dir .work-ci-bundle)
+          elif [ "${EVENT_NAME}" = "workflow_run" ] && [ -f ".work-ci-bundle/zvisor-rock5b-bundle.tar.gz" ]; then
+            ARGS+=(--bundle-tar .work-ci-bundle/zvisor-rock5b-bundle.tar.gz)
           else
             ARGS+=(--from-release)
           fi
@@ -185,7 +201,7 @@ jobs:
   publish-pages:
     name: Update GitHub Pages (QEMU + ROCK 5B+)
     needs: [run-on-hardware]
-    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id != '') || (needs.run-on-hardware.result == 'success' && (github.event_name == 'schedule' || inputs.publish_pages == true))) }}
+    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id != '') || (needs.run-on-hardware.result == 'success' && (github.event_name == 'workflow_run' || inputs.publish_pages == true))) }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -197,7 +213,7 @@ jobs:
           ref: main
 
       - name: Download hardware run results (current run)
-        if: ${{ github.event_name == 'schedule' || inputs.publish_artifact_run_id == '' }}
+        if: ${{ github.event_name == 'workflow_run' || inputs.publish_artifact_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: rock5b-hw-results-${{ github.run_id }}
@@ -235,7 +251,7 @@ jobs:
             REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)
           fi
           MERGE_ARGS=()
-          if [ "${EVENT_NAME}" != "schedule" ] && [ "${INPUT_MERGE}" = "true" ]; then
+          if [ "${EVENT_NAME}" != "workflow_run" ] && [ "${INPUT_MERGE}" = "true" ]; then
             MERGE_ARGS=(--merge-cases)
           fi
           HW_ARGS=(--hw-twister-json rock5b-results/twister.json)

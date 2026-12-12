@@ -7,9 +7,9 @@
 - **纯出站连接，不暴露内网 IP**：Runner 以常驻 `systemd` 服务通过 HTTPS 443 主动长轮询连接 `api.github.com`，仓库、Workflow、Secrets 与路由器上均无任何内网 IP、入站 SSH 或端口映射。
 - **独立低权限运行账号**：参照 `lava` 用户创建专用账号 `github`（家目录 `/home/github`，Runner 安装在 `/home/github/actions-runner`），仅加入 `boardlab` 与 `dialout` 组，无 `sudo` 权限，仅可调用 `minilab` 的 `board` 命令操作受控板卡。
 - **公开仓库触发门禁**：
-  - [`rock5b-hw-test.yml`](../.github/workflows/rock5b-hw-test.yml) 仅允许 `workflow_dispatch` 与 `schedule` 触发，严禁监听 `pull_request` / `pull_request_target`；
+  - [`rock5b-hw-test.yml`](../.github/workflows/rock5b-hw-test.yml) 仅允许 `workflow_dispatch` 与 `main` 分支的 `workflow_run`（串联 `rock5b-build.yml`）触发，严禁监听 `pull_request` / `pull_request_target`；
   - 真机 Job 绑定 GitHub Environment `rock5b-hw`（Deployment branch policy 限定仅允许 `main` 分支）；
-  - 真机 Job 声明 `permissions: { contents: read }` 与 `persist-credentials: false`，不持有仓库写令牌；
+  - 真机 Job 声明 `permissions: { contents: read, actions: read }` 与 `persist-credentials: false`，不持有仓库写令牌；
   - 通过 `concurrency: { group: rock5b-hw-board, cancel-in-progress: false }` 串行排队占用 `radxa-rock-5b-plus-00`，并依赖 `minilab` 锁机制与人工调试、`lava` 互斥。
 
 ## 首次安装与注册

@@ -9192,6 +9192,9 @@ tests:
     - rtp_tests.loopback
   zvisor.net.rtp.loopback.socket.srtp.cm.ipv4:
     sysbuild: true
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT_SHIFT=1
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
@@ -9214,6 +9217,9 @@ tests:
     - rtp_tests.loopback
   zvisor.net.rtp.loopback.socket.srtp.cm.ipv6:
     sysbuild: true
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT_SHIFT=1
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
@@ -9236,6 +9242,9 @@ tests:
     - rtp_tests.loopback
   zvisor.net.rtp.loopback.socket.srtp.gcm.ipv4:
     sysbuild: true
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT_SHIFT=1
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
@@ -9258,6 +9267,9 @@ tests:
     - rtp_tests.loopback
   zvisor.net.rtp.loopback.socket.srtp.gcm256.ipv4:
     sysbuild: true
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT_SHIFT=1
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp

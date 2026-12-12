@@ -50,6 +50,22 @@ EL2_SMP_BENCHMARK_DIRS = (
     "tests/benchmarks/sched_cpu_mask",
 )
 
+ZVISOR_BENCH_BARE_DIRS = (
+    ("suites/coremark/payload", False),
+    ("suites/coremark_pro/payload", False),
+    ("suites/thread_metric/payload", False),
+    ("suites/vmexit/payload", False),
+    ("suites/mem_io/payload", False),
+    ("suites/irq_latency/payload", False),
+    ("suites/smp_guest/payload", True),
+)
+
+ZVISOR_BENCH_HOST_DIRS = (
+    ("suites/lifecycle_boot", "1vcpu_lifecycle"),
+    ("suites/ivshmem_ipc", "dual_vm_ivshmem"),
+    ("suites/multi_vm", "dual_vm_isolation"),
+)
+
 
 def _as_list(val) -> list[str]:
     if val is None:
@@ -298,6 +314,100 @@ def load_cases(
                         zephyr_dir, rel, suite, case_filter, available_modules, is_smp=is_smp, el_mode=el_mode
                     )
                 )
+            continue
+
+        if suite in ("el1_zvisor_bench", "el2_zvisor_bench"):
+            el_mode = "el1" if suite == "el1_zvisor_bench" else "el2"
+            bench_mod = zephyr_dir.parent / "modules" / "benchmark" / "zvisor-benchmark"
+            if bench_mod.is_dir():
+                for rel, is_smp in ZVISOR_BENCH_BARE_DIRS:
+                    selected.extend(
+                        _load_standalone_bare_dir(
+                            bench_mod, rel, suite, case_filter, available_modules, is_smp=is_smp, el_mode=el_mode
+                        )
+                    )
+            continue
+
+        if suite == "zvisor_bench":
+            app_dir = module_dir / "cases" / "zvisor_bench"
+            if (app_dir / "tests.yaml").is_file():
+                doc = yaml.safe_load((app_dir / "tests.yaml").read_text(encoding="utf-8")) or {}
+                common_cfg = doc.get("common") or {}
+                for cid, spec in (doc.get("tests") or {}).items():
+                    if not _matches_case_filter(cid, case_filter):
+                        continue
+                    spec = spec or {}
+                    raw_extra_args = list(spec.get("extra_args") or [])
+                    parsed_args: dict[str, str] = {}
+                    cleaned_args: list[str] = []
+                    for item in raw_extra_args:
+                        if item.startswith("platform:"):
+                            parts = item.split(":", 2)
+                            if len(parts) != 3 or not parts[1].startswith("rock_5b_plus"):
+                                continue
+                            item = parts[2]
+                        if "=" not in item:
+                            continue
+                        k, v = item.split("=", 1)
+                        parsed_args[k] = v
+                        cleaned_args.append(f"{k}={v}")
+                    raw_extra_cfgs = []
+                    for c in (spec.get("extra_configs") or []):
+                        if c.startswith("platform:"):
+                            parts = c.split(":", 2)
+                            if len(parts) != 3 or not parts[1].startswith("rock_5b_plus"):
+                                continue
+                            c = parts[2]
+                        if c.startswith("CONFIG_QEMU_"):
+                            continue
+                        raw_extra_cfgs.append(c)
+                    selected.append(
+                        {
+                            "name": cid,
+                            "suite": "zvisor_bench",
+                            "app_dir": app_dir,
+                            "app_name": app_dir.name,
+                            "rel_app_path": "cases/zvisor_bench",
+                            "profile": parsed_args.get("ZVISOR_GUEST_PROFILE", "1vcpu_16m"),
+                            "guest_path": parsed_args.get("ZVISOR_GUEST_PATH", ""),
+                            "extra_args": cleaned_args,
+                            "extra_configs": raw_extra_cfgs,
+                            "harness": spec.get("harness") or common_cfg.get("harness") or "console",
+                            "harness_config": spec.get("harness_config") or {},
+                            "timeout": int(spec.get("timeout", common_cfg.get("timeout", 120))),
+                            "testcases": list(spec.get("testcases") or []),
+                        }
+                    )
+            bench_mod = zephyr_dir.parent / "modules" / "benchmark" / "zvisor-benchmark"
+            if bench_mod.is_dir():
+                for rel, prof in ZVISOR_BENCH_HOST_DIRS:
+                    hdir = bench_mod / rel
+                    yfile = hdir / "testcase.yaml"
+                    if not yfile.is_file():
+                        continue
+                    doc = yaml.safe_load(yfile.read_text(encoding="utf-8")) or {}
+                    common_cfg = doc.get("common") or {}
+                    for cid, spec in (doc.get("tests") or {}).items():
+                        if not _matches_case_filter(cid, case_filter):
+                            continue
+                        spec = spec or {}
+                        selected.append(
+                            {
+                                "name": cid,
+                                "suite": "zvisor_bench",
+                                "app_dir": hdir,
+                                "app_name": hdir.name,
+                                "rel_app_path": f"modules/benchmark/zvisor-benchmark/{rel}",
+                                "profile": prof,
+                                "guest_path": "",
+                                "extra_args": [],
+                                "extra_configs": list(spec.get("extra_configs") or []),
+                                "harness": spec.get("harness") or common_cfg.get("harness") or "console",
+                                "harness_config": spec.get("harness_config") or common_cfg.get("harness_config") or {},
+                                "timeout": int(spec.get("timeout", common_cfg.get("timeout", 120))),
+                                "testcases": list(spec.get("testcases") or []),
+                            }
+                        )
             continue
 
         if suite == "smoke":
@@ -719,6 +829,11 @@ def main() -> None:
     built_ok = 0
     built_err = 0
 
+    extra_mods = [module_dir]
+    bench_mod_dir = ws_dir / "modules" / "benchmark" / "zvisor-benchmark"
+    if bench_mod_dir.is_dir() and bench_mod_dir.resolve() != module_dir.resolve():
+        extra_mods.append(bench_mod_dir.resolve())
+
     for idx, case in enumerate(cases, start=1):
         safe = sanitize_filename(case["name"])
         bdir = work_dir / safe
@@ -732,20 +847,22 @@ def main() -> None:
             args.board,
             bdir,
             args.python_exe,
-            [module_dir],
+            extra_mods,
         )
         bin_relpath = ""
         dict_relpath = ""
+        bin_size_bytes = 0
         if ok and bin_path is not None:
             dst = bins_dir / f"{safe}.bin"
             shutil.copy2(bin_path, dst)
             bin_relpath = f"bins/{safe}.bin"
+            bin_size_bytes = dst.stat().st_size
             if dict_path is not None and dict_path.is_file():
                 ddst = dicts_dir / f"{safe}.json"
                 shutil.copy2(dict_path, ddst)
                 dict_relpath = f"dicts/{safe}.json"
             built_ok += 1
-            print(f"  -> OK ({build_time:.2f}s, {dst.stat().st_size} bytes)", flush=True)
+            print(f"  -> OK ({build_time:.2f}s, {bin_size_bytes} bytes)", flush=True)
         else:
             built_err += 1
             first_line = reason.splitlines()[-1] if reason else "build error"
@@ -767,6 +884,7 @@ def main() -> None:
                 "timeout": case["timeout"],
                 "testcases": case["testcases"],
                 "bin_relpath": bin_relpath,
+                "bin_size_bytes": bin_size_bytes,
                 "dict_relpath": dict_relpath,
                 "build_status": "built" if ok else "error",
                 "build_time": f"{build_time:.2f}",

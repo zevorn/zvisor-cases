@@ -1,0 +1,1038 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Extract structured performance metrics from ZVisor/Zephyr benchmark logs.
+
+Parses both:
+  1. Upstream Zephyr benchmarks already executed by zvisor-cases
+     (latency_measure, crypto.psa, ipi_metric, kernel.scheduler,
+      kernel.application, thread_metric, etc.)
+  2. Decoupled zvisor-benchmark west module suites
+     (coremark, coremark_pro, thread_metric, vmexit, mem_io, irq_latency,
+      lifecycle_boot, ivshmem_ipc, smp_guest, multi_vm, footprint)
+
+Pairs Bare EL1 vs Bare EL2 vs ZVisor Guest (plus optional Xen reference
+baselines) on the same platform group, computes normalized overhead percentages,
+and produces:
+  - data/benchmarks_latest.json
+  - data/benchmarks_history.json (rolling 90-day KPI trend)
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import math
+import re
+import statistics
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+BENCHMARK_SUITES = frozenset(
+    {
+        "benchmarks",
+        "el1_benchmarks",
+        "el2_benchmarks",
+        "zvisor_bench",
+        "el1_zvisor_bench",
+        "el2_zvisor_bench",
+    }
+)
+
+# Thresholds for overhead_pct (positive = slower / higher virtualization cost).
+OK_THRESHOLD_PCT = 2.0
+WARN_THRESHOLD_PCT = 5.0
+
+CATEGORY_ORDER = {
+    "cpu": 0,
+    "rtos": 1,
+    "vmexit_irq": 2,
+    "mem_io": 3,
+    "multi_vm_smp": 4,
+    "lifecycle_footprint": 5,
+    "crypto": 6,
+}
+
+# Zephyr upstream latency_measure line:
+#   thread.yield.preemptive.ctx.k_to_k - Context switch via k_yield : 3 cycles , 159 ns :
+LATENCY_MEASURE_RE = re.compile(
+    r"^\s*([A-Za-z0-9_.+-]+)\s+-\s+(.+?)\s*:\s*([0-9]+)\s+cycles\s*,\s*([0-9]+)\s+ns\s*:",
+)
+
+# PSA crypto section header + Ops/Sec
+PSA_SECTION_RE = re.compile(r"^\s*([A-Za-z0-9_/-]+)\s*={5,}")
+PSA_OPS_RE = re.compile(r"^\s*Ops/Sec:\s*([0-9.]+)")
+
+# IPI-metric lines
+IPI_AVG_RE = re.compile(r"Average Wake Latency Cycles:\s*([0-9.]+)")
+IPI_MAX_RE = re.compile(r"Maximum Wake Latency Cycles:\s*([0-9.]+)")
+IPI_TRIPS_RE = re.compile(r"Wake Round Trips:\s*([0-9]+)")
+
+# kernel.scheduler lines:
+#   unpend 7 ready 14 switch 7 pend 14 tot 42 (avg 42)
+SCHED_AVG_RE = re.compile(
+    r"unpend\s+\d+\s+ready\s+\d+\s+switch\s+\d+\s+pend\s+\d+\s+tot\s+\d+\s+\(avg\s+(\d+)\)"
+)
+
+# CoreMark
+COREMARK_SCORE_RE = re.compile(r"Iterations/Sec\s*:\s*([0-9.]+)")
+COREMARK_TICKS_RE = re.compile(r"Total ticks\s*:\s*(\d+)")
+COREMARK_ITERS_RE = re.compile(r"Iterations\s*:\s*(\d+)")
+
+# CoreMark-PRO PERF line:
+#   -- linear_alg-mid-100x100-sp:workloads/sec= 2.50039
+CMPRO_PERF_RE = re.compile(r"^--\s*([A-Za-z0-9_.-]+):workloads/sec=\s*([0-9.]+)")
+
+# Thread-Metric
+TM_TOTAL_RE = re.compile(r"Time Period Total:\s*(\d+)")
+
+# Generic structured key=value record line (future-proof):
+#   BENCH_METRIC|suite=...|metric=...|unit=...|value=...|better=lower|p50=...|p99=...|max=...
+BENCH_METRIC_PREFIX = "BENCH_METRIC|"
+
+
+def strip_ansi(text: str) -> str:
+    return ANSI_RE.sub("", text).replace("\r\n", "\n").replace("\r", "\n")
+
+
+def platform_group_for(platform: str) -> tuple[str, str]:
+    """Map a Twister platform identifier to (platform_group, platform_kind)."""
+    p = (platform or "").strip()
+    low = p.lower()
+    if "qemu" in low:
+        return "qemu_cortex_a53", "qemu_tcg"
+    if "rock_5b_plus" in low:
+        return "rock_5b_plus/rk3588/smp", "silicon"
+    if "rock_5b" in low:
+        return "rock_5b/rk3588/smp", "silicon"
+    return p or "unknown", "silicon"
+
+
+def classify_role_and_canonical(case_name: str, suite: str) -> tuple[str, str]:
+    """Return (role, canonical_case_id) where role in {'el1', 'el2', 'zvisor'}."""
+    name = (case_name or "").strip()
+    s = (suite or "").strip()
+
+    if s in ("el1_benchmarks", "el1_zvisor_bench") or name.startswith("el1."):
+        role = "el1"
+    elif s in ("el2_benchmarks", "el2_zvisor_bench") or name.startswith("el2."):
+        role = "el2"
+    elif s in ("benchmarks", "zvisor_bench") or name.startswith("zvisor."):
+        role = "zvisor"
+    else:
+        role = "zvisor"
+
+    canon = name
+    for prefix in ("zvisor.", "el1.", "el2."):
+        if canon.startswith(prefix):
+            canon = canon[len(prefix) :]
+            break
+    return role, canon
+
+
+def parse_bench_metadata(clean: str) -> dict[str, int] | None:
+    for raw in clean.splitlines():
+        line = raw.strip()
+        if line.startswith("B,"):
+            parts = line.split(",")
+            if len(parts) == 8:
+                try:
+                    return {
+                        "version": int(parts[1]),
+                        "counter_hz": int(parts[2]),
+                        "mpidr": int(parts[3]),
+                        "el": int(parts[4]),
+                        "param0": int(parts[5]),
+                        "param1": int(parts[6]),
+                        "cpus": int(parts[7]),
+                    }
+                except ValueError:
+                    continue
+    return None
+
+
+def _metric_rec(
+    *,
+    category: str,
+    suite_group: str,
+    metric: str,
+    label: str,
+    unit: str,
+    better: str,
+    value: float,
+    p50: float | None = None,
+    p99: float | None = None,
+    max_val: float | None = None,
+    min_val: float | None = None,
+    mean_val: float | None = None,
+    paired_expected: bool = True,
+) -> dict[str, Any]:
+    rec: dict[str, Any] = {
+        "category": category,
+        "suite_group": suite_group,
+        "metric": metric,
+        "label": label,
+        "unit": unit,
+        "better": better,
+        "value": round(float(value), 4),
+        "paired_expected": paired_expected,
+    }
+    if p50 is not None:
+        rec["p50"] = round(float(p50), 4)
+    if p99 is not None:
+        rec["p99"] = round(float(p99), 4)
+    if max_val is not None:
+        rec["max"] = round(float(max_val), 4)
+    if min_val is not None:
+        rec["min"] = round(float(min_val), 4)
+    if mean_val is not None:
+        rec["mean"] = round(float(mean_val), 4)
+    return rec
+
+
+def parse_log_metrics(
+    text: str,
+    *,
+    case_name: str,
+    canonical_case: str,
+    platform_group: str,
+) -> list[dict[str, Any]]:
+    """Extract all recognized benchmark metrics from a single case's log text."""
+    if not text or not text.strip():
+        return []
+
+    clean = strip_ansi(text)
+    meta = parse_bench_metadata(clean)
+    default_hz = 24_000_000 if "rock_5b" in platform_group else 62_500_000
+    freq_hz = meta["counter_hz"] if (meta and meta.get("counter_hz", 0) > 0) else default_hz
+    ns_per_tick = 1e9 / float(freq_hz)
+    us_per_tick = 1e6 / float(freq_hz)
+
+    out: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+
+    def add(rec: dict[str, Any]) -> None:
+        k = f"{rec['suite_group']}::{rec['metric']}"
+        if k in seen_keys:
+            # Keep the last occurrence (e.g. steady-state sample)
+            out[:] = [x for x in out if f"{x['suite_group']}::{x['metric']}" != k]
+        seen_keys.add(k)
+        out.append(rec)
+
+    lines = clean.splitlines()
+
+    # 0. Generic BENCH_METRIC|k=v|... lines
+    for raw in lines:
+        line = raw.strip()
+        if not line.startswith(BENCH_METRIC_PREFIX):
+            continue
+        kv: dict[str, str] = {}
+        for tok in line[len(BENCH_METRIC_PREFIX) :].split("|"):
+            if "=" in tok:
+                k, v = tok.split("=", 1)
+                kv[k.strip()] = v.strip()
+        if "metric" in kv and ("value" in kv or "p50" in kv):
+            try:
+                val = float(kv.get("value") or kv["p50"])
+                add(
+                    _metric_rec(
+                        category=kv.get("category", "rtos"),
+                        suite_group=kv.get("suite", canonical_case),
+                        metric=kv["metric"],
+                        label=kv.get("label", kv["metric"]),
+                        unit=kv.get("unit", "ns"),
+                        better=kv.get("better", "lower"),
+                        value=val,
+                        p50=float(kv["p50"]) if "p50" in kv else None,
+                        p99=float(kv["p99"]) if "p99" in kv else None,
+                        max_val=float(kv["max"]) if "max" in kv else None,
+                        paired_expected=kv.get("paired", "1") not in ("0", "false", "False"),
+                    )
+                )
+            except ValueError:
+                pass
+
+    # 1. CoreMark 1.0
+    if "Correct operation validated." in clean:
+        m_score = COREMARK_SCORE_RE.search(clean)
+        if m_score:
+            m_ticks = COREMARK_TICKS_RE.search(clean)
+            m_iters = COREMARK_ITERS_RE.search(clean)
+            score = float(m_score.group(1))
+            if m_ticks and m_iters and meta and int(m_ticks.group(1)) > 0:
+                score = int(m_iters.group(1)) * float(meta["counter_hz"]) / int(m_ticks.group(1))
+            add(
+                _metric_rec(
+                    category="cpu",
+                    suite_group="coremark",
+                    metric="coremark.iterations_per_sec",
+                    label="CoreMark 1.0 (Int)",
+                    unit="iter/s",
+                    better="higher",
+                    value=score,
+                )
+            )
+
+    # 2. CoreMark-PRO
+    if "COREMARK_PRO BENCHMARK COMPLETE" in clean:
+        phase = None
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("CMPRO_PHASE,"):
+                phase = line.split(",", 1)[1].strip()
+            elif phase == "PERF":
+                m = CMPRO_PERF_RE.match(line)
+                if m:
+                    wld = m.group(1)
+                    val = float(m.group(2))
+                    add(
+                        _metric_rec(
+                            category="cpu",
+                            suite_group="coremark_pro",
+                            metric=f"coremark_pro.{wld}",
+                            label=f"CoreMark-PRO {wld}",
+                            unit="workloads/s",
+                            better="higher",
+                            value=val,
+                        )
+                    )
+
+    # 3. Thread-Metric
+    if "Time Period Total:" in clean:
+        totals = [int(m.group(1)) for m in TM_TOTAL_RE.finditer(clean)]
+        if totals:
+            sub = canonical_case.split(".")[-1] if "." in canonical_case else "score"
+            add(
+                _metric_rec(
+                    category="rtos",
+                    suite_group="thread_metric",
+                    metric=f"thread_metric.{sub}",
+                    label=f"Thread-Metric {sub}",
+                    unit="ops/period",
+                    better="higher",
+                    value=float(statistics.median(totals)),
+                    mean_val=float(statistics.mean(totals)),
+                    min_val=float(min(totals)),
+                    max_val=float(max(totals)),
+                )
+            )
+
+    # 4. VMExit micro-benchmark (V,name,samples,min,p50,mean,p99,max)
+    if "VMEXIT BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("V,"):
+                p = line.split(",")
+                if len(p) == 8:
+                    try:
+                        mname = p[1]
+                        # Trap-inducing VMExit micro-benchmarks measure absolute EL2 trap cost
+                        # rather than apples-to-apples overhead against bare-metal (0-trap) reads.
+                        is_trap_probe = (
+                            mname.startswith(("hvc.", "mmio.", "irq."))
+                            or mname == "sysreg.id_aa64pfr0_read"
+                        )
+                        add(
+                            _metric_rec(
+                                category="vmexit_irq",
+                                suite_group="vmexit",
+                                metric=f"vmexit.{mname}",
+                                label=f"VMExit {mname}",
+                                unit="ns",
+                                better="lower",
+                                value=float(p[4]) * ns_per_tick,
+                                min_val=float(p[3]) * ns_per_tick,
+                                p50=float(p[4]) * ns_per_tick,
+                                mean_val=float(p[5]) * ns_per_tick,
+                                p99=float(p[6]) * ns_per_tick,
+                                max_val=float(p[7]) * ns_per_tick,
+                                paired_expected=not is_trap_probe,
+                            )
+                        )
+                    except ValueError:
+                        pass
+
+    # 5. IRQ Latency / Hard-RT vTimer WCET (IRQ,name,samples,min,p50,mean,p99,max)
+    if "IRQ_LATENCY BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("IRQ,"):
+                p = line.split(",")
+                if len(p) == 8:
+                    try:
+                        mname = p[1]
+                        add(
+                            _metric_rec(
+                                category="vmexit_irq",
+                                suite_group="irq_latency",
+                                metric=mname,
+                                label=f"IRQ {mname}",
+                                unit="ns",
+                                better="lower",
+                                value=float(p[4]) * ns_per_tick,
+                                min_val=float(p[3]) * ns_per_tick,
+                                p50=float(p[4]) * ns_per_tick,
+                                mean_val=float(p[5]) * ns_per_tick,
+                                p99=float(p[6]) * ns_per_tick,
+                                max_val=float(p[7]) * ns_per_tick,
+                            )
+                        )
+                    except ValueError:
+                        pass
+
+    # 6. Memory & I/O (M,name,unit,ticks,work)
+    if "MEM_IO BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("M,"):
+                p = line.split(",")
+                if len(p) == 5:
+                    try:
+                        mname, raw_unit, ticks, work = p[1], p[2], int(p[3]), int(p[4])
+                        secs = ticks / float(freq_hz) if ticks > 0 else 1e-9
+                        if raw_unit == "bytes":
+                            val = (work / (1024.0 * 1024.0)) / secs
+                            unit = "MiB/s"
+                        else:
+                            val = work / secs
+                            unit = "ops/s"
+                        add(
+                            _metric_rec(
+                                category="mem_io",
+                                suite_group="mem_io",
+                                metric=mname,
+                                label=mname,
+                                unit=unit,
+                                better="higher",
+                                value=val,
+                                paired_expected=not mname.startswith("io.emulated_"),
+                            )
+                        )
+                    except ValueError:
+                        pass
+
+    # 7. VM Lifecycle & Boot time (L,name,samples,min,p50,mean,p99,max -> us)
+    if "LIFECYCLE_BOOT BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("L,"):
+                p = line.split(",")
+                if len(p) == 8:
+                    try:
+                        mname = p[1]
+                        add(
+                            _metric_rec(
+                                category="lifecycle_footprint",
+                                suite_group="lifecycle_boot",
+                                metric=mname,
+                                label=mname,
+                                unit="us",
+                                better="lower",
+                                value=float(p[4]) * us_per_tick,
+                                min_val=float(p[3]) * us_per_tick,
+                                p50=float(p[4]) * us_per_tick,
+                                mean_val=float(p[5]) * us_per_tick,
+                                p99=float(p[6]) * us_per_tick,
+                                max_val=float(p[7]) * us_per_tick,
+                                paired_expected=False,
+                            )
+                        )
+                    except ValueError:
+                        pass
+
+    # 8. Inter-VM ivshmem IPC (IPC_L,... -> ns, IPC_T,... -> MiB/s)
+    if "IVSHMEM_IPC BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("IPC_L,"):
+                p = line.split(",")
+                if len(p) == 8:
+                    try:
+                        mname = p[1]
+                        add(
+                            _metric_rec(
+                                category="mem_io",
+                                suite_group="ivshmem_ipc",
+                                metric=mname,
+                                label=f"ivshmem {mname}",
+                                unit="ns",
+                                better="lower",
+                                value=float(p[4]) * ns_per_tick,
+                                min_val=float(p[3]) * ns_per_tick,
+                                p50=float(p[4]) * ns_per_tick,
+                                mean_val=float(p[5]) * ns_per_tick,
+                                p99=float(p[6]) * ns_per_tick,
+                                max_val=float(p[7]) * ns_per_tick,
+                                paired_expected=False,
+                            )
+                        )
+                    except ValueError:
+                        pass
+            elif line.startswith("IPC_T,"):
+                p = line.split(",")
+                if len(p) == 5:
+                    try:
+                        mname, raw_unit, ticks, work = p[1], p[2], int(p[3]), int(p[4])
+                        secs = ticks / float(freq_hz) if ticks > 0 else 1e-9
+                        val = (work / (1024.0 * 1024.0)) / secs if raw_unit == "bytes" else work / secs
+                        unit = "MiB/s" if raw_unit == "bytes" else "ops/s"
+                        add(
+                            _metric_rec(
+                                category="mem_io",
+                                suite_group="ivshmem_ipc",
+                                metric=mname,
+                                label=f"ivshmem {mname}",
+                                unit=unit,
+                                better="higher",
+                                value=val,
+                                paired_expected=False,
+                            )
+                        )
+                    except ValueError:
+                        pass
+
+    # 9. SMP Guest & Multi-VM isolation (SMP,... and MV,...)
+    if "SMP_GUEST BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("SMP,"):
+                p = line.split(",")
+                if len(p) == 5:
+                    try:
+                        mname, raw_unit, ticks, work = p[1], p[2], int(p[3]), int(p[4])
+                        secs = ticks / float(freq_hz) if ticks > 0 else 1e-9
+                        val = (work / (1024.0 * 1024.0)) / secs if raw_unit == "bytes" else work / secs
+                        unit = "MiB/s" if raw_unit == "bytes" else "ops/s"
+                        add(
+                            _metric_rec(
+                                category="multi_vm_smp",
+                                suite_group="smp_guest",
+                                metric=mname,
+                                label=mname,
+                                unit=unit,
+                                better="higher",
+                                value=val,
+                            )
+                        )
+                    except ValueError:
+                        pass
+
+    if "MULTI_VM BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("MV,"):
+                p = line.split(",")
+                if len(p) == 5:
+                    try:
+                        mname, raw_unit, ticks, work = p[1], p[2], int(p[3]), int(p[4])
+                        secs = ticks / float(freq_hz) if ticks > 0 else 1e-9
+                        val = (work / (1024.0 * 1024.0)) / secs if raw_unit == "bytes" else work / secs
+                        unit = "MiB/s" if raw_unit == "bytes" else "ops/s"
+                        add(
+                            _metric_rec(
+                                category="multi_vm_smp",
+                                suite_group="multi_vm",
+                                metric=f"{canonical_case.split('.')[-1]}.{mname}",
+                                label=f"Multi-VM {mname}",
+                                unit=unit,
+                                better="higher",
+                                value=val,
+                                paired_expected=False,
+                            )
+                        )
+                    except ValueError:
+                        pass
+
+    # 10. Upstream Zephyr latency_measure
+    lat_suite = (
+        "latency_measure_userspace"
+        if "userspace" in canonical_case
+        else "latency_measure"
+    )
+    for raw in lines:
+        m = LATENCY_MEASURE_RE.match(raw)
+        if m:
+            mname = m.group(1).strip()
+            desc = m.group(2).strip()
+            ns_val = float(m.group(4))
+            add(
+                _metric_rec(
+                    category="rtos",
+                    suite_group=lat_suite,
+                    metric=mname,
+                    label=desc,
+                    unit="ns",
+                    better="lower",
+                    value=ns_val,
+                )
+            )
+
+    # 10b. Zephyr ZTEST_BENCHMARK CSV format (S/M stats + P percentiles in cycles -> ns)
+    if "PROJECT EXECUTION SUCCESSFUL" in clean and any(
+        raw.strip().startswith(("S,", "M,")) and len(raw.split(",")) >= 12 for raw in lines
+    ):
+        ztest_suite = (
+            "host_regression"
+            if "host_regression" in canonical_case
+            else "kernel_latency_ztest"
+        )
+        zstats: dict[str, dict[str, float]] = {}
+        for raw in lines:
+            p = [x.strip() for x in raw.strip().split(",")]
+            if not p:
+                continue
+            if p[0] in ("S", "M") and len(p) >= 12:
+                try:
+                    k = f"{p[1]}.{p[2]}"
+                    zstats.setdefault(k, {}).update(
+                        {
+                            "mean": float(p[5]) * ns_per_tick,
+                            "min": float(p[8]) * ns_per_tick,
+                            "max": float(p[10]) * ns_per_tick,
+                        }
+                    )
+                except ValueError:
+                    pass
+            elif p[0] == "P" and len(p) >= 11:
+                try:
+                    k = f"{p[1]}.{p[2]}"
+                    zstats.setdefault(k, {}).update(
+                        {
+                            "p50": float(p[5]) * ns_per_tick,
+                            "p99": float(p[7]) * ns_per_tick,
+                        }
+                    )
+                except ValueError:
+                    pass
+        for mname, st in zstats.items():
+            # Prefer p50 over mean to avoid single host-preemption spikes on shared runners;
+            # skip invalid negative/zero calibration artifacts (ZTEST_BENCHMARK calib overshoot).
+            p50_v = st.get("p50")
+            mean_v = st.get("mean")
+            val = p50_v if (p50_v is not None and p50_v > 0.0) else (mean_v if (mean_v is not None and mean_v > 0.0) else None)
+            if val is not None:
+                add(
+                    _metric_rec(
+                        category="rtos",
+                        suite_group=ztest_suite,
+                        metric=f"kl.{mname}",
+                        label=f"Kernel Latency {mname}",
+                        unit="ns",
+                        better="lower",
+                        value=val,
+                        min_val=st.get("min") if (st.get("min") is not None and st["min"] >= 0.0) else None,
+                        p50=p50_v if (p50_v is not None and p50_v > 0.0) else None,
+                        mean_val=mean_v if (mean_v is not None and mean_v > 0.0) else None,
+                        p99=st.get("p99") if (st.get("p99") is not None and st["p99"] > 0.0) else None,
+                        max_val=st.get("max") if (st.get("max") is not None and st["max"] > 0.0) else None,
+                    )
+                )
+
+    # 11. Upstream Zephyr PSA Crypto & sched_cpu_mask Ops/Sec benchmarks
+    if "crypto.psa" in canonical_case or "Cycles/Ops:" in clean:
+        is_psa = "crypto.psa" in canonical_case
+        cat = "crypto" if is_psa else "multi_vm_smp"
+        sg = "psa_crypto" if is_psa else "sched_cpu_mask"
+        pfx = "psa" if is_psa else "cpu_mask"
+        lbl_pfx = "PSA Crypto" if is_psa else "CPU Mask"
+        cur_algo: str | None = None
+        for raw in lines:
+            ms = PSA_SECTION_RE.match(raw)
+            if ms:
+                cand = ms.group(1).strip().lower()
+                if cand not in ("testsuite", "start", "pass", "fail"):
+                    cur_algo = cand
+                continue
+            mo = PSA_OPS_RE.match(raw)
+            if mo and cur_algo:
+                add(
+                    _metric_rec(
+                        category=cat,
+                        suite_group=sg,
+                        metric=f"{pfx}.{cur_algo}",
+                        label=f"{lbl_pfx} {cur_algo.upper() if is_psa else cur_algo}",
+                        unit="ops/s",
+                        better="higher",
+                        value=float(mo.group(1)),
+                    )
+                )
+                cur_algo = None
+
+    # 12. Upstream Zephyr ipi_metric
+    if "IPI-Metric" in clean or "ipi_metric" in canonical_case:
+        avgs = [float(m.group(1)) for m in IPI_AVG_RE.finditer(clean)]
+        maxs = [float(m.group(1)) for m in IPI_MAX_RE.finditer(clean)]
+        trips = [int(m.group(1)) for m in IPI_TRIPS_RE.finditer(clean)]
+        short_id = canonical_case.replace("benchmark.ipi_metric.", "")
+        if avgs:
+            add(
+                _metric_rec(
+                    category="multi_vm_smp",
+                    suite_group="ipi_metric",
+                    metric=f"ipi.{short_id}.avg_cycles",
+                    label=f"IPI {short_id} avg latency",
+                    unit="cycles",
+                    better="lower",
+                    value=float(statistics.median(avgs[-5:])),
+                    max_val=float(max(maxs[-5:])) if maxs else None,
+                )
+            )
+        if trips:
+            add(
+                _metric_rec(
+                    category="multi_vm_smp",
+                    suite_group="ipi_metric",
+                    metric=f"ipi.{short_id}.round_trips",
+                    label=f"IPI {short_id} wake round-trips",
+                    unit="trips/5s",
+                    better="higher",
+                    value=float(statistics.median(trips[-5:])),
+                )
+            )
+
+    # 13. Upstream Zephyr kernel.scheduler
+    if "kernel.scheduler" in canonical_case or "sched_queues" in canonical_case:
+        sched_avgs = [int(m.group(1)) for m in SCHED_AVG_RE.finditer(clean)]
+        if sched_avgs:
+            short_id = canonical_case.replace("benchmark.", "")
+            add(
+                _metric_rec(
+                    category="rtos",
+                    suite_group="kernel_sched",
+                    metric=f"sched.{short_id}.avg_cycles",
+                    label=f"Scheduler {short_id} avg cycle cost",
+                    unit="cycles",
+                    better="lower",
+                    value=float(sched_avgs[-1]),
+                )
+            )
+
+    return out
+
+
+def compute_overhead_pct(
+    candidate: float | None,
+    baseline: float | None,
+    better: str,
+) -> float | None:
+    """Return normalized overhead % where positive ALWAYS means slower/worse."""
+    if candidate is None or baseline is None or baseline == 0.0:
+        return None
+    if better == "higher":
+        # Throughput/score: lower than baseline -> positive overhead
+        raw = ((baseline - candidate) / abs(baseline)) * 100.0
+    else:
+        # Latency/size: higher than baseline -> positive overhead
+        raw = ((candidate - baseline) / abs(baseline)) * 100.0
+    if not math.isfinite(raw):
+        return None
+    return round(raw, 2)
+
+
+def classify_overhead_status(overhead_pct: float | None, paired_expected: bool) -> str:
+    if not paired_expected:
+        return "info"
+    if overhead_pct is None:
+        return "unpaired"
+    if overhead_pct <= OK_THRESHOLD_PCT:
+        return "ok"
+    if overhead_pct <= WARN_THRESHOLD_PCT:
+        return "warn"
+    return "regress"
+
+
+def load_optional_json(path: Path | None) -> Any:
+    if path is None or not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def extract_benchmarks(
+    cases: list[dict[str, Any]],
+    logs_dir: Path | None,
+    logs_map: dict[tuple[str, str], str] | None = None,
+    *,
+    run_date: str = "",
+    generated_at_utc: str = "",
+    generated_at_cst: str = "",
+    zephyr_sha: str = "unknown",
+    repo_sha: str = "unknown",
+    run_url: str = "",
+    xen_ref: dict[str, Any] | None = None,
+    footprint_data: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Extract and pair all benchmark metrics across platforms."""
+    # platform_group -> (suite_group, metric) -> combined row
+    grouped: dict[str, dict[tuple[str, str], dict[str, Any]]] = defaultdict(dict)
+    platform_kinds: dict[str, str] = {}
+
+    for c in cases:
+        if c.get("status") != "passed":
+            continue
+        suite = c.get("suite", "")
+        name = c.get("name", "")
+        if suite not in BENCHMARK_SUITES and "bench" not in suite and "zvisor_bench" not in name:
+            continue
+
+        plat = c.get("platform", "")
+        pgroup, pkind = platform_group_for(plat)
+        platform_kinds[pgroup] = pkind
+        role, canon = classify_role_and_canonical(name, suite)
+
+        # Locate log text from logs_map or materialized log_file on disk
+        text = ""
+        if logs_map is not None:
+            text = logs_map.get((name, plat), "")
+        if not text and logs_dir is not None and c.get("log_file"):
+            lf = logs_dir / c["log_file"]
+            if lf.is_file():
+                try:
+                    text = lf.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    text = ""
+
+        if not text:
+            continue
+
+        metrics = parse_log_metrics(
+            text,
+            case_name=name,
+            canonical_case=canon,
+            platform_group=pgroup,
+        )
+        for m in metrics:
+            mkey = (m["suite_group"], m["metric"])
+            row = grouped[pgroup].get(mkey)
+            if row is None:
+                row = {
+                    "category": m["category"],
+                    "suite_group": m["suite_group"],
+                    "metric": m["metric"],
+                    "label": m["label"],
+                    "unit": m["unit"],
+                    "better": m["better"],
+                    "paired_expected": m["paired_expected"],
+                    "el1": None,
+                    "el2": None,
+                    "zvisor": None,
+                    "xen": None,
+                    "stats": {},
+                    "cases": {},
+                }
+                grouped[pgroup][mkey] = row
+
+            row[role] = m["value"]
+            row["cases"][role] = {"platform": plat, "name": name, "suite": suite}
+            extra_stats = {
+                k: m[k] for k in ("min", "p50", "mean", "p99", "max") if k in m
+            }
+            if extra_stats:
+                row["stats"][role] = extra_stats
+
+    # Merge optional footprint rows
+    for fp in footprint_data or []:
+        pgroup = fp.get("platform_group") or platform_group_for(fp.get("platform", ""))[0]
+        pkind = fp.get("platform_kind") or platform_group_for(pgroup)[1]
+        platform_kinds.setdefault(pgroup, pkind)
+        mkey = ("footprint", fp["metric"])
+        grouped[pgroup][mkey] = {
+            "category": "lifecycle_footprint",
+            "suite_group": "footprint",
+            "metric": fp["metric"],
+            "label": fp.get("label", fp["metric"]),
+            "unit": fp.get("unit", "KiB"),
+            "better": "lower",
+            "paired_expected": fp.get("paired_expected", True),
+            "el1": fp.get("el1"),
+            "el2": fp.get("el2"),
+            "zvisor": fp.get("zvisor"),
+            "xen": fp.get("xen"),
+            "stats": {},
+            "cases": {},
+        }
+
+    # Merge optional Xen reference metrics (keyed by platform_group -> metric -> value)
+    if isinstance(xen_ref, dict):
+        for pgroup, xen_map in xen_ref.items():
+            if not isinstance(xen_map, dict):
+                continue
+            for mkey, row in grouped.get(pgroup, {}).items():
+                if row["metric"] in xen_map:
+                    row["xen"] = xen_map[row["metric"]]
+
+    platforms_out: dict[str, Any] = {}
+    for pgroup in sorted(
+        grouped.keys(),
+        key=lambda p: (0 if platform_kinds.get(p) == "silicon" else 1, p),
+    ):
+        rows: list[dict[str, Any]] = []
+        overheads_rtos: list[float] = []
+        overheads_all: list[float] = []
+        status_counts = {"ok": 0, "warn": 0, "regress": 0, "info": 0, "unpaired": 0}
+
+        for row in grouped[pgroup].values():
+            bare = row["el1"] if row["el1"] is not None else row["el2"]
+            bare_source = "el1" if row["el1"] is not None else ("el2" if row["el2"] is not None else None)
+            overhead_pct = compute_overhead_pct(row["zvisor"], bare, row["better"])
+            host_delta_pct = compute_overhead_pct(row["el2"], row["el1"], row["better"])
+            status = classify_overhead_status(overhead_pct, row["paired_expected"])
+            status_counts[status] += 1
+
+            row["bare_source"] = bare_source
+            row["overhead_pct"] = overhead_pct
+            row["host_delta_pct"] = host_delta_pct
+            row["status"] = status
+            rows.append(row)
+
+            if overhead_pct is not None and row["paired_expected"]:
+                overheads_all.append(overhead_pct)
+                if row["category"] == "rtos":
+                    overheads_rtos.append(overhead_pct)
+
+        rows.sort(
+            key=lambda r: (
+                CATEGORY_ORDER.get(r["category"], 99),
+                r["suite_group"],
+                r["metric"],
+            )
+        )
+
+        # Build headline KPIs for this platform
+        by_metric = {r["metric"]: r for r in rows}
+
+        def pick_val(mname: str, role: str = "zvisor") -> float | None:
+            r = by_metric.get(mname)
+            if not r:
+                return None
+            return r.get(role) if r.get(role) is not None else (r.get("el2") or r.get("el1"))
+
+        kpis = {
+            "total_metrics": len(rows),
+            "paired_metrics": len(overheads_all),
+            "ok_count": status_counts["ok"],
+            "warn_count": status_counts["warn"],
+            "regress_count": status_counts["regress"],
+            "median_overhead_pct": round(statistics.median(overheads_all), 2) if overheads_all else None,
+            "rtos_median_overhead_pct": round(statistics.median(overheads_rtos), 2) if overheads_rtos else None,
+            "coremark_zvisor": pick_val("coremark.iterations_per_sec", "zvisor"),
+            "coremark_overhead_pct": by_metric.get("coremark.iterations_per_sec", {}).get("overhead_pct"),
+            "vmexit_hvc_p50_ns": pick_val("vmexit.hvc.psci_version", "zvisor"),
+            "vtimer_e2e_p99_ns": (
+                by_metric.get("irq.vtimer_e2e_wakeup", {}).get("stats", {}).get("zvisor", {}).get("p99")
+            ),
+            "ivshmem_bw_mibs": pick_val("ipc.copy_16k", "zvisor"),
+            "cold_boot_us": pick_val("lifecycle.cold_boot_to_main", "zvisor"),
+        }
+
+        platforms_out[pgroup] = {
+            "platform_group": pgroup,
+            "platform_kind": platform_kinds.get(pgroup, "silicon"),
+            "kpis": kpis,
+            "metrics": rows,
+        }
+
+    return {
+        "schema_version": 1,
+        "run_date": run_date,
+        "generated_at_utc": generated_at_utc,
+        "generated_at_cst": generated_at_cst,
+        "zephyr_sha": zephyr_sha,
+        "repo_sha": repo_sha,
+        "run_url": run_url,
+        "thresholds": {
+            "ok_max_pct": OK_THRESHOLD_PCT,
+            "warn_max_pct": WARN_THRESHOLD_PCT,
+        },
+        "platforms": platforms_out,
+    }
+
+
+def update_benchmarks_history(
+    history_in: Path | None,
+    latest_bench: dict[str, Any],
+    max_entries: int = 90,
+) -> list[dict[str, Any]]:
+    history: list[dict[str, Any]] = []
+    if history_in and history_in.is_file():
+        try:
+            loaded = json.loads(history_in.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                history = loaded
+        except Exception:
+            history = []
+
+    run_date = latest_bench.get("run_date") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    plat_snapshots: dict[str, Any] = {}
+    for pgroup, pdata in (latest_bench.get("platforms") or {}).items():
+        plat_snapshots[pgroup] = {
+            "platform_kind": pdata.get("platform_kind"),
+            "kpis": pdata.get("kpis", {}),
+        }
+
+    entry = {
+        "date": run_date,
+        "zephyr_sha": latest_bench.get("zephyr_sha", "unknown"),
+        "repo_sha": latest_bench.get("repo_sha", "unknown"),
+        "run_url": latest_bench.get("run_url", ""),
+        "platforms": plat_snapshots,
+    }
+    history = [h for h in history if h.get("date") != run_date]
+    history.append(entry)
+    return sorted(history, key=lambda h: h.get("date", ""))[-max_entries:]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Extract structured benchmark metrics from zvisor-cases latest.json and logs."
+    )
+    parser.add_argument("--latest-json", type=Path, required=True)
+    parser.add_argument("--site-dir", type=Path, required=True, help="Root dir containing data/logs/...")
+    parser.add_argument("--out-json", type=Path, required=True)
+    parser.add_argument("--history-in", type=Path, default=None)
+    parser.add_argument("--history-out", type=Path, default=None)
+    parser.add_argument("--xen-ref", type=Path, default=None)
+    parser.add_argument("--footprint-json", type=Path, default=None)
+    args = parser.parse_args()
+
+    latest = json.loads(args.latest_json.read_text(encoding="utf-8"))
+    xen_ref = load_optional_json(args.xen_ref)
+    fp_data = load_optional_json(args.footprint_json)
+
+    bench = extract_benchmarks(
+        latest.get("cases") or [],
+        logs_dir=args.site_dir,
+        run_date=latest.get("run_date", ""),
+        generated_at_utc=latest.get("generated_at_utc", ""),
+        generated_at_cst=latest.get("generated_at_cst", ""),
+        zephyr_sha=latest.get("zephyr_sha", "unknown"),
+        repo_sha=latest.get("repo_sha", "unknown"),
+        run_url=latest.get("run_url", ""),
+        xen_ref=xen_ref,
+        footprint_data=fp_data if isinstance(fp_data, list) else None,
+    )
+
+    args.out_json.parent.mkdir(parents=True, exist_ok=True)
+    args.out_json.write_text(json.dumps(bench, indent=2), encoding="utf-8")
+
+    if args.history_out is not None:
+        hist = update_benchmarks_history(args.history_in, bench)
+        args.history_out.parent.mkdir(parents=True, exist_ok=True)
+        args.history_out.write_text(json.dumps(hist, indent=2), encoding="utf-8")
+
+    for pgroup, pdata in bench["platforms"].items():
+        k = pdata["kpis"]
+        print(
+            f"[bench] {pgroup} ({pdata['platform_kind']}): "
+            f"{k['total_metrics']} metrics ({k['paired_metrics']} paired, "
+            f"median overhead={k['median_overhead_pct']}%)"
+        )
+
+
+if __name__ == "__main__":
+    main()

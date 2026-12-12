@@ -29,10 +29,13 @@ jobs:
       matrix:
         include:
           - id: el1-benchmarks
-            suites: "el1_benchmarks"
+            suites: "el1_benchmarks el1_zvisor_bench"
             shard: ""
           - id: el2-bare
-            suites: "arm64_el2 el2_benchmarks"
+            suites: "arm64_el2 el2_benchmarks el2_zvisor_bench"
+            shard: ""
+          - id: zvisor-bench
+            suites: "zvisor_bench"
             shard: ""
           - id: smoke-arch
             suites: "smoke arm64_virt multi_vm arch"

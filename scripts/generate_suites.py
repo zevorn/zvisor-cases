@@ -305,6 +305,21 @@ def extract_ztest_subcases(
     return list(dict.fromkeys(uncond))
 
 
+def qemu_timing_configs(name: str) -> tuple[str, ...]:
+    # Single-vCPU time slicing checks allow at most one tick of jitter.
+    if name in (
+        "kernel.scheduler",
+        "kernel.scheduler.multiq",
+        "kernel.scheduler.simple_timeslicing",
+        "kernel.scheduler.slice_perthread",
+    ):
+        return ("CONFIG_QEMU_ICOUNT=y",)
+    # Bound virtual time for the 100 ms TCP RTO and 5 ms SRTP receive window.
+    if name == "net.tcp.window_scale" or name.startswith("net.rtp.loopback.socket.srtp."):
+        return ("CONFIG_QEMU_ICOUNT=y", "CONFIG_QEMU_ICOUNT_SHIFT=1")
+    return ()
+
+
 def apply_zvisor_guest_config_fixes(
     rel_path: str,
     name: str,
@@ -354,18 +369,11 @@ def apply_zvisor_guest_config_fixes(
                 host_cfgs.append(cfg)
         entry["extra_configs"] = host_cfgs
 
-    # Enable deterministic icount for 1-vCPU timeslicing tests that assert tick_delta
-    # strictly within [SLICE_TICKS, SLICE_TICKS + 1] (sensitive to MTTCG host jitter).
-    if name in (
-        "kernel.scheduler.multiq",
-        "kernel.scheduler.simple_timeslicing",
-        "kernel.scheduler.slice_perthread",
-    ):
-        host_cfgs = list(entry.get("extra_configs", []))
-        cfg = "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y"
+    for option in qemu_timing_configs(name):
+        host_cfgs = entry.setdefault("extra_configs", [])
+        cfg = f"platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:{option}"
         if cfg not in host_cfgs:
             host_cfgs.append(cfg)
-        entry["extra_configs"] = host_cfgs
 
     # Supply software PRNG when zvisor_vm has no hardware entropy device.
     if (is_net or is_modem) and not re.search(r"^CONFIG_TEST_RANDOM_GENERATOR\s*=", cfg_blob, re.M):
@@ -462,18 +470,6 @@ def apply_zvisor_guest_config_fixes(
         cur_http_cli = _max_int_in_blob(cfg_blob, "CONFIG_HTTP_CLIENT_WORKQUEUE_STACK_SIZE")
         if cur_http_cli is None or cur_http_cli < 8192:
             _set_cfg_override(guest_extra_cfgs, "CONFIG_HTTP_CLIENT_WORKQUEUE_STACK_SIZE", "8192")
-
-    # Enable deterministic icount (shift=1) so sending 128 KB finishes well within the
-    # BUILD_ASSERT-enforced 100 ms initial TCP RTO in test_client_win_scale_in_flight.
-    if name == "net.tcp.window_scale":
-        host_cfgs = list(entry.get("extra_configs", []))
-        for cfg in (
-            "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y",
-            "platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT_SHIFT=1",
-        ):
-            if cfg not in host_cfgs:
-                host_cfgs.append(cfg)
-        entry["extra_configs"] = host_cfgs
 
 
 def as_list(val) -> list[str]:
@@ -875,15 +871,9 @@ def sync_suites_in_place(module_dir: Path) -> None:
                     host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_MP_MAX_NUM_CPUS=5")
                 elif profile.startswith("2vcpu_"):
                     host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_MP_MAX_NUM_CPUS=3")
-                if name == "net.tcp.window_scale":
-                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT=y")
-                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT_SHIFT=1")
-                if name in (
-                    "kernel.scheduler.multiq",
-                    "kernel.scheduler.simple_timeslicing",
-                    "kernel.scheduler.slice_perthread",
-                ):
-                    host_cfgs.append(f"platform:{qemu_smp_el2}:CONFIG_QEMU_ICOUNT=y")
+                host_cfgs.extend(
+                    f"platform:{qemu_smp_el2}:{opt}" for opt in qemu_timing_configs(name)
+                )
 
             host_cfgs = list(dict.fromkeys(host_cfgs))
             if host_cfgs:

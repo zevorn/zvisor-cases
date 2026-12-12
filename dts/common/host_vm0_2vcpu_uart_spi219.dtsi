@@ -13,7 +13,7 @@
 	irq_affinity_spi: rtc@9010000 {
 		compatible = "arm,pl031";
 		reg = <0x0 0x09010000 0x0 0x00001000>;
-		interrupts = <GIC_SPI 187 IRQ_TYPE_EDGE IRQ_DEFAULT_PRIORITY>;
+		interrupts = <GIC_SPI 187 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
 		status = "disabled";
 	};
 };
@@ -26,6 +26,6 @@
 		compatible = "arm,pl031";
 		reg = <0x0 0x09010000 0x0 0x00001000>;
 		interrupt-parent = <&vm0_gic>;
-		interrupts = <GIC_SPI 187 IRQ_TYPE_EDGE IRQ_DEFAULT_PRIORITY>;
+		interrupts = <GIC_SPI 187 IRQ_TYPE_LEVEL IRQ_DEFAULT_PRIORITY>;
 	};
 };

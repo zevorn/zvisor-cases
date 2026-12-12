@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+&sram0 {
+	reg = <0x0 0x40000000 0x0 0x03000000>;
+};
+
+&uart0 {
+	interrupt-names = "irq_0";
+};

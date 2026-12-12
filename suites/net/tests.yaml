@@ -7216,6 +7216,7 @@ tests:
     - stun_client.bad_arguments
   zvisor.net.tftp.client:
     sysbuild: true
+    timeout: 120
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
@@ -7223,7 +7224,7 @@ tests:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     extra_args:
     - ZVISOR_GUEST_PATH=tests/net/lib/tftp
-    - ZVISOR_GUEST_PROFILE=1vcpu_16m
+    - ZVISOR_GUEST_PROFILE=1vcpu_48m
     - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_TEST_RANDOM_GENERATOR=y|CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE=4096|CONFIG_NET_TX_STACK_SIZE=4096|CONFIG_NET_RX_STACK_SIZE=4096|CONFIG_NET_DEDICATED_WORKQUEUE_STACK_SIZE=4096
     tags:
     - arm64

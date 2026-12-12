@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <host_vm0_1vcpu_uart.dtsi>
+
+&sram0 {
+	reg = <0x0 0x40000000 0x0 0x05000000>;
+};
+
+/delete-node/ &host_vm0_ram;
+
+&{/reserved-memory} {
+	host_vm0_ram: memory@45000000 {
+		reg = <0x0 0x45000000 0x0 0x03000000>;
+		no-map;
+	};
+};
+
+&vm0_ram {
+	reg = <0x0 0x40000000 0x0 0x03000000>;
+};

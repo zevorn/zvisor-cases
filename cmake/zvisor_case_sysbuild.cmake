@@ -154,7 +154,7 @@ endfunction()
 
 # Parametric sysbuild entry point driven by Twister extra_args:
 #   -DZVISOR_GUEST_PATH=<relative path under ZEPHYR_BASE>
-#   -DZVISOR_GUEST_PROFILE=<1vcpu_16m|1vcpu_mmu|1vcpu_userspace|1vcpu_fpu|1vcpu_uart_irq|2vcpu_smp|4vcpu_smp>
+#   -DZVISOR_GUEST_PROFILE=<1vcpu_16m|1vcpu_48m|1vcpu_mmu|1vcpu_userspace|1vcpu_fpu|1vcpu_uart_irq|2vcpu_smp|4vcpu_smp>
 #   -DZVISOR_GUEST_CONF_FILE=<optional conf_file relative to guest dir>
 #   -DZVISOR_GUEST_EXTRA_CONF_FILES=<comma-separated conf files relative to guest dir>
 #   -DZVISOR_GUEST_EXTRA_CONFIGS=<comma-separated CONFIG_X=y entries>
@@ -187,6 +187,8 @@ function(zvisor_case_sysbuild_main)
     set(_host_overlay "${_mod_dir}/dts/common/host_vm0_1vcpu_uart.dtsi")
   elseif("${ZVISOR_GUEST_PROFILE}" STREQUAL "1vcpu_16m")
     set(_overlay_files "${_mod_dir}/dts/common/guest_16m.overlay")
+  elseif("${ZVISOR_GUEST_PROFILE}" STREQUAL "1vcpu_48m")
+    set(_overlay_files "${_mod_dir}/dts/common/guest_48m.overlay")
   elseif("${ZVISOR_GUEST_PROFILE}" STREQUAL "1vcpu_high_ipa")
     set(_overlay_files "${_mod_dir}/dts/common/guest_high_ipa.overlay")
     list(APPEND _conf_files "${_mod_dir}/conf/guest_userspace.conf")
@@ -270,7 +272,15 @@ function(zvisor_case_sysbuild_main)
   endif()
 
   set(_watch_inputs)
-  if(BOARD MATCHES "^rock_5b_plus")
+  if("${ZVISOR_GUEST_PROFILE}" STREQUAL "1vcpu_48m")
+    set(_host_overlay "${_mod_dir}/dts/common/host_vm0_1vcpu_48m_uart")
+    if(BOARD MATCHES "^rock_5b_plus")
+      string(APPEND _host_overlay "_rock5b")
+    endif()
+    string(APPEND _host_overlay ".overlay")
+    set(${DEFAULT_IMAGE}_DTC_OVERLAY_FILE "${_host_overlay}" CACHE STRING "48 MiB Guest Host overlay" FORCE)
+    list(APPEND _watch_inputs "${_host_overlay}")
+  elseif(BOARD MATCHES "^rock_5b_plus")
     if("${ZVISOR_GUEST_PATH}" STREQUAL "tests/arch/arm64/arm64_irq_affinity" AND EXISTS "${APP_DIR}/boards/host_rock5b_2vcpu_irq_affinity.overlay")
       set(${DEFAULT_IMAGE}_DTC_OVERLAY_FILE "${APP_DIR}/boards/host_rock5b_2vcpu_irq_affinity.overlay" CACHE STRING "ROCK 5B+ irq_affinity Host overlay" FORCE)
       list(APPEND _watch_inputs "${APP_DIR}/boards/host_rock5b_2vcpu_irq_affinity.overlay")

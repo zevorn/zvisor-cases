@@ -5821,6 +5821,8 @@ tests:
     - workqueue_work_timeout.workq_work_timeout
   zvisor.kernel.multiprocessing.mp:
     sysbuild: true
+    testcases:
+    - multiprocessing.mp_start
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp
@@ -5842,6 +5844,8 @@ tests:
     - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_MP_MAX_NUM_CPUS=3
   zvisor.kernel.multiprocessing.mp.7vcpu:
     sysbuild: true
+    testcases:
+    - multiprocessing.mp_start
     platform_allow:
     - rock_5b_plus/rk3588/smp
     integration_platforms:

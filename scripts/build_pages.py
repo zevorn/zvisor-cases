@@ -188,6 +188,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     font-size: 11px;
     color: var(--text-muted);
   }
+  .bench-table th,
+  .bench-table td {
+    white-space: nowrap;
+  }
+  .metric-name {
+    font-weight: 600;
+    white-space: nowrap;
+  }
   .delta-ok { color: var(--status-passed); font-weight: 600; }
   .delta-warn { color: var(--status-error); font-weight: 600; }
   .delta-regress { color: var(--status-failed); font-weight: 700; }
@@ -1504,6 +1512,12 @@ function renderBenchmarksView() {
     `<option value="${esc(tk)}"${state.benchTrendKey === tk ? " selected" : ""}>${esc(tlbl)}</option>`
   ).join("");
 
+  const hasEl1 = allMetrics.some(m => m.el1 !== null && m.el1 !== undefined);
+  const hasEl2 = allMetrics.some(m => m.el2 !== null && m.el2 !== undefined);
+  const hasXen = allMetrics.some(m => m.xen !== null && m.xen !== undefined);
+  const hasHostDelta = allMetrics.some(m => m.host_delta_pct !== null && m.host_delta_pct !== undefined);
+  state.benchCols = { hasEl1, hasEl2, hasXen, hasHostDelta };
+
   app.innerHTML = `
     <div class="pill-bar" id="bench-plat-bar">${platPills}</div>
     ${bannerHtml}
@@ -1532,18 +1546,18 @@ function renderBenchmarksView() {
         <button id="bench-clear" type="button">${l.clearBtn}</button>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="bench-table">
           <thead>
             <tr>
               <th>${l.benchThMetric}</th>
               <th>${l.benchThSuite}</th>
               <th>${l.benchThUnit}</th>
-              <th class="num">${l.benchThEl1}</th>
-              <th class="num">${l.benchThEl2}</th>
+              ${hasEl1 ? `<th class="num">${l.benchThEl1}</th>` : ""}
+              ${hasEl2 ? `<th class="num">${l.benchThEl2}</th>` : ""}
               <th class="num">${l.benchThZvisor}</th>
-              <th class="num">${l.benchThXen}</th>
+              ${hasXen ? `<th class="num">${l.benchThXen}</th>` : ""}
               <th class="num">${l.benchThDelta}</th>
-              <th class="num">${l.benchThHostDelta}</th>
+              ${hasHostDelta ? `<th class="num">${l.benchThHostDelta}</th>` : ""}
               <th>${l.benchThStatus}</th>
             </tr>
           </thead>
@@ -1612,18 +1626,27 @@ function renderBenchRows() {
     return 0;
   });
 
+  const cols = state.benchCols || { hasEl1: true, hasEl2: true, hasXen: true, hasHostDelta: true };
+  const colSpan = 6 + (cols.hasEl1 ? 1 : 0) + (cols.hasEl2 ? 1 : 0) + (cols.hasXen ? 1 : 0) + (cols.hasHostDelta ? 1 : 0);
+
   document.getElementById("bench-count").textContent = `${filtered.length} / ${all.length}`;
   const tbody = document.getElementById("bench-tbody");
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="10" class="empty">${l.emptyCases}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty">${l.emptyCases}</td></tr>`;
     return;
   }
 
   tbody.innerHTML = filtered.map(m => {
     const zStats = m.stats && m.stats.zvisor;
-    const subStat = (zStats && (zStats.p99 != null || zStats.max != null))
-      ? `<span class="subval">p99 ${fmtBenchVal(zStats.p99, m.unit)} · max ${fmtBenchVal(zStats.max, m.unit)}</span>`
-      : "";
+    const zTitleParts = [];
+    if (zStats) {
+      if (zStats.min != null) zTitleParts.push(`min ${fmtBenchVal(zStats.min, m.unit)}`);
+      if (zStats.p50 != null) zTitleParts.push(`p50 ${fmtBenchVal(zStats.p50, m.unit)}`);
+      if (zStats.mean != null) zTitleParts.push(`mean ${fmtBenchVal(zStats.mean, m.unit)}`);
+      if (zStats.p99 != null) zTitleParts.push(`p99 ${fmtBenchVal(zStats.p99, m.unit)}`);
+      if (zStats.max != null) zTitleParts.push(`max ${fmtBenchVal(zStats.max, m.unit)}`);
+    }
+    const zTitleAttr = zTitleParts.length ? ` title="${esc(zTitleParts.join(" · "))}"` : "";
     const statusMap = {
       ok: ["status-passed", "ok"],
       warn: ["status-error", "warn"],
@@ -1637,20 +1660,18 @@ function renderBenchRows() {
     const dataAttrs = linkCase
       ? `data-plat="${esc(linkCase.platform)}" data-name="${esc(linkCase.name)}"`
       : "";
-    const descLine = m.label && m.label !== m.metric
-      ? `<span class="subval">${esc(m.label)}</span>`
-      : "";
+    const metricTitle = (m.label && m.label !== m.metric) ? ` title="${esc(m.label)}"` : "";
 
     return `<tr ${dataAttrs}>
-      <td class="case-name"><strong>${esc(m.metric)}</strong>${descLine}</td>
+      <td class="metric-name"${metricTitle}>${esc(m.metric)}</td>
       <td>${esc(m.suite_group)}</td>
       <td>${esc(m.unit)}</td>
-      <td class="num">${fmtBenchVal(m.el1, m.unit)}</td>
-      <td class="num">${fmtBenchVal(m.el2, m.unit)}</td>
-      <td class="num">${fmtBenchVal(m.zvisor, m.unit)}${subStat}</td>
-      <td class="num">${fmtBenchVal(m.xen, m.unit)}</td>
+      ${cols.hasEl1 ? `<td class="num">${fmtBenchVal(m.el1, m.unit)}</td>` : ""}
+      ${cols.hasEl2 ? `<td class="num">${fmtBenchVal(m.el2, m.unit)}</td>` : ""}
+      <td class="num"${zTitleAttr}>${fmtBenchVal(m.zvisor, m.unit)}</td>
+      ${cols.hasXen ? `<td class="num">${fmtBenchVal(m.xen, m.unit)}</td>` : ""}
       <td class="num ${dcls}">${fmtDelta(m.overhead_pct)}</td>
-      <td class="num">${fmtDelta(m.host_delta_pct)}</td>
+      ${cols.hasHostDelta ? `<td class="num">${fmtDelta(m.host_delta_pct)}</td>` : ""}
       <td><span class="status-badge ${scls}">${slbl}</span></td>
     </tr>`;
   }).join("");

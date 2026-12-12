@@ -6889,6 +6889,8 @@ tests:
     - zbus_proxy_agent_tests.zbus_proxy_agent_receive_cb_invalid_msg
   zvisor.message_bus.zbus.publish_stats:
     sysbuild: true
+    extra_configs:
+    - platform:qemu_cortex_a53/qemu_cortex_a53/smp_el2:CONFIG_QEMU_ICOUNT=y
     platform_allow:
     - qemu_cortex_a53/qemu_cortex_a53/smp_el2
     - rock_5b_plus/rk3588/smp

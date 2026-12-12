@@ -306,12 +306,13 @@ def extract_ztest_subcases(
 
 
 def qemu_timing_configs(name: str) -> tuple[str, ...]:
-    # Single-vCPU time slicing checks allow at most one tick of jitter.
+    # Single-vCPU tests that check time slices or a just-published message's age.
     if name in (
         "kernel.scheduler",
         "kernel.scheduler.multiq",
         "kernel.scheduler.simple_timeslicing",
         "kernel.scheduler.slice_perthread",
+        "message_bus.zbus.publish_stats",
     ):
         return ("CONFIG_QEMU_ICOUNT=y",)
     # Bound virtual time for the 100 ms TCP RTO and 5 ms SRTP receive window.

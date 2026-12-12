@@ -663,6 +663,8 @@ const I18N = {
     benchKpiCoreMark: "CoreMark 1.0",
     benchKpiVmexit: "HVC VMExit p50",
     benchKpiVtimer: "vTimer E2E p99",
+    benchKpiIvshmem: "ivshmem 16K BW",
+    benchKpiBoot: "VM Cold Boot",
     benchKpiRegress: "Regressions (>5%)",
     benchKpiOk: "Within <=2%",
     benchTrendTitle: "Benchmark History Trend",
@@ -766,6 +768,8 @@ const I18N = {
     benchKpiCoreMark: "CoreMark 1.0",
     benchKpiVmexit: "HVC VMExit p50",
     benchKpiVtimer: "vTimer 端到端 p99",
+    benchKpiIvshmem: "ivshmem 16K 带宽",
+    benchKpiBoot: "VM 冷启动耗时",
     benchKpiRegress: "退化项 (>5%)",
     benchKpiOk: "达标项 (<=2%)",
     benchTrendTitle: "历史性能趋势",
@@ -1454,6 +1458,13 @@ function renderBenchmarksView() {
       ? { label: l.benchKpiVtimer, val: `${fmtBenchVal(k.vtimer_e2e_p99_ns, "ns")} ns`, cls: "" }
       : { label: l.benchKpiRegress, val: `${k.regress_count || 0}`, cls: (k.regress_count || 0) > 0 ? "c-failed" : "c-passed" }
   ];
+  if (k.ivshmem_bw_mibs != null) {
+    cards.push({ label: l.benchKpiIvshmem, val: `${fmtBenchVal(k.ivshmem_bw_mibs, "MiB/s")} MiB/s`, cls: "" });
+  }
+  if (k.cold_boot_us != null) {
+    const ms = Number(k.cold_boot_us) / 1000.0;
+    cards.push({ label: l.benchKpiBoot, val: `${ms.toFixed(2)} ms`, cls: "" });
+  }
   const kpiHtml = cards.map(c =>
     `<div class="stat-card"><div class="label">${c.label}</div><div class="value ${c.cls}">${c.val}</div></div>`
   ).join("");
@@ -1594,6 +1605,11 @@ function renderBenchRows() {
       if (!hay.includes(q)) return false;
     }
     return true;
+  }).sort((a, b) => {
+    const ua = a.status === "unpaired" ? 1 : 0;
+    const ub = b.status === "unpaired" ? 1 : 0;
+    if (ua !== ub) return ua - ub;
+    return 0;
   });
 
   document.getElementById("bench-count").textContent = `${filtered.length} / ${all.length}`;
@@ -1722,10 +1738,10 @@ async function init() {
   document.getElementById("app").innerHTML = `<div class="empty">${t().loading}</div>`;
 
   const [latestRes, histRes, benchRes, benchHistRes] = await Promise.all([
-    fetch("data/latest.json"),
-    fetch("data/history.json").catch(() => null),
-    fetch("data/benchmarks_latest.json").catch(() => null),
-    fetch("data/benchmarks_history.json").catch(() => null)
+    fetch("data/latest.json", { cache: "no-store" }),
+    fetch("data/history.json", { cache: "no-store" }).catch(() => null),
+    fetch("data/benchmarks_latest.json", { cache: "no-store" }).catch(() => null),
+    fetch("data/benchmarks_history.json", { cache: "no-store" }).catch(() => null)
   ]);
   state.latest = await latestRes.json();
   state.history = histRes && histRes.ok ? await histRes.json() : [];
@@ -2066,14 +2082,15 @@ def main() -> None:
             incoming_cases,
             replace_incoming_platforms=not args.merge_cases,
         )
+        has_fresh = bool(incoming_cases)
         latest = build_latest_payload(
             cases=cases,
-            run_date=prev.get("run_date") or hw_meta.get("run_date") or default_date,
-            generated_at_utc=hw_meta.get("generated_at_utc") or prev.get("generated_at_utc") or default_utc,
-            generated_at_cst=hw_meta.get("generated_at_cst") or prev.get("generated_at_cst") or default_cst,
-            zephyr_sha=prev.get("zephyr_sha") or hw_meta.get("zephyr_sha") or args.zephyr_sha,
-            repo_sha=prev.get("repo_sha") or hw_meta.get("repo_sha") or args.repo_sha,
-            run_url=prev.get("run_url") or hw_meta.get("run_url") or args.run_url,
+            run_date=hw_meta.get("run_date") or (default_date if has_fresh else prev.get("run_date")) or default_date,
+            generated_at_utc=hw_meta.get("generated_at_utc") or (default_utc if has_fresh else prev.get("generated_at_utc")) or default_utc,
+            generated_at_cst=hw_meta.get("generated_at_cst") or (default_cst if has_fresh else prev.get("generated_at_cst")) or default_cst,
+            zephyr_sha=hw_meta.get("zephyr_sha") or prev.get("zephyr_sha") or args.zephyr_sha,
+            repo_sha=hw_meta.get("repo_sha") or prev.get("repo_sha") or args.repo_sha,
+            run_url=hw_meta.get("run_url") or prev.get("run_url") or args.run_url,
         )
         history: list[dict] = []
         if args.history_in and args.history_in.is_file():

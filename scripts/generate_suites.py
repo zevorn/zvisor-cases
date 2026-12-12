@@ -319,6 +319,12 @@ def apply_zvisor_guest_config_fixes(
     if name == "net.tftp.client":
         entry["timeout"] = max(entry.get("timeout", 0), 120)
 
+    # The idle test expects only the Guest timer to wake the CPU.
+    if rel_path == "tests/kernel/context":
+        entry.setdefault("extra_configs", []).append(
+            "platform:rock_5b_plus/rk3588/smp:CONFIG_ZVISOR_ARM64_NATIVE_WFI=n"
+        )
+
     # Supply RAM-backed sim-flash storage_partition for flash-dependent tests.
     if rel_path in ("tests/net/lib/http_server/h3", "tests/net/socket/tls_keygen"):
         if "dts/common/guest_sim_flash.overlay" not in guest_extra_overlays:

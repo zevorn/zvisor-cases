@@ -892,6 +892,8 @@ tests:
     - condvar_tests.condvar_wait_recursive_mutex_not_released
   zvisor.kernel.context:
     sysbuild: true
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_ZVISOR_ARM64_NATIVE_WFI=n
     platform_allow:
     - rock_5b_plus/rk3588/smp
     integration_platforms:
@@ -920,6 +922,8 @@ tests:
     - context_one_cpu.ctx_coop_thread
   zvisor.kernel.context.minimallibc:
     sysbuild: true
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_ZVISOR_ARM64_NATIVE_WFI=n
     platform_allow:
     - rock_5b_plus/rk3588/smp
     integration_platforms:

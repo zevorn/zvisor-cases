@@ -104,7 +104,7 @@ VMEXIT BENCHMARK COMPLETE
         # 240 ticks @ 24 MHz = 10000 ns
         self.assertAlmostEqual(by_m["vmexit.hvc.psci_version"]["value"], 10000.0, places=1)
         self.assertFalse(by_m["vmexit.hvc.psci_version"]["paired_expected"])
-        self.assertTrue(by_m["vmexit.mmio.gicd_typer_read"]["paired_expected"])
+        self.assertFalse(by_m["vmexit.mmio.gicd_typer_read"]["paired_expected"])
 
         irq_log = """
 B,1,24000000,1,1,500,2,1

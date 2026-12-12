@@ -329,7 +329,12 @@ def parse_log_metrics(
                 if len(p) == 8:
                     try:
                         mname = p[1]
-                        is_guest_only = mname.startswith("hvc.") or "ivshmem" in mname
+                        # Trap-inducing VMExit micro-benchmarks measure absolute EL2 trap cost
+                        # rather than apples-to-apples overhead against bare-metal (0-trap) reads.
+                        is_trap_probe = (
+                            mname.startswith(("hvc.", "mmio.", "irq."))
+                            or mname == "sysreg.id_aa64pfr0_read"
+                        )
                         add(
                             _metric_rec(
                                 category="vmexit_irq",
@@ -344,7 +349,7 @@ def parse_log_metrics(
                                 mean_val=float(p[5]) * ns_per_tick,
                                 p99=float(p[6]) * ns_per_tick,
                                 max_val=float(p[7]) * ns_per_tick,
-                                paired_expected=not is_guest_only,
+                                paired_expected=not is_trap_probe,
                             )
                         )
                     except ValueError:
@@ -403,6 +408,7 @@ def parse_log_metrics(
                                 unit=unit,
                                 better="higher",
                                 value=val,
+                                paired_expected=not mname.startswith("io.emulated_"),
                             )
                         )
                     except ValueError:
@@ -583,9 +589,9 @@ def parse_log_metrics(
                     k = f"{p[1]}.{p[2]}"
                     zstats.setdefault(k, {}).update(
                         {
-                            "mean": max(0.0, float(p[5])) * ns_per_tick,
-                            "min": max(0.0, float(p[8])) * ns_per_tick,
-                            "max": max(0.0, float(p[10])) * ns_per_tick,
+                            "mean": float(p[5]) * ns_per_tick,
+                            "min": float(p[8]) * ns_per_tick,
+                            "max": float(p[10]) * ns_per_tick,
                         }
                     )
                 except ValueError:
@@ -595,14 +601,18 @@ def parse_log_metrics(
                     k = f"{p[1]}.{p[2]}"
                     zstats.setdefault(k, {}).update(
                         {
-                            "p50": max(0.0, float(p[5])) * ns_per_tick,
-                            "p99": max(0.0, float(p[7])) * ns_per_tick,
+                            "p50": float(p[5]) * ns_per_tick,
+                            "p99": float(p[7]) * ns_per_tick,
                         }
                     )
                 except ValueError:
                     pass
         for mname, st in zstats.items():
-            val = st.get("mean") if st.get("mean") is not None else st.get("p50")
+            # Prefer p50 over mean to avoid single host-preemption spikes on shared runners;
+            # skip invalid negative/zero calibration artifacts (ZTEST_BENCHMARK calib overshoot).
+            p50_v = st.get("p50")
+            mean_v = st.get("mean")
+            val = p50_v if (p50_v is not None and p50_v > 0.0) else (mean_v if (mean_v is not None and mean_v > 0.0) else None)
             if val is not None:
                 add(
                     _metric_rec(
@@ -613,16 +623,21 @@ def parse_log_metrics(
                         unit="ns",
                         better="lower",
                         value=val,
-                        min_val=st.get("min"),
-                        p50=st.get("p50"),
-                        mean_val=st.get("mean"),
-                        p99=st.get("p99"),
-                        max_val=st.get("max"),
+                        min_val=st.get("min") if (st.get("min") is not None and st["min"] >= 0.0) else None,
+                        p50=p50_v if (p50_v is not None and p50_v > 0.0) else None,
+                        mean_val=mean_v if (mean_v is not None and mean_v > 0.0) else None,
+                        p99=st.get("p99") if (st.get("p99") is not None and st["p99"] > 0.0) else None,
+                        max_val=st.get("max") if (st.get("max") is not None and st["max"] > 0.0) else None,
                     )
                 )
 
-    # 11. Upstream Zephyr PSA Crypto benchmark
+    # 11. Upstream Zephyr PSA Crypto & sched_cpu_mask Ops/Sec benchmarks
     if "crypto.psa" in canonical_case or "Cycles/Ops:" in clean:
+        is_psa = "crypto.psa" in canonical_case
+        cat = "crypto" if is_psa else "multi_vm_smp"
+        sg = "psa_crypto" if is_psa else "sched_cpu_mask"
+        pfx = "psa" if is_psa else "cpu_mask"
+        lbl_pfx = "PSA Crypto" if is_psa else "CPU Mask"
         cur_algo: str | None = None
         for raw in lines:
             ms = PSA_SECTION_RE.match(raw)
@@ -635,10 +650,10 @@ def parse_log_metrics(
             if mo and cur_algo:
                 add(
                     _metric_rec(
-                        category="crypto",
-                        suite_group="psa_crypto",
-                        metric=f"psa.{cur_algo}",
-                        label=f"PSA Crypto {cur_algo.upper()}",
+                        category=cat,
+                        suite_group=sg,
+                        metric=f"{pfx}.{cur_algo}",
+                        label=f"{lbl_pfx} {cur_algo.upper() if is_psa else cur_algo}",
                         unit="ops/s",
                         better="higher",
                         value=float(mo.group(1)),
@@ -718,8 +733,10 @@ def compute_overhead_pct(
 
 
 def classify_overhead_status(overhead_pct: float | None, paired_expected: bool) -> str:
+    if not paired_expected:
+        return "info"
     if overhead_pct is None:
-        return "info" if not paired_expected else "unpaired"
+        return "unpaired"
     if overhead_pct <= OK_THRESHOLD_PCT:
         return "ok"
     if overhead_pct <= WARN_THRESHOLD_PCT:
@@ -873,7 +890,7 @@ def extract_benchmarks(
             row["status"] = status
             rows.append(row)
 
-            if overhead_pct is not None:
+            if overhead_pct is not None and row["paired_expected"]:
                 overheads_all.append(overhead_pct)
                 if row["category"] == "rtos":
                     overheads_rtos.append(overhead_pct)

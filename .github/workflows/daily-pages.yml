@@ -55,6 +55,10 @@ jobs:
             suite: multi_vm
             target_dir: zvisor_cases/cases/multi_vm
             subset: ""
+          - id: all_cpus
+            suite: all_cpus
+            target_dir: zvisor_cases/cases/all_cpus
+            subset: ""
           - id: arch
             suite: arch
             subset: ""

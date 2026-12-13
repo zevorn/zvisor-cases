@@ -46,8 +46,9 @@ flowchart LR
 
 - **Zero upstream test patches**: Consumes upstream Zephyr `tests/`, `samples/`, and `benchmarks/` directly via parametric Sysbuild macros in [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake).
 - **Dynamic West manifest**: [`west.yml`](west.yml) tracks `processmission/zephyr@zvisor` and imports pure-software modules through `name-allowlist` with no pinned commit SHAs.
-- **SMP EL2 Host architecture**: On `qemu_cortex_a53/qemu_cortex_a53/smp_el2`, `cases/arm64_virt` assigns both CPUs to one Guest and `cases/multi_vm` assigns CPU0 to VM0 and CPU1 to VM1. Both run without a Host shell. The CPU0 restart test checks that a sleeping Host thread cannot interrupt a 50 ms Guest busy interval. The generated suites retain their separate Host CPU and 1/2/4-vCPU Guest profiles.
-- **CPU0 regression**: `zvisor_cases.multi_vm.cpu0_restart` stops and restarts each VM in turn. It checks that the stopped Guest's counter freezes, its peer advances, and both advance after restart. On ROCK 5B+ the two VMs use A55 CPU0 and A76 CPU0. Use a Zephyr revision that accepts CPU0 mappings directly from devicetree.
+- **Static CPU assignment**. The Host uses Zephyr SMP with `CONFIG_SCHED_CPU_MASK_PIN_ONLY=y`. The Host-driven suites keep CPU0 for test control. In `zvisor_cases.multi_vm.independent_restart`, the Host stops and restarts each VM while its peer continues to run.
+- **All CPUs assigned to Guests**. The `all_cpus` suite runs two VMs without a Host shell or an observer thread. VM0 computes on CPU0 and checks that VM1 wakes, reboots through PSCI and wakes again. VM0 reports `ALL_CPUS_PASS` through its UART. `vm_isolation_reset` enables native WFI for VM1. `trapped_wfi_reset` uses the EL2 wait path.
+- **Board coverage**. QEMU assigns one CPU to each VM. ROCK 5B+ gives VM0 four Cortex-A55 and three Cortex-A76 CPUs, and VM1 the last Cortex-A76. VM0 checks each secondary vCPU's identity and progress during the reset.
 - **Fast CI with layered caching**: 17 balanced matrix shards backed by static `ccache 4.14.4` (per-shard compiler cache), cached Python virtualenv, cached `west` modules, and cached Zephyr SDK `1.0.1`.
 - **Interactive bilingual dashboard**: Hosted at [zevorn.github.io/zvisor-cases](https://zevorn.github.io/zvisor-cases/?lang=en) with English/Chinese switching, 30-day pass-rate trend chart, clickable suite breakdown, and searchable case-level results.
 
@@ -83,6 +84,9 @@ flowchart LR
 | [`dts/common/`](dts/common/) | Host and Guest devicetree overlays (1/2/4 vCPU, 16 MiB RAM, PL011 passthrough, simulated flash) |
 | [`host/`](host/) | Minimal ZVisor Host application and base Kconfig files |
 | [`cases/smoke/hello_world/`](cases/smoke/hello_world/) | Standalone smoke test wrapping `samples/hello_world` |
+| [`cases/arm64_virt/`](cases/arm64_virt/) | Host-controlled ZTest suite for EL2 MMU W^X, vGIC SPI routing, and PSCI reset/poweroff (Host on CPU0, 2-vCPU VM on secondary CPUs) |
+| [`cases/multi_vm/`](cases/multi_vm/) | Host-controlled dual-VM ZTest suite for ivshmem doorbell IPC, Stage-2 isolation/timer jitter, and independent VM restart (Host on CPU0, VMs on secondary CPUs) |
+| [`cases/all_cpus/`](cases/all_cpus/) | All-CPUs-assigned dual-VM regression (QEMU 1+1 CPUs, ROCK 5B+ 7+1 CPUs): VM0 busy-computes on CPU0 while VM1 wakes via virtual timer and runs PSCI `SYSTEM_RESET` on its own CPU |
 | [`suites/`](suites/) | Generated domain test suites (1,072 configurations across 9 domains) |
 | [`scripts/`](scripts/) | Suite evaluation, generation, Twister analysis, CI summary, and GitHub Pages builder scripts |
 | [`docs/zephyr-case-evaluation.md`](docs/zephyr-case-evaluation.md) | Full upstream case evaluation and baseline report |
@@ -102,11 +106,16 @@ west update --narrow -o=--depth=1
 ```bash
 export ZEPHYR_BASE=$PWD/zephyr
 
-# Run the hello_world smoke test
+# Run the hello_world smoke test and dedicated ZVisor cases
 python3 zephyr/scripts/twister -v \
   -O twister-smoke \
   -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/cases/smoke/hello_world
+
+python3 zephyr/scripts/twister -v \
+  -O twister-all-cpus \
+  -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
+  -T zvisor_cases/cases/all_cpus
 
 # Run a single domain suite (e.g. kernel or benchmarks)
 python3 zephyr/scripts/twister -j "$(nproc)" \
@@ -125,7 +134,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 
 ## CI & GitHub Pages
 
-- **PR Verification ([`pr-ci.yml`](.github/workflows/pr-ci.yml))**: Runs `cases/smoke/hello_world` first, then fans out across 17 parallel suite shards sharing `ccache` namespaces with the daily pipeline, and renders a Markdown summary.
+- **PR Verification ([`pr-ci.yml`](.github/workflows/pr-ci.yml))**: Runs `cases/smoke/hello_world`, `cases/arm64_virt`, `cases/multi_vm`, and `cases/all_cpus` first, then fans out across 17 parallel suite shards sharing `ccache` namespaces with the daily pipeline, and renders a Markdown summary.
 - **Daily Regression & Dashboard ([`daily-pages.yml`](.github/workflows/daily-pages.yml))**: Runs daily at `14:00 UTC` (`22:00 UTC+8`) against the latest `processmission/zephyr@zvisor` commit, aggregates all `twister.json` artifacts with [`scripts/build_pages.py`](scripts/build_pages.py), and deploys to GitHub Pages. Trigger manually via:
 
 ```bash

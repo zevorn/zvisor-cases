@@ -253,13 +253,7 @@ int main(void)
 		barrier_dmem_fence_full();
 		uint32_t cmd = shm->host_cmd;
 
-		if (cmd == MULTI_VM_PHASE_BUSY && peer_id == 0U && !shm->busy_started) {
-			shm->busy_started = 1U;
-			barrier_dmem_fence_full();
-			k_busy_wait(50000);
-			barrier_dmem_fence_full();
-			shm->busy_done = 1U;
-		} else if (cmd == MULTI_VM_PHASE_IPC && !ran_ipc) {
+		if (cmd == MULTI_VM_PHASE_IPC && !ran_ipc) {
 			run_ipc_phase(shm, peer_id);
 			ran_ipc = true;
 		} else if (cmd == MULTI_VM_PHASE_ISOLATION && !ran_iso) {

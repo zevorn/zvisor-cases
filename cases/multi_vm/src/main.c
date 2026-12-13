@@ -98,22 +98,12 @@ static void multi_vm_teardown(void *data)
 	}
 }
 
-#if defined(CONFIG_ZVISOR_CASE_MULTI_VM_CPU0_RESTART)
-ZTEST_F(zvisor_multi_vm, test_cpu0_restart)
+#if defined(CONFIG_ZVISOR_CASE_MULTI_VM_INDEPENDENT_RESTART)
+ZTEST_F(zvisor_multi_vm, test_independent_restart)
 {
 	const struct zvisor_vm *vms[] = {fixture->vm0, fixture->vm1};
 	volatile struct multi_vm_shm *shm = fixture->shm;
 	volatile uint32_t *beats = shm->heartbeat;
-
-	/* Both QEMU CPUs are assigned. The Host test thread shares CPU0 with VM0. */
-	if (IS_ENABLED(CONFIG_QEMU_TARGET)) {
-		shm->host_cmd = MULTI_VM_PHASE_BUSY;
-		barrier_dmem_fence_full();
-		zassert_true(WAIT_FOR(shm->busy_started, 2000000, k_msleep(1)),
-			     "VM0 did not start the busy interval");
-		barrier_dmem_fence_full();
-		zassert_true(shm->busy_done, "Host preempted VM0 on CPU0");
-	}
 
 	shm->host_cmd = MULTI_VM_PHASE_HEARTBEAT;
 	barrier_dmem_fence_full();
@@ -123,6 +113,7 @@ ZTEST_F(zvisor_multi_vm, test_cpu0_restart)
 		size_t peer = 1U - target;
 
 		zassert_ok(zvisor_vm_stop(vms[target]));
+		barrier_dmem_fence_full();
 		uint32_t stopped = beats[target];
 		uint32_t next = beats[peer] + 2U;
 
@@ -131,8 +122,12 @@ ZTEST_F(zvisor_multi_vm, test_cpu0_restart)
 		zassert_equal(beats[target], stopped, "Stopped Guest kept running");
 
 		zassert_ok(zvisor_vm_start(vms[target]));
-		zassert_true(wait_condition(&beats[0], beats[0] + 2U, &beats[1], beats[1] + 2U,
-					    shm), "Guests stalled after restart");
+		barrier_dmem_fence_full();
+		uint32_t next0 = beats[0] + 2U;
+		uint32_t next1 = beats[1] + 2U;
+
+		zassert_true(wait_condition(&beats[0], next0, &beats[1], next1, shm),
+			     "Guests stalled after restart");
 	}
 }
 #endif

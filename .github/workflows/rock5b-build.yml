@@ -35,7 +35,7 @@ jobs:
             suites: "arm64_el2 el2_benchmarks"
             shard: ""
           - id: smoke-arch
-            suites: "smoke arm64_virt multi_vm arch"
+            suites: "smoke arm64_virt multi_vm all_cpus arch"
             shard: ""
           - id: ztest
             suites: "ztest"

@@ -46,8 +46,9 @@ flowchart LR
 
 - **零侵入封装上游用例**：通过 [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) 中的参数化 Sysbuild 宏直接引用上游 `tests/`、`samples/` 与 `benchmarks/`。
 - **动态 West 清单**：[`west.yml`](west.yml) 动态跟踪 `processmission/zephyr@zvisor` 分支，并通过 `name-allowlist` 自动导入所需软件模块，不写死提交哈希。
-- **SMP EL2 核分配** 在 `qemu_cortex_a53/qemu_cortex_a53/smp_el2` 上，`cases/arm64_virt` 将两个核分给同一台 VM，`cases/multi_vm` 将 CPU0 分给 VM0、CPU1 分给 VM1。两组均关闭 Host Shell。CPU0 重启测试还会检查 Host 测试线程能否在 Guest 持续计算的 50 ms 内抢占 CPU0。自动生成的套件保留独立的 Host 核及 1、2、4 个 vCPU 的 Guest 配置。
-- **CPU0 回归测试** `zvisor_cases.multi_vm.cpu0_restart` 轮流停止并重启两台 VM。停止期间检查该 VM 的心跳保持不变，另一台继续运行。重启后检查两个心跳都继续增长。ROCK 5B+ 使用 A55 CPU0 和 A76 CPU0。Zephyr 版本须支持直接通过设备树分配 CPU0。
+- **静态核分配**。Host 使用 Zephyr SMP 和 `CONFIG_SCHED_CPU_MASK_PIN_ONLY=y`。需要 Host 执行控制操作的套件保留 CPU0。`zvisor_cases.multi_vm.independent_restart` 检查两台 VM 轮流停止和重启时，另一台能否继续运行。
+- **全核分配**。`all_cpus` 套件不启动 Host Shell 或观察线程。VM0 在 CPU0 持续计算，检查 VM1 定时唤醒、通过 PSCI 复位、再次唤醒的全过程，成功后由 VM0 通过直通串口输出 `ALL_CPUS_PASS`。`vm_isolation_reset` 让 VM1 使用原生 WFI，`trapped_wfi_reset` 则由 EL2 处理等待。
+- **板卡覆盖**。QEMU 为两台 VM 各分配一个核。ROCK 5B+ 将四个 Cortex-A55 和三个 Cortex-A76 分给 VM0，最后一个 Cortex-A76 分给 VM1。VM0 检查每个次级 vCPU 的身份和复位期间的执行进度。
 - **分层缓存加速 CI**：采用 17 路均衡矩阵分片，结合静态 `ccache 4.14.4`（按分片持久化编译缓存）、Python 虚拟环境缓存、`west` 模块目录缓存以及 Zephyr SDK `1.0.1` 缓存。
 - **中英双语在线看板**：部署于 [zevorn.github.io/zvisor-cases](https://zevorn.github.io/zvisor-cases/?lang=zh)，提供中英文即时切换、近 30 日通过率趋势图、可点击筛选的分域汇总及全量用例明细检索。
 
@@ -83,6 +84,9 @@ flowchart LR
 | [`dts/common/`](dts/common/) | 宿主机与 Guest 通用 DTS 模板（1/2/4 vCPU、16 MiB RAM、PL011 直通、模拟 Flash） |
 | [`host/`](host/) | 极简 ZVisor 宿主机入口与基础配置 |
 | [`cases/smoke/hello_world/`](cases/smoke/hello_world/) | 独立冒烟用例（封装 `samples/hello_world`） |
+| [`cases/arm64_virt/`](cases/arm64_virt/) | 宿主机 ZTest 控制的 EL2 MMU W^X、vGIC SPI 路由与 PSCI 复位/关机测试（宿主机留 CPU0，2 vCPU VM 在从核） |
+| [`cases/multi_vm/`](cases/multi_vm/) | 宿主机 ZTest 控制的双 VM ivshmem 门铃通信、Stage-2 隔离/定时抖动与独立重启测试（宿主机留 CPU0，双 VM 在从核） |
+| [`cases/all_cpus/`](cases/all_cpus/) | 全核分配双 VM 回归（QEMU 1+1 核，ROCK 5B+ 7+1 核）：VM0 在 CPU0 持续忙算，VM1 在自身 CPU 上经虚拟定时唤醒并执行 PSCI `SYSTEM_RESET` |
 | [`suites/`](suites/) | 自动生成的 9 域测试套（共 1,072 项配置） |
 | [`scripts/`](scripts/) | 用例评估、测试套生成、Twister 汇总、CI 摘要与 Pages 静态站点生成脚本 |
 | [`docs/zephyr-case-evaluation.md`](docs/zephyr-case-evaluation.md) | 上游全量用例评估与实测基线报告 |
@@ -102,11 +106,16 @@ west update --narrow -o=--depth=1
 ```bash
 export ZEPHYR_BASE=$PWD/zephyr
 
-# 运行 hello_world 冒烟用例
+# 运行 hello_world 冒烟用例与双核全分配回归
 python3 zephyr/scripts/twister -v \
   -O twister-smoke \
   -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
   -T zvisor_cases/cases/smoke/hello_world
+
+python3 zephyr/scripts/twister -v \
+  -O twister-all-cpus \
+  -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
+  -T zvisor_cases/cases/all_cpus
 
 # 运行单个分域测试套（例如 kernel 或 benchmarks）
 python3 zephyr/scripts/twister -j "$(nproc)" \
@@ -125,7 +134,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 
 ## CI 与 GitHub Pages
 
-- **PR 自动验证（[`pr-ci.yml`](.github/workflows/pr-ci.yml)）**：先运行 `cases/smoke/hello_world` 冒烟门禁，随后按 17 路矩阵并行跑完 9 域测试套，与每日回归共享 `ccache` 命名空间，并在 Job Summary 汇总结果。
+- **PR 自动验证（[`pr-ci.yml`](.github/workflows/pr-ci.yml)）**：先运行 `cases/smoke/hello_world`、`cases/arm64_virt`、`cases/multi_vm` 与 `cases/all_cpus` 门禁，随后按 17 路矩阵并行跑完 9 域测试套，与每日回归共享 `ccache` 命名空间，并在 Job Summary 汇总结果。
 - **每日定时回归与 Pages 发布（[`daily-pages.yml`](.github/workflows/daily-pages.yml)）**：每天 UTC 14:00（北京时间 22:00）拉取 `processmission/zephyr@zvisor` 最新提交运行全量测试，通过 [`scripts/build_pages.py`](scripts/build_pages.py) 生成静态页面并部署至 GitHub Pages。手动触发命令：
 
 ```bash

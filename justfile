@@ -136,7 +136,7 @@ list-cases suite="":
         p = root / "cases/smoke/hello_world/sample.yaml"
         if p.is_file():
             files.append(("smoke", p))
-    for cname in ("arm64_virt", "multi_vm"):
+    for cname in ("arm64_virt", "multi_vm", "all_cpus"):
         if not want or want == cname:
             p = root / "cases" / cname / "tests.yaml"
             if p.is_file():

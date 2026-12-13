@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  sysbuild: true
+  platform_allow:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    - rock_5b_plus/rk3588/smp
+  integration_platforms:
+    - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+  timeout: 60
+  tags: [arm64, all-cpus, isolation, multi-vm, psci, timer, zvisor]
+  harness: console
+  harness_config:
+    type: one_line
+    regex:
+      - "ALL_CPUS_PASS"
+
+tests:
+  zvisor_cases.all_cpus.vm_isolation_reset: {}
+  zvisor_cases.all_cpus.trapped_wfi_reset:
+    extra_configs:
+      - CONFIG_ZVISOR_ARM64_NATIVE_WFI=n

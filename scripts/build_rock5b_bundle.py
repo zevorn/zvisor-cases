@@ -50,6 +50,13 @@ EL2_SMP_BENCHMARK_DIRS = (
     "tests/benchmarks/sched_cpu_mask",
 )
 
+# Sysbuild dual-VM cases under cases/<suite>: suite -> (profile, guest path).
+DUAL_VM_CASE_SUITES = {
+    "multi_vm": ("dual_vm_a55_a76", "cases/multi_vm/guest"),
+    # VM0: a55_cpu0-3 + a76_cpu0-2 (vCPU0 on CPU0), VM1: a76_cpu3.
+    "all_cpus": ("dual_vm_all_8cpu", "cases/all_cpus/guest_vm0"),
+}
+
 
 def _as_list(val) -> list[str]:
     if val is None:
@@ -351,27 +358,29 @@ def load_cases(
                 )
             continue
 
-        if suite == "multi_vm":
-            app_dir = module_dir / "cases" / "multi_vm"
+        if suite in DUAL_VM_CASE_SUITES:
+            profile, guest_path = DUAL_VM_CASE_SUITES[suite]
+            app_dir = module_dir / "cases" / suite
             doc = yaml.safe_load((app_dir / "tests.yaml").read_text(encoding="utf-8"))
-            common_timeout = int((doc.get("common") or {}).get("timeout", 60))
+            common = doc.get("common") or {}
             for cid, spec in (doc.get("tests") or {}).items():
                 if not _matches_case_filter(cid, case_filter):
                     continue
+                spec = {**common, **spec}
                 selected.append(
                     {
                         "name": cid,
-                        "suite": "multi_vm",
+                        "suite": suite,
                         "app_dir": app_dir,
                         "app_name": app_dir.name,
-                        "rel_app_path": "cases/multi_vm",
-                        "profile": "dual_vm_a55_a76",
-                        "guest_path": "cases/multi_vm/guest",
+                        "rel_app_path": f"cases/{suite}",
+                        "profile": profile,
+                        "guest_path": guest_path,
                         "extra_args": [],
                         "extra_configs": list(spec.get("extra_configs") or []),
                         "harness": spec.get("harness") or "ztest",
                         "harness_config": spec.get("harness_config") or {},
-                        "timeout": int(spec.get("timeout", common_timeout)),
+                        "timeout": int(spec.get("timeout", 60)),
                         "testcases": list(spec.get("testcases") or []),
                     }
                 )

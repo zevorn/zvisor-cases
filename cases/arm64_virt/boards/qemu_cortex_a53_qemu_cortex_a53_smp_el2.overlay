@@ -8,6 +8,16 @@
 	reg = <0x0 0x40000000 0x0 0x07000000>;
 };
 
+&{/cpus} {
+	cpu@2 {
+		compatible = "arm,cortex-a53";
+		reg = <2>;
+		device_type = "cpu";
+		i-cache-line-size = <64>;
+		d-cache-line-size = <64>;
+	};
+};
+
 &{/soc} {
 	verify_spi_host: rtc@9010000 {
 		compatible = "arm,pl031";
@@ -44,8 +54,8 @@
 			reg = <0>;
 			#address-cells = <2>;
 			#size-cells = <2>;
-			zephyr,zvisor-vcpus = <&vm0_cpu0 &{/cpus/cpu@0}>,
-					      <&vm0_cpu1 &{/cpus/cpu@1}>;
+			zephyr,zvisor-vcpus = <&vm0_cpu0 &{/cpus/cpu@1}>,
+					      <&vm0_cpu1 &{/cpus/cpu@2}>;
 			zephyr,zvisor-boot-cpu = <0>;
 			zephyr,zvisor-memory = <&vm0_ram &host_vm0_ram>,
 					       <&vm0_mb &host_vm0_mb>;

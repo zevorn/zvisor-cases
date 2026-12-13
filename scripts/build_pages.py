@@ -1118,7 +1118,9 @@ function renderCaseDetail(plat, name) {
       ? "zvisor_cases/cases/arm64_virt"
       : c.suite === "multi_vm"
         ? "zvisor_cases/cases/multi_vm"
-        : `zvisor_cases/suites/${c.suite}`;
+        : c.suite === "all_cpus"
+          ? "zvisor_cases/cases/all_cpus"
+          : `zvisor_cases/suites/${c.suite}`;
   if (c.platform.startsWith("rock_5b_plus")) {
     const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
     const boardId = c.board_id || "radxa-rock-5b-plus-00";
@@ -1378,6 +1380,8 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 suite = "arm64_virt"
             elif raw_path.startswith("cases/multi_vm"):
                 suite = "multi_vm"
+            elif raw_path.startswith("cases/all_cpus"):
+                suite = "all_cpus"
             elif raw_path.startswith("tests/benchmarks/"):
                 suite = "el2_benchmarks"
             elif raw_path.startswith(("tests/arch/", "tests/drivers/interrupt_controller/gic_v3_virt")):

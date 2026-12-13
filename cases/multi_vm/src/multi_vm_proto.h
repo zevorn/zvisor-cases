@@ -16,7 +16,6 @@
 #define MULTI_VM_PHASE_ISOLATION  2U
 #define MULTI_VM_PHASE_DONE       3U
 #define MULTI_VM_PHASE_HEARTBEAT  4U
-#define MULTI_VM_PHASE_BUSY       5U
 
 struct multi_vm_shm {
 	uint32_t magic;
@@ -28,8 +27,6 @@ struct multi_vm_shm {
 	int32_t vm0_err;
 	int32_t vm1_err;
 	uint32_t heartbeat[2];
-	uint32_t busy_started;
-	uint32_t busy_done;
 
 	/* Phase 1: ivshmem-flat doorbell & zero-copy payload */
 	uint32_t ipc_round;

@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <host_vm0_7vcpu_uart_rock5b.dtsi>
+
+&vm0 {
+	zephyr,zvisor-vcpus = <&vm0_cpu0 &a55_cpu0>,
+			      <&vm0_cpu1 &a55_cpu1>,
+			      <&vm0_cpu2 &a55_cpu2>,
+			      <&vm0_cpu3 &a55_cpu3>,
+			      <&vm0_cpu4 &a76_cpu0>,
+			      <&vm0_cpu5 &a76_cpu1>,
+			      <&vm0_cpu6 &a76_cpu2>,
+			      <&vm0_cpu7 &a76_cpu3>;
+	cpus {
+		vm0_cpu7: cpu@7 {
+			compatible = "arm,cortex-a53";
+			reg = <7>;
+			device_type = "cpu";
+			timebase-frequency = <24000000>;
+			enable-method = "psci";
+		};
+	};
+};
+&vm0_gic {
+	reg = <0x0 0x08000000 0x0 0x00010000>,
+	      <0x0 0x080a0000 0x0 0x00100000>;
+};

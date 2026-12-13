@@ -5876,6 +5876,8 @@ tests:
     extra_args:
     - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/smp
     - ZVISOR_GUEST_PROFILE=7vcpu_smp
+    # Keep the timer starter progressing while its peer polls the shared clock.
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_TICKET_SPINLOCKS=y
     tags:
     - arm64
     - hetero-smp
@@ -5884,6 +5886,20 @@ tests:
     - tier-b
     - tier-b1
     - zvisor
+  zvisor.kernel.multiprocessing.smp.8vcpu:
+    sysbuild: true
+    platform_allow:
+    - rock_5b_plus/rk3588/smp
+    integration_platforms:
+    - rock_5b_plus/rk3588/smp
+    timeout: 120
+    extra_configs:
+    - platform:rock_5b_plus/rk3588/smp:CONFIG_MP_MAX_NUM_CPUS=8
+    extra_args:
+    - ZVISOR_GUEST_PATH=tests/kernel/multiprocessing/smp
+    - ZVISOR_GUEST_PROFILE=8vcpu_smp
+    - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_TICKET_SPINLOCKS=y
+    tags: [arm64, hetero-smp, kernel, smp, tier-b, tier-b1, zvisor]
   zvisor.kernel.multiprocessing.spinlock_fairness.7vcpu:
     sysbuild: true
     platform_allow:

@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "guest_7vcpu_rock5b.overlay"
+
+&{/cpus} {
+	cpu@7 {
+		compatible = "arm,cortex-a53";
+		reg = <7>;
+		device_type = "cpu";
+		timebase-frequency = <24000000>;
+		enable-method = "psci";
+	};
+};
+&gic {
+	reg = <0x0 0x08000000 0x0 0x00010000>,
+	      <0x0 0x080a0000 0x0 0x00100000>;
+};

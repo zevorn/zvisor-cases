@@ -257,6 +257,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   select:hover {
     background-color: var(--hover);
   }
+  button.stat-card-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+  button.stat-card-btn:hover {
+    background: var(--hover);
+    border-color: var(--text-muted);
+  }
+  button.stat-card-btn.active {
+    background: var(--selected);
+    border-color: var(--link);
+  }
+  button.stat-card-btn.active[data-status="passed"] {
+    border-color: var(--status-passed);
+  }
+  button.stat-card-btn.active[data-status="failed"] {
+    border-color: var(--status-failed);
+  }
+  button.stat-card-btn.active[data-status="error"] {
+    border-color: var(--status-error);
+  }
   button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
@@ -785,6 +813,32 @@ function computeViewStats(cases) {
   return { summary, bySuite };
 }
 
+function syncUrlFilters() {
+  try {
+    const url = new URL(window.location.href);
+    const pairs = [
+      ["suite", state.suite],
+      ["status", state.status],
+      ["platform", state.platform],
+      ["q", state.q.trim()]
+    ];
+    for (const [k, v] of pairs) {
+      if (v) url.searchParams.set(k, v);
+      else url.searchParams.delete(k);
+    }
+    window.history.replaceState(null, "", url.toString());
+  } catch (_) {}
+}
+
+function updateStatCardStates() {
+  document.querySelectorAll(".stat-card-btn").forEach(btn => {
+    const targetStatus = btn.getAttribute("data-status") || "";
+    const active = targetStatus !== "" && state.status === targetStatus;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function renderListView() {
   const l = t();
   const d = state.latest;
@@ -797,13 +851,19 @@ function renderListView() {
   const suites = Object.entries(stats.bySuite).sort((a, b) => a[0].localeCompare(b[0]));
 
   const kpiHtml = [
-    { label: l.kpiTotal, val: s.total, cls: "" },
-    { label: l.kpiPassed, val: s.passed, cls: "c-passed" },
-    { label: l.kpiRate, val: `${rate}%`, cls: "c-passed" },
-    { label: l.kpiFailed, val: s.failed, cls: "c-failed" },
-    { label: l.kpiError, val: s.error, cls: "c-error" },
-    { label: l.kpiSubtests, val: `${s.subtests_passed}/${s.subtests_total}`, cls: "" }
-  ].map(c => `<div class="stat-card"><div class="label">${c.label}</div><div class="value ${c.cls}">${c.val}</div></div>`).join("");
+    { label: l.kpiTotal, val: s.total, cls: "", filterStatus: "" },
+    { label: l.kpiPassed, val: s.passed, cls: "c-passed", filterStatus: "passed" },
+    { label: l.kpiRate, val: `${rate}%`, cls: "c-passed", filterStatus: null },
+    { label: l.kpiFailed, val: s.failed, cls: "c-failed", filterStatus: "failed" },
+    { label: l.kpiError, val: s.error, cls: "c-error", filterStatus: "error" },
+    { label: l.kpiSubtests, val: `${s.subtests_passed}/${s.subtests_total}`, cls: "", filterStatus: null }
+  ].map(c => {
+    if (c.filterStatus === null) {
+      return `<div class="stat-card"><div class="label">${c.label}</div><div class="value ${c.cls}">${c.val}</div></div>`;
+    }
+    const active = c.filterStatus !== "" && state.status === c.filterStatus;
+    return `<button type="button" class="stat-card stat-card-btn${active ? " active" : ""}" data-status="${esc(c.filterStatus)}" aria-pressed="${active}"><div class="label">${c.label}</div><div class="value ${c.cls}">${c.val}</div></button>`;
+  }).join("");
 
   const suiteRows = suites.map(([name, st]) => {
     const sr = st.total ? (100 * st.passed / st.total).toFixed(1) : "0.0";
@@ -859,7 +919,7 @@ function renderListView() {
       </div>
     </div>
 
-    <div class="section">
+    <div class="section" id="cases-section">
       <div class="section-head">
         <span>${l.casesTitle}</span>
         <span class="section-meta" id="case-count"></span>
@@ -899,6 +959,28 @@ function renderListView() {
     ${buildFooterHtml(d)}
   `;
 
+  document.querySelectorAll(".stat-card-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const clicked = btn.getAttribute("data-status") || "";
+      state.status = clicked && state.status === clicked ? "" : clicked;
+      state.suite = "";
+      state.q = "";
+      state.page = 1;
+      state.selectedIdx = -1;
+      document.getElementById("f-status").value = state.status;
+      document.getElementById("f-suite").value = "";
+      document.getElementById("q").value = "";
+      document.getElementById("suite-tbody").querySelectorAll("tr").forEach(r => {
+        r.classList.remove("selected");
+      });
+      updateStatCardStates();
+      syncUrlFilters();
+      renderCaseRows();
+      const casesSec = document.getElementById("cases-section");
+      if (casesSec) casesSec.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
   document.getElementById("suite-tbody").querySelectorAll("tr").forEach(tr => {
     tr.addEventListener("click", () => {
       const clicked = tr.getAttribute("data-suite");
@@ -909,6 +991,7 @@ function renderListView() {
       document.getElementById("suite-tbody").querySelectorAll("tr").forEach(r => {
         r.classList.toggle("selected", r.getAttribute("data-suite") === state.suite);
       });
+      syncUrlFilters();
       renderCaseRows();
     });
   });
@@ -920,30 +1003,29 @@ function renderListView() {
     document.getElementById("suite-tbody").querySelectorAll("tr").forEach(r => {
       r.classList.toggle("selected", r.getAttribute("data-suite") === state.suite);
     });
+    syncUrlFilters();
     renderCaseRows();
   });
   document.getElementById("f-status").addEventListener("change", e => {
     state.status = e.target.value;
     state.page = 1;
     state.selectedIdx = -1;
+    updateStatCardStates();
+    syncUrlFilters();
     renderCaseRows();
   });
   document.getElementById("f-plat").addEventListener("change", e => {
     state.platform = e.target.value;
     state.page = 1;
     state.selectedIdx = -1;
-    try {
-      const url = new URL(window.location.href);
-      if (state.platform) url.searchParams.set("platform", state.platform);
-      else url.searchParams.delete("platform");
-      window.history.replaceState(null, "", url.toString());
-    } catch (_) {}
+    syncUrlFilters();
     renderListView();
   });
   document.getElementById("q").addEventListener("input", e => {
     state.q = e.target.value;
     state.page = 1;
     state.selectedIdx = -1;
+    syncUrlFilters();
     renderCaseRows();
   });
   document.getElementById("clear-btn").addEventListener("click", () => {
@@ -953,11 +1035,7 @@ function renderListView() {
     state.platform = "";
     state.page = 1;
     state.selectedIdx = -1;
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("platform");
-      window.history.replaceState(null, "", url.toString());
-    } catch (_) {}
+    syncUrlFilters();
     renderListView();
   });
 
@@ -1206,16 +1284,38 @@ async function init() {
   state.latest = await latestRes.json();
   state.history = histRes && histRes.ok ? await histRes.json() : [];
 
+  let hasInitialCaseFilter = false;
   try {
-    const paramPlat = new URLSearchParams(window.location.search).get("platform");
+    const params = new URLSearchParams(window.location.search);
+    const paramPlat = params.get("platform");
     if (paramPlat && state.latest.cases.some(c => c.platform === paramPlat)) {
       state.platform = paramPlat;
+    }
+    const paramSuite = params.get("suite");
+    if (paramSuite && state.latest.cases.some(c => c.suite === paramSuite)) {
+      state.suite = paramSuite;
+      hasInitialCaseFilter = true;
+    }
+    const rawStatus = (params.get("status") || "").trim().toLowerCase();
+    const normStatus = rawStatus === "not_run" ? "not run" : rawStatus;
+    if (["passed", "failed", "error", "not run"].includes(normStatus)) {
+      state.status = normStatus;
+      hasInitialCaseFilter = true;
+    }
+    const paramQ = params.get("q");
+    if (paramQ) {
+      state.q = paramQ;
+      hasInitialCaseFilter = true;
     }
   } catch (_) {}
 
   renderTopBar();
   window.addEventListener("hashchange", route);
   route();
+  if (hasInitialCaseFilter && !window.location.hash.startsWith("#/case/")) {
+    const casesSec = document.getElementById("cases-section");
+    if (casesSec) casesSec.scrollIntoView({ behavior: "auto", block: "start" });
+  }
 }
 
 init().catch(err => {

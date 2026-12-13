@@ -72,7 +72,8 @@ flowchart LR
 | --- | --- |
 | [`.github/actions/setup-zvisor-env/`](.github/actions/setup-zvisor-env/) | Composite CI action: `processmission/zephyr@zvisor` checkout, cached Python venv, `west` modules, Zephyr SDK `1.0.1`, and static `ccache 4.14.4` |
 | [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) | PR gate: `hello_world` smoke check followed by 17-shard regression and Markdown Job Summary |
-| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | Scheduled daily QEMU regression (14:00 UTC / 22:00 UTC+8) and GitHub Pages deployment (preserves published ROCK 5B+ results) |
+| [`.github/workflows/nightly.yml`](.github/workflows/nightly.yml) | Dispatch full QEMU and ROCK 5B+ builds at 22:07 Beijing time. Check for missing runs at 23:37, 01:37 and 04:37. |
+| [`.github/workflows/daily-pages.yml`](.github/workflows/daily-pages.yml) | Run the QEMU suites and deploy GitHub Pages while preserving published ROCK 5B+ results. |
 | [`.github/workflows/rock5b-build.yml`](.github/workflows/rock5b-build.yml) | 17-shard cloud build for `rock_5b_plus/rk3588/smp` published to the rolling `rock5b-latest` Release |
 | [`.github/workflows/rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml) | Daily and on-demand ROCK 5B+ hardware execution on `rock5b-hw` self-hosted runner with direct Pages publish |
 | [`justfile`](justfile) | `just` wrappers for triggering remote `gh` CI runs (single-case, suite, full batch), checking logs/runners, and local runs |
@@ -135,7 +136,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 ## CI & GitHub Pages
 
 - **PR Verification ([`pr-ci.yml`](.github/workflows/pr-ci.yml))**: Runs `cases/smoke/hello_world`, `cases/arm64_virt`, `cases/multi_vm`, and `cases/all_cpus` first, then fans out across 17 parallel suite shards sharing `ccache` namespaces with the daily pipeline, and renders a Markdown summary.
-- **Daily Regression & Dashboard ([`daily-pages.yml`](.github/workflows/daily-pages.yml))**: Runs daily at `14:00 UTC` (`22:00 UTC+8`) against the latest `processmission/zephyr@zvisor` commit, aggregates all `twister.json` artifacts with [`scripts/build_pages.py`](scripts/build_pages.py), and deploys to GitHub Pages. Trigger manually via:
+- [Nightly regression](.github/workflows/nightly.yml) selects the current `processmission/zephyr@zvisor` commit for both builds. [QEMU regression](.github/workflows/daily-pages.yml) aggregates the Twister reports and publishes GitHub Pages. To run QEMU separately, use the following commands.
 
 ```bash
 # Full regression + Pages publish
@@ -150,7 +151,7 @@ gh workflow run daily-pages.yml -R zevorn/zvisor-cases -f pages_only=true
 `zvisor-cases` supports running ZVisor EL2 Hosts with `zvisor_vm` Guests on Radxa ROCK 5B+ (`rock_5b_plus/rk3588/smp`) using RK3588 `uart2` (NS16550, 1500000 bps) passthrough and `minilab`'s `board` CLI:
 
 - **Cloud Bundle Build ([`rock5b-build.yml`](.github/workflows/rock5b-build.yml))**: Builds all 17 shards for `rock_5b_plus/rk3588/smp` via [`scripts/build_rock5b_bundle.py`](scripts/build_rock5b_bundle.py) and publishes `zvisor-rock5b-bundle.tar.gz` to the rolling `rock5b-latest` GitHub Release.
-- **Remote Hardware Execution & Direct Pages Publish ([`rock5b-hw-test.yml`](.github/workflows/rock5b-hw-test.yml))**: Runs on the `rock5b-hw` self-hosted runner (dedicated non-sudo `github` user, outbound HTTPS only), automatically chained via `workflow_run` after [`rock5b-build.yml`](.github/workflows/rock5b-build.yml) succeeds or triggered on demand, then merges results directly with published QEMU data into GitHub Pages (single `main` branch only).
+- [Hardware regression](.github/workflows/rock5b-hw-test.yml) runs on `rock5b-hw`. Each full build dispatches it with the build ID and archive SHA-256. If the artifact download fails, the runner resumes the matching Release download and verifies the checksum before extracting it. For a custom Release URL, pass `--bundle-sha256` to enable verified resume.
 - **Quick `just` Commands** (see [`docs/ci-and-just-guide.md`](docs/ci-and-just-guide.md) and [`docs/rock5b-runner-setup.md`](docs/rock5b-runner-setup.md)):
 
 ```bash

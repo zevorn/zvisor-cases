@@ -631,6 +631,9 @@ def merge_bundles(bundle_dirs: list[Path], out_dir: Path, tar_out: Path | None) 
             dst_tools.parent.mkdir(parents=True, exist_ok=True)
             shutil.copytree(src_tools, dst_tools, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
+    # Run the core virtualization checks before the longer subsystem suites.
+    first = {"smoke", "all_cpus", "arm64_virt", "multi_vm"}
+    merged_cases.sort(key=lambda case: case["suite"] not in first)
     built_ok = sum(1 for c in merged_cases if c.get("build_status") == "built")
     built_err = len(merged_cases) - built_ok
     now_utc = datetime.datetime.now(datetime.timezone.utc)

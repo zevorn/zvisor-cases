@@ -1,13 +1,17 @@
 name: Run Radxa ROCK 5B+ Hardware Tests
+run-name: ${{ inputs.build_run_id && format('ROCK 5B+ from build {0}', inputs.build_run_id) || 'Manual ROCK 5B+ run' }}
 
 on:
-  workflow_run:
-    # Chain directly after Build Radxa ROCK 5B+ Bundle completes on main to avoid schedule race conditions.
-    workflows: ["Build Radxa ROCK 5B+ Bundle"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
+      build_run_id:
+        description: Source build run for a full regression
+        type: string
+        required: false
+      bundle_sha256:
+        description: Expected SHA-256 from the source build
+        type: string
+        required: false
       source:
         description: Binary source ("release" = latest rock5b-latest release, "build" = fresh cloud build for selected suites/cases)
         type: choice
@@ -60,7 +64,7 @@ concurrency:
 jobs:
   build-custom:
     name: Cloud Build Custom ROCK 5B+ Selection
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'build' && inputs.publish_artifact_run_id == '' }}
+    if: inputs.source == 'build' && inputs.publish_artifact_run_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -114,7 +118,7 @@ jobs:
   run-on-hardware:
     name: Run ROCK 5B+ Hardware Tests
     needs: [build-custom]
-    if: ${{ always() && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id == '')) && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && inputs.publish_artifact_run_id == '' && (needs.build-custom.result == 'success' || needs.build-custom.result == 'skipped') }}
     runs-on: [self-hosted, linux, arm64, rock5b-hw]
     environment: rock5b-hw
     permissions:
@@ -128,25 +132,27 @@ jobs:
           persist-credentials: false
 
       - name: Download custom bundle artifact
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'build' }}
+        if: inputs.source == 'build'
         uses: actions/download-artifact@v4
         with:
           name: rock5b-custom-bundle
           path: .work-ci-bundle
 
       - name: Download chained build bundle artifact
-        if: ${{ github.event_name == 'workflow_run' }}
+        if: inputs.build_run_id != '' && inputs.source == 'release'
         continue-on-error: true
+        timeout-minutes: 5
         uses: actions/download-artifact@v4
         with:
           name: zvisor-rock5b-bundle
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
           path: .work-ci-bundle
 
       - name: Execute tests on radxa-rock-5b-plus-00
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          BUILD_ID: ${{ inputs.build_run_id }}
+          BUNDLE_SHA256: ${{ inputs.bundle_sha256 }}
           INPUT_SOURCE: ${{ inputs.source || 'release' }}
           INPUT_SUITES: ${{ inputs.suites || '' }}
           INPUT_CASES: ${{ inputs.cases || '' }}
@@ -158,16 +164,22 @@ jobs:
             --board-id radxa-rock-5b-plus-00
             --out-dir rock5b-results
             --work-dir .work-ci-run
+            --sync-every 25
             --run-url "${RUN_URL}"
             --timeout-multiplier "${INPUT_TIMEOUT_MULT}"
           )
 
-          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${INPUT_SOURCE}" = "build" ]; then
+          if [[ -n "$BUILD_ID" ]]; then
+            [[ "$BUILD_ID" =~ ^[0-9]+$ && "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          fi
+          bundle=.work-ci-bundle/zvisor-rock5b-bundle.tar.gz
+          if [[ "$INPUT_SOURCE" == build ]]; then
             ARGS+=(--bundle-dir .work-ci-bundle)
-          elif [ "${EVENT_NAME}" = "workflow_run" ] && [ -f ".work-ci-bundle/zvisor-rock5b-bundle.tar.gz" ]; then
-            ARGS+=(--bundle-tar .work-ci-bundle/zvisor-rock5b-bundle.tar.gz)
+          elif [[ -n "$BUILD_ID" && -f "$bundle" ]] && echo "$BUNDLE_SHA256  $bundle" | sha256sum --check; then
+            ARGS+=(--bundle-tar "$bundle")
           else
-            ARGS+=(--from-release)
+            ARGS+=(--from-release --bundle-sha256 "$BUNDLE_SHA256"
+                   --download-dir "$HOME/.cache/zvisor-cases/releases")
           fi
 
           if [ -n "${INPUT_SUITES}" ]; then
@@ -201,7 +213,7 @@ jobs:
   publish-pages:
     name: Update GitHub Pages (QEMU + ROCK 5B+)
     needs: [run-on-hardware]
-    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id != '') || (needs.run-on-hardware.result == 'success' && (github.event_name == 'workflow_run' || inputs.publish_pages == true))) }}
+    if: ${{ !cancelled() && (inputs.publish_artifact_run_id != '' || (needs.run-on-hardware.result == 'success' && inputs.publish_pages)) }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -213,14 +225,14 @@ jobs:
           ref: main
 
       - name: Download hardware run results (current run)
-        if: ${{ github.event_name == 'workflow_run' || inputs.publish_artifact_run_id == '' }}
+        if: inputs.publish_artifact_run_id == ''
         uses: actions/download-artifact@v4
         with:
           name: rock5b-hw-results-${{ github.run_id }}
           path: rock5b-results
 
       - name: Download hardware run results (prior run artifact)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_artifact_run_id != '' }}
+        if: inputs.publish_artifact_run_id != ''
         uses: actions/download-artifact@v4
         with:
           name: rock5b-hw-results-${{ inputs.publish_artifact_run_id }}
@@ -239,7 +251,6 @@ jobs:
 
       - name: Merge hardware results into static Pages dashboard
         env:
-          EVENT_NAME: ${{ github.event_name }}
           INPUT_MERGE: ${{ inputs.merge_results }}
         run: |
           set -euo pipefail
@@ -251,7 +262,7 @@ jobs:
             REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)
           fi
           MERGE_ARGS=()
-          if [ "${EVENT_NAME}" != "workflow_run" ] && [ "${INPUT_MERGE}" = "true" ]; then
+          if [ "${INPUT_MERGE}" = "true" ]; then
             MERGE_ARGS=(--merge-cases)
           fi
           HW_ARGS=(--hw-twister-json rock5b-results/twister.json)

@@ -1,0 +1,44 @@
+name: Nightly ZVisor regression
+
+on:
+  schedule:
+    # Beijing time 22:07, with retries at 23:37, 01:37 and 04:37.
+    - cron: "7 14 * * *"
+    - cron: "37 15,17,20 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: nightly-dispatch
+  cancel-in-progress: false
+
+jobs:
+  start:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start missing full runs for the current regression night
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Keep the same boundary even when GitHub delivers a cron event late.
+          since="$(date -u -d '14 hours ago' +%F)T14:00:00Z"
+          sha=$(git ls-remote --exit-code https://github.com/processmission/zephyr.git refs/heads/zvisor | cut -f1)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "Zephyr $sha" >> "$GITHUB_STEP_SUMMARY"
+          for workflow in rock5b-build.yml daily-pages.yml; do
+            runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+              -f branch=main -f event=workflow_dispatch -f "created=>=$since" -f per_page=100)
+            existing=$(jq -r '[.workflow_runs[] | select(.display_title | startswith("Full regression ")) |
+              select(.conclusion == null or .conclusion == "success")][0].html_url // empty' <<< "$runs")
+            if [[ -n "$existing" ]]; then
+              echo "[$workflow already started]($existing)" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main \
+              -f zephyr_sha="$sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          done

@@ -2,6 +2,10 @@ name: Setup ZVisor Zephyr Workspace
 description: Initialize Zephyr west workspace (processmission/zephyr@zvisor), cached Python venv, west modules, Zephyr SDK, and ccache >= 4.12.
 
 inputs:
+  zephyr-sha:
+    description: Exact revision selected by the nightly dispatcher
+    required: false
+    default: ""
   workspace-dir:
     description: West workspace top directory
     required: false
@@ -47,11 +51,20 @@ runs:
     - name: Fetch processmission/zephyr@zvisor and compute cache keys
       id: zephyr-fetch
       shell: bash
+      env:
+        REQUESTED_SHA: ${{ inputs.zephyr-sha }}
       run: |
         set -euo pipefail
         WS="${{ inputs.workspace-dir }}"
         git clone --depth=1 --branch zvisor --single-branch \
           https://github.com/processmission/zephyr.git "${WS}/zephyr"
+        if [[ -n "$REQUESTED_SHA" ]]; then
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$(git -C "$WS/zephyr" rev-parse HEAD)" != "$REQUESTED_SHA" ]]; then
+            git -C "$WS/zephyr" fetch --depth=1 origin "$REQUESTED_SHA"
+            git -C "$WS/zephyr" checkout --detach "$REQUESTED_SHA"
+          fi
+        fi
         ZEPHYR_SHA="$(git -C "${WS}/zephyr" rev-parse HEAD)"
         MODULES_HASH="$(sha256sum "${WS}/zvisor_cases/west.yml" "${WS}/zephyr/west.yml" | sha256sum | awk '{print $1}')"
         REQ_HASH="$(sha256sum \

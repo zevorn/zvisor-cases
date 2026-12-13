@@ -1,11 +1,13 @@
 name: Daily Regression & GitHub Pages
+run-name: ${{ inputs.pages_only && 'Refresh dashboard' || 'Full regression QEMU' }}
 
 on:
-  schedule:
-    # Run daily at 14:00 UTC (22:00 UTC+8 Beijing Time)
-    - cron: "0 14 * * *"
   workflow_dispatch:
     inputs:
+      zephyr_sha:
+        description: Zephyr commit (defaults to the current zvisor branch)
+        type: string
+        required: false
       pages_only:
         description: Rebuild and deploy Pages UI only, reusing published latest.json/history.json
         type: boolean
@@ -121,6 +123,7 @@ jobs:
         uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
         with:
           ccache-key: suite-${{ matrix.id }}
+          zephyr-sha: ${{ inputs.zephyr_sha }}
 
       - name: Run Twister for ${{ matrix.id }}
         working-directory: ws

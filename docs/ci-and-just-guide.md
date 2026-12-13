@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
     Dev["本地开发机<br/>just + gh"] -->|workflow_dispatch| GHA["GitHub Actions<br/>(main 分支)"]
-    Cron["每日定时触发<br/>rock5b-build 14:30 UTC<br/>完成后串联 rock5b-hw-test"] --> GHA
+    Cron["每日 22:07 北京时间<br/>nightly 启动全量构建<br/>构建完成后派发实机测试"] --> GHA
     GHA -->|source=build| Build["ubuntu-latest<br/>云端编译选定用例"]
     GHA -->|source=release| Rel["rock5b-latest Release<br/>预编译全量镜像包"]
     Build -->|Artifact| Runner["rock5b-hw<br/>Self-Hosted Runner (github 用户)"]
@@ -112,6 +112,7 @@ just local-hw-suite "smoke arch"
 
 | Workflow | 调度时间（UTC） | 北京时间（UTC+8） | 作用 |
 | --- | --- | --- | --- |
-| [`daily-pages.yml`](../.github/workflows/daily-pages.yml) | `0 14 * * *` | 每日 `22:00` | 全量 QEMU 回归并发布 Pages（自动保留已有真机结果） |
-| [`rock5b-build.yml`](../.github/workflows/rock5b-build.yml) | `30 14 * * *` | 每日 `22:30` | 17 分片编译全量 ROCK 5B+ 镜像包并更新 `rock5b-latest` |
-| [`rock5b-hw-test.yml`](../.github/workflows/rock5b-hw-test.yml) | `workflow_run`（串联） | `rock5b-build.yml` 成功后自动触发 | 在真机执行全量 ROCK 5B+ 回归并合并更新 Pages |
+| [`nightly.yml`](../.github/workflows/nightly.yml) | `7 14 * * *` 和 `37 15,17,20 * * *` | 每日 22:07，23:37、次日 01:37 和 04:37 补查 | 查找本轮已有的全量任务，跳过正在执行和成功的任务 |
+| [`daily-pages.yml`](../.github/workflows/daily-pages.yml) | `workflow_dispatch` | 由 nightly 或手动启动 | 全量 QEMU 回归并发布 Pages，保留已有真机结果 |
+| [`rock5b-build.yml`](../.github/workflows/rock5b-build.yml) | `workflow_dispatch` | 由 nightly 或手动启动 | 分片编译 ROCK 5B+ 镜像包并更新 `rock5b-latest` |
+| [`rock5b-hw-test.yml`](../.github/workflows/rock5b-hw-test.yml) | `workflow_dispatch` | 全量镜像发布后自动触发 | 校验构建编号和镜像摘要，在 hardware runner 执行全量回归并更新 Pages |

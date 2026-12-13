@@ -1,11 +1,13 @@
 name: Build Radxa ROCK 5B+ Bundle
+run-name: ${{ inputs.suites && 'Selected ROCK 5B+ suites' || 'Full regression ROCK 5B+' }}
 
 on:
-  schedule:
-    # Build daily at 14:30 UTC (22:30 UTC+8)
-    - cron: "30 14 * * *"
   workflow_dispatch:
     inputs:
+      zephyr_sha:
+        description: Zephyr commit (defaults to the current zvisor branch)
+        type: string
+        required: false
       suites:
         description: Optional space-separated suites filter (empty = all suites + smoke)
         type: string
@@ -17,7 +19,7 @@ permissions:
 
 concurrency:
   group: rock5b-build
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-shards:
@@ -116,6 +118,7 @@ jobs:
         uses: ./ws/zvisor_cases/.github/actions/setup-zvisor-env
         with:
           ccache-key: rock5b-${{ matrix.id }}
+          zephyr-sha: ${{ inputs.zephyr_sha }}
 
       - name: Build ROCK 5B+ shard (${{ matrix.id }})
         if: steps.filter.outputs.run == 'true'
@@ -152,7 +155,8 @@ jobs:
   publish-bundle:
     name: Merge & Publish ROCK 5B+ Bundle
     needs: [build-shards]
-    if: always()
+    outputs:
+      sha256: ${{ steps.bundle.outputs.sha256 }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout zvisor-cases
@@ -165,17 +169,19 @@ jobs:
           path: shards
 
       - name: Merge shard bundles into zvisor-rock5b-bundle.tar.gz
+        id: bundle
         run: |
           set -euo pipefail
-          DIRS=$(find shards -mindepth 1 -maxdepth 1 -type d | sort)
-          if [ -z "${DIRS}" ]; then
+          mapfile -t DIRS < <(find shards -mindepth 1 -maxdepth 1 -type d | sort)
+          if (( ${#DIRS[@]} == 0 )); then
             echo "No ROCK 5B+ shard artifacts found."
             exit 1
           fi
           python3 scripts/build_rock5b_bundle.py \
-            --merge-bundles ${DIRS} \
+            --merge-bundles "${DIRS[@]}" \
             --out-dir merged-bundle \
             --tar-out zvisor-rock5b-bundle.tar.gz
+          echo "sha256=$(sha256sum zvisor-rock5b-bundle.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Upload merged bundle artifact
         uses: actions/upload-artifact@v4
@@ -225,3 +231,23 @@ jobs:
               --notes "${NOTES}" \
               --prerelease
           fi
+
+  start-hardware:
+    name: Start hardware regression for this bundle
+    needs: publish-bundle
+    if: github.ref == 'refs/heads/main' && inputs.suites == ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch the board run with the published checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_SHA256: ${{ needs.publish-bundle.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          gh workflow run rock5b-hw-test.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f source=release -f build_run_id="$GITHUB_RUN_ID" -f bundle_sha256="$BUNDLE_SHA256" \
+            -f merge_results=false -f publish_pages=true -f timeout_multiplier=1.0 | tee -a "$GITHUB_STEP_SUMMARY"

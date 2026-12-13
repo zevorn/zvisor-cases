@@ -2,6 +2,9 @@
 
 source "Kconfig.zephyr"
 
+config ZVISOR_CASE_MULTI_VM_CPU0_RESTART
+	bool "Restart VMs while sharing CPU0 with Host management"
+
 config ZVISOR_CASE_MULTI_VM_IVSHMEM_DOORBELL
 	bool "Verify dual-VM ivshmem-flat zero-copy shared memory and doorbell IRQs"
 	default y

@@ -46,7 +46,8 @@ flowchart LR
 
 - **零侵入封装上游用例**：通过 [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) 中的参数化 Sysbuild 宏直接引用上游 `tests/`、`samples/` 与 `benchmarks/`。
 - **动态 West 清单**：[`west.yml`](west.yml) 动态跟踪 `processmission/zephyr@zvisor` 分支，并通过 `name-allowlist` 自动导入所需软件模块，不写死提交哈希。
-- **统一 SMP EL2 宿主机架构**：全部 ZVisor QEMU 套件统一运行在 `qemu_cortex_a53/qemu_cortex_a53/smp_el2`（`CONFIG_SMP=y`、`CONFIG_QEMU_ICOUNT=n`）上，Host 独占 CPU 0，1/2/4 核 Guest vCPU 绑定至从核（`CONFIG_MP_MAX_NUM_CPUS=2/3/5`），配合 Host 10 kHz 时钟与 QEMU 下 Guest 100 Hz 默认滴答率；对时序敏感的用例仅在 `rock_5b_plus/rk3588/smp` 真机执行。
+- **SMP EL2 核分配** 在 `qemu_cortex_a53/qemu_cortex_a53/smp_el2` 上，`cases/arm64_virt` 将两个核分给同一台 VM，`cases/multi_vm` 将 CPU0 分给 VM0、CPU1 分给 VM1。两组均关闭 Host Shell。CPU0 重启测试还会检查 Host 测试线程能否在 Guest 持续计算的 50 ms 内抢占 CPU0。自动生成的套件保留独立的 Host 核及 1、2、4 个 vCPU 的 Guest 配置。
+- **CPU0 回归测试** `zvisor_cases.multi_vm.cpu0_restart` 轮流停止并重启两台 VM。停止期间检查该 VM 的心跳保持不变，另一台继续运行。重启后检查两个心跳都继续增长。ROCK 5B+ 使用 A55 CPU0 和 A76 CPU0。Zephyr 版本须支持直接通过设备树分配 CPU0。
 - **分层缓存加速 CI**：采用 17 路均衡矩阵分片，结合静态 `ccache 4.14.4`（按分片持久化编译缓存）、Python 虚拟环境缓存、`west` 模块目录缓存以及 Zephyr SDK `1.0.1` 缓存。
 - **中英双语在线看板**：部署于 [zevorn.github.io/zvisor-cases](https://zevorn.github.io/zvisor-cases/?lang=zh)，提供中英文即时切换、近 30 日通过率趋势图、可点击筛选的分域汇总及全量用例明细检索。
 

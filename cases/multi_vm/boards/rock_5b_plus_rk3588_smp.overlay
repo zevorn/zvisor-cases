@@ -43,7 +43,7 @@
 			reg = <0>;
 			#address-cells = <2>;
 			#size-cells = <2>;
-			zephyr,zvisor-vcpus = <&vm0_cpu0 &a55_cpu1>;
+			zephyr,zvisor-vcpus = <&vm0_cpu0 &a55_cpu0>;
 			zephyr,zvisor-boot-cpu = <0>;
 			zephyr,zvisor-memory = <&vm0_ram &host_vm0_ram>,
 					       <&vm0_ivshmem &host_shm0>;

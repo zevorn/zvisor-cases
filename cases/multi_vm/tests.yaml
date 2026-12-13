@@ -10,6 +10,12 @@ common:
   timeout: 60
 
 tests:
+  zvisor_cases.multi_vm.cpu0_restart:
+    tags: [arm64, multi-vm, qemu, zvisor]
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_MULTI_VM_CPU0_RESTART=y
+      - CONFIG_ZVISOR_CASE_MULTI_VM_IVSHMEM_DOORBELL=n
+      - CONFIG_ZVISOR_CASE_MULTI_VM_CONCURRENT_ISOLATION_JITTER=n
   zvisor_cases.multi_vm.ivshmem_doorbell:
     tags:
       - arm64

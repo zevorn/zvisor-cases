@@ -2,6 +2,7 @@ import argparse
 import datetime
 import fnmatch
 import functools
+import hashlib
 import http.server
 import json
 import os
@@ -152,6 +153,29 @@ def run_cmd(cmd: list[str], cwd: Path | None = None, check: bool = True) -> subp
     )
 
 
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def release_sha256(connect_timeout: int, max_time: int) -> str:
+    proc = _run_flash_subprocess([
+        "curl", "-fsSL", "--connect-timeout", str(connect_timeout), "--max-time", str(max_time),
+        "https://api.github.com/repos/zevorn/zvisor-cases/releases/tags/rock5b-latest",
+    ])
+    if proc.returncode:
+        raise RuntimeError(f"Release metadata request failed (curl {proc.returncode})")
+    for asset in json.loads(proc.stdout).get("assets", []):
+        if asset["name"] == DEFAULT_RELEASE_URL.rsplit("/", 1)[-1]:
+            digest = asset.get("digest") or ""
+            if re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                return digest.removeprefix("sha256:")
+    raise RuntimeError("Missing SHA-256 for the ROCK 5B+ release bundle")
+
+
 def download_release_bundle(
     url: str,
     tar_dest: Path,
@@ -160,18 +184,36 @@ def download_release_bundle(
     max_time: int = DEFAULT_DOWNLOAD_MAX_TIME,
     retry_delay: float = DEFAULT_DOWNLOAD_RETRY_DELAY,
     max_retry_delay: float = DEFAULT_DOWNLOAD_MAX_RETRY_DELAY,
+    expected_sha256: str = "",
 ) -> Path:
     tar_dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp_dest = tar_dest.with_name(f"{tar_dest.name}.part")
+    if expected_sha256 and not re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha256):
+        raise ValueError("Invalid bundle SHA-256")
+    expected_sha256 = expected_sha256.lower()
     attempts = max(1, retries + 1)
     last_err = ""
 
     for attempt in range(1, attempts + 1):
-        if tmp_dest.exists():
-            tmp_dest.unlink()
+        if attempt > 1:
+            wait_s = min(max_retry_delay, retry_delay * (2 ** (attempt - 2)))
+            print(f"WARNING: {last_err}, retrying in {wait_s:.0f}s...", file=sys.stderr, flush=True)
+            time.sleep(wait_s)
+        if not expected_sha256 and url == DEFAULT_RELEASE_URL:
+            try:
+                expected_sha256 = release_sha256(connect_timeout, max_time)
+            except (RuntimeError, ValueError) as exc:
+                last_err = str(exc)
+                continue
+
+        # Only append to a partial file belonging to the same immutable asset.
+        tmp_dest = tar_dest.with_name(f"{tar_dest.name}.{expected_sha256 or 'custom'}.part")
+        offset = tmp_dest.stat().st_size if expected_sha256 and tmp_dest.exists() else 0
+        if offset and file_sha256(tmp_dest) == expected_sha256:
+            tmp_dest.replace(tar_dest)
+            return tar_dest
         print(
             f"Downloading ROCK 5B+ bundle from {url} "
-            f"(attempt {attempt}/{attempts}, connect_timeout={connect_timeout}s, max_time={max_time}s)...",
+            f"(attempt {attempt}/{attempts}, offset={offset} bytes)...",
             flush=True,
         )
         cmd = [
@@ -185,28 +227,28 @@ def download_release_bundle(
             str(DEFAULT_DOWNLOAD_SPEED_LIMIT),
             "--speed-time",
             str(DEFAULT_DOWNLOAD_SPEED_TIME),
+            "--write-out",
+            "%{http_code}",
             url,
             "-o",
             str(tmp_dest),
         ]
-        try:
-            proc = _run_flash_subprocess(cmd)
-        except BaseException:
-            if tmp_dest.exists():
-                tmp_dest.unlink()
-            raise
-
+        if offset:
+            cmd.extend(["--continue-at", "-"])
+        proc = _run_flash_subprocess(cmd)
+        if offset and (proc.returncode in (33, 36) or proc.stdout.strip().endswith("416")):
+            tmp_dest.unlink(missing_ok=True)
+            last_err = "Server rejected the resume offset"
+            continue
         if proc.returncode == 0 and tmp_dest.is_file():
+            if expected_sha256 and file_sha256(tmp_dest) != expected_sha256:
+                tmp_dest.unlink()
+                last_err = "Release bundle SHA-256 mismatch"
+                continue
             tmp_dest.replace(tar_dest)
             return tar_dest
 
-        if tmp_dest.exists():
-            tmp_dest.unlink()
         last_err = f"curl failed ({proc.returncode}): {proc.stdout.strip()}"
-        if attempt < attempts:
-            wait_s = min(max_retry_delay, retry_delay * (2 ** (attempt - 1)))
-            print(f"WARNING: {last_err}; retrying in {wait_s:.0f}s...", file=sys.stderr, flush=True)
-            time.sleep(wait_s)
 
     raise RuntimeError(f"Failed to download {url} after {attempts} attempts; last error: {last_err}")
 
@@ -1038,6 +1080,8 @@ def main() -> None:
     src_group.add_argument("--from-release", action="store_true", help="Download latest bundle from GitHub Releases")
 
     parser.add_argument("--release-url", default=DEFAULT_RELEASE_URL)
+    parser.add_argument("--download-dir", type=Path, help="Keep partial releases across runner checkouts")
+    parser.add_argument("--bundle-sha256", default="", help="Expected SHA-256 for verified resume")
     parser.add_argument(
         "--download-retries",
         type=int,
@@ -1102,12 +1146,13 @@ def main() -> None:
     else:
         tar_path = download_release_bundle(
             args.release_url,
-            work_dir / "zvisor-rock5b-bundle.tar.gz",
+            (args.download_dir or work_dir) / "zvisor-rock5b-bundle.tar.gz",
             retries=args.download_retries,
             connect_timeout=args.download_connect_timeout,
             max_time=args.download_max_time,
             retry_delay=args.download_retry_delay,
             max_retry_delay=args.download_max_retry_delay,
+            expected_sha256=args.bundle_sha256,
         )
         bundle_dir = extract_bundle(tar_path, work_dir / "bundle")
 

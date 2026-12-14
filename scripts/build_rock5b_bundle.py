@@ -15,6 +15,15 @@ import yaml
 
 
 UNSUPPORTED_HARNESSES: set[str] = set()
+# These suites spend more than 30 seconds in timed waits on RK3588.
+ROCK5B_MIN_TIMEOUTS = {
+    "zvisor.net.socket.tls.dtls_three_sessions": 60,
+    "zvisor.rtio.api": 60,
+    "zvisor.rtio.api.no_cqe_callback": 60,
+    "zvisor.rtio.api.submit_sem": 60,
+    "zvisor.rtio.api.userspace": 60,
+    "zvisor.rtio.api.userspace.submit_sem": 60,
+}
 EXCLUDED_ROCK5B_CASES: set[str] = {
     # 1-hour soak variant of zvisor.kernel.timer.starve (already covered by 90s run;
     # skipped as slow=true on QEMU).
@@ -444,7 +453,7 @@ def load_cases(
                     "extra_configs": raw_extra_cfgs,
                     "harness": harness,
                     "harness_config": spec.get("harness_config") or {},
-                    "timeout": int(spec.get("timeout", 30)),
+                    "timeout": max(int(spec.get("timeout", 30)), ROCK5B_MIN_TIMEOUTS.get(cid, 0)),
                     "testcases": list(spec.get("testcases") or []),
                 }
             )

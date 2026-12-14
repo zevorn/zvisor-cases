@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* The native CPU mask benchmarks run on the first two Cortex-A55 cores. */
+&a55_cpu2 { status = "disabled"; };
+&a55_cpu3 { status = "disabled"; };
+&a76_cpu0 { status = "disabled"; };
+&a76_cpu1 { status = "disabled"; };
+&a76_cpu2 { status = "disabled"; };
+&a76_cpu3 { status = "disabled"; };

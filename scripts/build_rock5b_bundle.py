@@ -479,6 +479,9 @@ def build_case(
         if extra_modules:
             mod_str = ";".join(str(p) for p in extra_modules)
             cmake_cmd.append(f"-DZEPHYR_EXTRA_MODULES={mod_str}")
+        if case["rel_app_path"] == "tests/benchmarks/sched_cpu_mask" and board.startswith("rock_5b"):
+            overlay = Path(__file__).resolve().parents[1] / "dts/common/rock5b_cpu_mask.overlay"
+            cmake_cmd.append(f"-DEXTRA_DTC_OVERLAY_FILE={overlay}")
         for arg in case["extra_args"]:
             cmake_cmd.append(f"-D{arg}")
         for cfg in case["extra_configs"]:

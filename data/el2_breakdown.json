@@ -1,0 +1,43 @@
+{
+  "rock_5b_plus/rk3588/smp": [
+    {
+      "trap_class": "mmio",
+      "samples": 400,
+      "s0_host_save_ns": 524,
+      "s1_vgic_load_ns": 2954,
+      "s2_guest_load_ns": 637,
+      "s4_guest_save_host_el1_ns": 586,
+      "s5_vgic_save_ns": 1156,
+      "s6_host_el2_restore_ns": 480,
+      "s7_host_c_dispatch_ns": 8821,
+      "total_el2_ns": 15158,
+      "counter_hz": 24000000
+    },
+    {
+      "trap_class": "hvc",
+      "samples": 400,
+      "s0_host_save_ns": 516,
+      "s1_vgic_load_ns": 5614,
+      "s2_guest_load_ns": 620,
+      "s4_guest_save_host_el1_ns": 586,
+      "s5_vgic_save_ns": 1122,
+      "s6_host_el2_restore_ns": 464,
+      "s7_host_c_dispatch_ns": 1598,
+      "total_el2_ns": 10520,
+      "counter_hz": 24000000
+    },
+    {
+      "trap_class": "sysreg",
+      "samples": 400,
+      "s0_host_save_ns": 521,
+      "s1_vgic_load_ns": 5602,
+      "s2_guest_load_ns": 617,
+      "s4_guest_save_host_el1_ns": 586,
+      "s5_vgic_save_ns": 1123,
+      "s6_host_el2_restore_ns": 487,
+      "s7_host_c_dispatch_ns": 1629,
+      "total_el2_ns": 10565,
+      "counter_hz": 24000000
+    }
+  ]
+}

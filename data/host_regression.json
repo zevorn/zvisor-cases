@@ -1,0 +1,214 @@
+{
+  "rock_5b_plus/rk3588/smp": {
+    "vanilla_sha": "35732e75b",
+    "zvisor_sha": "10a8e7b95",
+    "rows": [
+      {
+        "metric": "reg.event_post_wait",
+        "vanilla_el1_ns": "743.17",
+        "zvisor_off_el1_ns": "532.00",
+        "zvisor_off_vs_vanilla_pct": "-28.41",
+        "zvisor_off_el2_ns": "743.17",
+        "el2_vs_vanilla_pct": "+0.00",
+        "zvisor_host_el2_ns": "793.04",
+        "host_vs_vanilla_pct": "+6.71"
+      },
+      {
+        "metric": "reg.fifo_put_get",
+        "vanilla_el1_ns": "355.83",
+        "zvisor_off_el1_ns": "247.63",
+        "zvisor_off_vs_vanilla_pct": "-30.41",
+        "zvisor_off_el2_ns": "352.92",
+        "el2_vs_vanilla_pct": "-0.82",
+        "zvisor_host_el2_ns": "353.21",
+        "host_vs_vanilla_pct": "-0.74"
+      },
+      {
+        "metric": "reg.irq_lock_unlock",
+        "vanilla_el1_ns": "208.83",
+        "zvisor_off_el1_ns": "208.83",
+        "zvisor_off_vs_vanilla_pct": "+0.00",
+        "zvisor_off_el2_ns": "208.83",
+        "el2_vs_vanilla_pct": "+0.00",
+        "zvisor_host_el2_ns": "208.83",
+        "host_vs_vanilla_pct": "+0.00"
+      },
+      {
+        "metric": "reg.k_heap_alloc_free",
+        "vanilla_el1_ns": "632.33",
+        "zvisor_off_el1_ns": "511.00",
+        "zvisor_off_vs_vanilla_pct": "-19.19",
+        "zvisor_off_el2_ns": "632.33",
+        "el2_vs_vanilla_pct": "+0.00",
+        "zvisor_host_el2_ns": "632.33",
+        "host_vs_vanilla_pct": "+0.00"
+      },
+      {
+        "metric": "reg.k_mem_slab_alloc_free",
+        "vanilla_el1_ns": "165.38",
+        "zvisor_off_el1_ns": "168.00",
+        "zvisor_off_vs_vanilla_pct": "+1.58",
+        "zvisor_off_el2_ns": "168.00",
+        "el2_vs_vanilla_pct": "+1.58",
+        "zvisor_host_el2_ns": "168.00",
+        "host_vs_vanilla_pct": "+1.58"
+      },
+      {
+        "metric": "reg.lifo_put_get",
+        "vanilla_el1_ns": "352.92",
+        "zvisor_off_el1_ns": "247.63",
+        "zvisor_off_vs_vanilla_pct": "-29.83",
+        "zvisor_off_el2_ns": "352.92",
+        "el2_vs_vanilla_pct": "+0.00",
+        "zvisor_host_el2_ns": "353.21",
+        "host_vs_vanilla_pct": "+0.08"
+      },
+      {
+        "metric": "reg.mutex_lock_unlock",
+        "vanilla_el1_ns": "288.17",
+        "zvisor_off_el1_ns": "286.71",
+        "zvisor_off_vs_vanilla_pct": "-0.51",
+        "zvisor_off_el2_ns": "286.71",
+        "el2_vs_vanilla_pct": "-0.51",
+        "zvisor_host_el2_ns": "603.75",
+        "host_vs_vanilla_pct": "+109.51"
+      },
+      {
+        "metric": "reg.sem_ctx_switch",
+        "vanilla_el1_ns": "2058.00",
+        "zvisor_off_el1_ns": "2273.25",
+        "zvisor_off_vs_vanilla_pct": "+10.46",
+        "zvisor_off_el2_ns": "2262.75",
+        "el2_vs_vanilla_pct": "+9.95",
+        "zvisor_host_el2_ns": "3062.50",
+        "host_vs_vanilla_pct": "+48.81"
+      },
+      {
+        "metric": "reg.sem_give_take",
+        "vanilla_el1_ns": "441.58",
+        "zvisor_off_el1_ns": "231.58",
+        "zvisor_off_vs_vanilla_pct": "-47.56",
+        "zvisor_off_el2_ns": "231.58",
+        "el2_vs_vanilla_pct": "-47.56",
+        "zvisor_host_el2_ns": "545.42",
+        "host_vs_vanilla_pct": "+23.52"
+      },
+      {
+        "metric": "reg.thread_yield_switch",
+        "vanilla_el1_ns": "470.17",
+        "zvisor_off_el1_ns": "473.67",
+        "zvisor_off_vs_vanilla_pct": "+0.74",
+        "zvisor_off_el2_ns": "470.75",
+        "el2_vs_vanilla_pct": "+0.12",
+        "zvisor_host_el2_ns": "593.25",
+        "host_vs_vanilla_pct": "+26.18"
+      }
+    ]
+  },
+  "qemu_cortex_a53": {
+    "vanilla_sha": "35732e75b",
+    "zvisor_sha": "10a8e7b95",
+    "rows": [
+      {
+        "metric": "reg.event_post_wait",
+        "vanilla_el1_ns": "3920.72",
+        "zvisor_off_el1_ns": "4252.69",
+        "zvisor_off_vs_vanilla_pct": "+8.47",
+        "zvisor_off_el2_ns": "4368.34",
+        "el2_vs_vanilla_pct": "+11.42",
+        "zvisor_host_el2_ns": "4306.35",
+        "host_vs_vanilla_pct": "+9.84"
+      },
+      {
+        "metric": "reg.fifo_put_get",
+        "vanilla_el1_ns": "2310.48",
+        "zvisor_off_el1_ns": "2349.57",
+        "zvisor_off_vs_vanilla_pct": "+1.69",
+        "zvisor_off_el2_ns": "2356.99",
+        "el2_vs_vanilla_pct": "+2.01",
+        "zvisor_host_el2_ns": "2290.29",
+        "host_vs_vanilla_pct": "-0.87"
+      },
+      {
+        "metric": "reg.irq_lock_unlock",
+        "vanilla_el1_ns": "858.61",
+        "zvisor_off_el1_ns": "861.14",
+        "zvisor_off_vs_vanilla_pct": "+0.29",
+        "zvisor_off_el2_ns": "865.98",
+        "el2_vs_vanilla_pct": "+0.86",
+        "zvisor_host_el2_ns": "860.14",
+        "host_vs_vanilla_pct": "+0.18"
+      },
+      {
+        "metric": "reg.k_heap_alloc_free",
+        "vanilla_el1_ns": "3400.66",
+        "zvisor_off_el1_ns": "3243.74",
+        "zvisor_off_vs_vanilla_pct": "-4.61",
+        "zvisor_off_el2_ns": "3389.28",
+        "el2_vs_vanilla_pct": "-0.33",
+        "zvisor_host_el2_ns": "3241.15",
+        "host_vs_vanilla_pct": "-4.69"
+      },
+      {
+        "metric": "reg.k_mem_slab_alloc_free",
+        "vanilla_el1_ns": "1570.66",
+        "zvisor_off_el1_ns": "1564.14",
+        "zvisor_off_vs_vanilla_pct": "-0.42",
+        "zvisor_off_el2_ns": "1570.62",
+        "el2_vs_vanilla_pct": "-0.00",
+        "zvisor_host_el2_ns": "1614.06",
+        "host_vs_vanilla_pct": "+2.76"
+      },
+      {
+        "metric": "reg.lifo_put_get",
+        "vanilla_el1_ns": "2305.84",
+        "zvisor_off_el1_ns": "2307.22",
+        "zvisor_off_vs_vanilla_pct": "+0.06",
+        "zvisor_off_el2_ns": "2320.06",
+        "el2_vs_vanilla_pct": "+0.62",
+        "zvisor_host_el2_ns": "2283.36",
+        "host_vs_vanilla_pct": "-0.97"
+      },
+      {
+        "metric": "reg.mutex_lock_unlock",
+        "vanilla_el1_ns": "2447.98",
+        "zvisor_off_el1_ns": "2279.28",
+        "zvisor_off_vs_vanilla_pct": "-6.89",
+        "zvisor_off_el2_ns": "2285.06",
+        "el2_vs_vanilla_pct": "-6.66",
+        "zvisor_host_el2_ns": "2466.14",
+        "host_vs_vanilla_pct": "+0.74"
+      },
+      {
+        "metric": "reg.sem_ctx_switch",
+        "vanilla_el1_ns": "22222.94",
+        "zvisor_off_el1_ns": "22899.58",
+        "zvisor_off_vs_vanilla_pct": "+3.04",
+        "zvisor_off_el2_ns": "20810.46",
+        "el2_vs_vanilla_pct": "-6.36",
+        "zvisor_host_el2_ns": "27673.89",
+        "host_vs_vanilla_pct": "+24.53"
+      },
+      {
+        "metric": "reg.sem_give_take",
+        "vanilla_el1_ns": "2254.46",
+        "zvisor_off_el1_ns": "2215.20",
+        "zvisor_off_vs_vanilla_pct": "-1.74",
+        "zvisor_off_el2_ns": "2232.96",
+        "el2_vs_vanilla_pct": "-0.95",
+        "zvisor_host_el2_ns": "2242.14",
+        "host_vs_vanilla_pct": "-0.55"
+      },
+      {
+        "metric": "reg.thread_yield_switch",
+        "vanilla_el1_ns": "669.60",
+        "zvisor_off_el1_ns": "650.72",
+        "zvisor_off_vs_vanilla_pct": "-2.82",
+        "zvisor_off_el2_ns": "665.89",
+        "el2_vs_vanilla_pct": "-0.55",
+        "zvisor_host_el2_ns": "3157.18",
+        "host_vs_vanilla_pct": "+371.50"
+      }
+    ]
+  }
+}

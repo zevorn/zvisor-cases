@@ -11,6 +11,19 @@ try:
 except ImportError:
     from scripts.render_scorecard import write_scorecards
 
+try:
+    from extract_benchmarks import (
+        extract_benchmarks,
+        load_optional_json,
+        update_benchmarks_history,
+    )
+except ImportError:
+    from scripts.extract_benchmarks import (
+        extract_benchmarks,
+        load_optional_json,
+        update_benchmarks_history,
+    )
+
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
@@ -102,6 +115,126 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     letter-spacing: -0.02em;
     cursor: pointer;
   }
+  .title-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .nav-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .nav-tabs a {
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: transparent;
+    text-decoration: none;
+  }
+  .nav-tabs a:hover {
+    background: var(--hover);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-tabs a.active {
+    background: var(--selected);
+    color: var(--text);
+    font-weight: 700;
+    border-color: var(--text-dim);
+  }
+  .hbar-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .hbar-row {
+    display: grid;
+    grid-template-columns: 185px minmax(180px, 1fr) 92px 92px 74px 76px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 12px;
+  }
+  .hbar-row:last-child { border-bottom: none; }
+  .hbar-row[data-name] { cursor: pointer; }
+  .hbar-row[data-name]:hover { background: var(--hover); }
+  .hbar-head {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .hbar-name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hbar-tracks {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hbar-ref {
+    position: absolute;
+    left: 55%;
+    top: -3px;
+    bottom: -3px;
+    width: 0;
+    border-left: 1px dashed var(--text-dim);
+    opacity: 0.45;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .hbar-track {
+    width: 100%;
+    height: 7px;
+    background: transparent;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .hbar-fill-today,
+  .hbar-fill-better,
+  .hbar-fill-warn,
+  .hbar-fill-regress {
+    height: 100%;
+    border-radius: 2px;
+  }
+  .hbar-fill-today { background: var(--link); }
+  .hbar-fill-better { background: var(--status-passed); }
+  .hbar-fill-warn { background: var(--status-error); }
+  .hbar-fill-regress { background: var(--status-failed); }
+  .hbar-fill-yest {
+    height: 100%;
+    background: var(--text-dim);
+    border-radius: 2px;
+  }
+  .hbar-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .hbar-dot {
+    display: inline-block;
+    width: 10px;
+    height: 7px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .delta-ok { color: var(--status-passed); font-weight: 600; }
+  .delta-warn { color: var(--status-error); font-weight: 600; }
+  .delta-regress { color: var(--status-failed); font-weight: 700; }
+  .delta-info, .delta-unpaired { color: var(--text-muted); }
   .title-actions {
     display: flex;
     align-items: center;
@@ -489,7 +622,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
   <div class="title-bar">
-    <h1 id="site-title">ZVisor Cases</h1>
+    <div class="title-left">
+      <h1 id="site-title">ZVisor Cases</h1>
+      <nav class="nav-tabs" aria-label="View">
+        <a id="tab-tests" href="#/">Tests</a>
+        <a id="tab-bench" href="#/benchmarks">Benchmarks</a>
+      </nav>
+    </div>
     <div class="title-actions">
       <div class="title-links" id="title-links"></div>
       <div class="lang-switch" role="group" aria-label="Language">
@@ -571,7 +710,48 @@ const I18N = {
     kbdSearch: "search",
     kbdNav: "nav",
     kbdOpen: "open",
-    kbdBack: "back"
+    kbdBack: "back",
+    tabTests: "Tests",
+    tabBench: "Benchmarks",
+    linkBenchJson: "Bench JSON",
+    benchEmpty: "No structured benchmark metrics extracted yet.",
+    benchPlatSilicon: "Silicon (Ground Truth)",
+    benchPlatQemu: "QEMU TCG (CI Regression)",
+    benchQemuNote: "QEMU TCG software emulation amplifies VMExit and Stage-2 latency (e.g. 10x-20x). Use this view for functional regression & commit trend tracking; switch to ROCK 5B+ silicon for real hardware performance.",
+    benchSiliconNote: "Measured on physical RK3588 silicon (Radxa ROCK 5B+). Overhead Δ% compares ZVisor Guest against native Bare EL1 (or Bare EL2 fallback); positive Δ% means slower/higher cost.",
+    benchKpiMetrics: "Metrics (Paired)",
+    benchKpiMedOh: "Median Overhead",
+    benchKpiRtosOh: "RTOS Median Δ%",
+    benchKpiCoreMark: "CoreMark 1.0",
+    benchKpiVmexit: "HVC VMExit p50",
+    benchKpiVtimer: "vTimer E2E p99",
+    benchKpiIvshmem: "ivshmem 16K BW",
+    benchKpiBoot: "VM Cold Boot",
+    benchKpiRegress: "Regressions (>5%)",
+    benchKpiOk: "Within <=2%",
+    benchTrendTitle: "Benchmark History Trend",
+    benchTableTitle: "Bare vs ZVisor Performance Matrix",
+    benchSearchPlaceholder: "Search metric, suite, or description...",
+    benchPairedOnly: "Paired only",
+    benchThMetric: "Metric",
+    benchThSuite: "Suite",
+    benchThUnit: "Unit",
+    benchThEl1: "Bare EL1",
+    benchThEl2: "Bare EL2",
+    benchThZvisor: "ZVisor Guest",
+    benchThXen: "Xen 4.20 Ref",
+    benchThDelta: "Overhead Δ%",
+    benchThHostDelta: "EL2/EL1 Δ%",
+    benchThBuild: "Build",
+    benchThStatus: "Status",
+    catAll: "All",
+    catCpu: "CPU & FP",
+    catRtos: "RTOS & Kernel",
+    catVmexit: "VMExit & IRQ",
+    catMem: "Memory & I/O",
+    catMulti: "Multi-VM & SMP",
+    catLife: "Lifecycle & Size",
+    catCrypto: "Crypto"
   },
   zh: {
     htmlLang: "zh-CN",
@@ -636,7 +816,48 @@ const I18N = {
     kbdSearch: "搜索",
     kbdNav: "上下",
     kbdOpen: "打开",
-    kbdBack: "返回"
+    kbdBack: "返回",
+    tabTests: "测试总览",
+    tabBench: "性能看板",
+    linkBenchJson: "性能 JSON",
+    benchEmpty: "暂无提取的性能基准指标。",
+    benchPlatSilicon: "真机实测 (真实性能)",
+    benchPlatQemu: "QEMU TCG (CI 回归)",
+    benchQemuNote: "QEMU TCG 软件仿真会显著放大 VMExit 与 Stage-2 访存延迟（通常 10x–20x），本视图用于每日功能回归与提交趋势监控；真实硬件性能请切换至 ROCK 5B+ 真机视图。",
+    benchSiliconNote: "基于物理 RK3588（Radxa ROCK 5B+）真机实测。开销 Δ% 表示 ZVisor Guest 相对原生 Bare EL1（缺省回退 Bare EL2）的差异；正值表示更慢/开销更高，负值表示更快。",
+    benchKpiMetrics: "指标数 (已配对)",
+    benchKpiMedOh: "综合开销中位数",
+    benchKpiRtosOh: "RTOS 调度中位数",
+    benchKpiCoreMark: "CoreMark 1.0",
+    benchKpiVmexit: "HVC VMExit p50",
+    benchKpiVtimer: "vTimer 端到端 p99",
+    benchKpiIvshmem: "ivshmem 16K 带宽",
+    benchKpiBoot: "VM 冷启动耗时",
+    benchKpiRegress: "退化项 (>5%)",
+    benchKpiOk: "达标项 (<=2%)",
+    benchTrendTitle: "历史性能趋势",
+    benchTableTitle: "Bare vs ZVisor 性能对比矩阵",
+    benchSearchPlaceholder: "搜索指标名、套件或说明...",
+    benchPairedOnly: "仅看已配对项",
+    benchThMetric: "指标",
+    benchThSuite: "套件",
+    benchThUnit: "单位",
+    benchThEl1: "Bare EL1",
+    benchThEl2: "Bare EL2",
+    benchThZvisor: "ZVisor Guest",
+    benchThXen: "Xen 4.20 参考",
+    benchThDelta: "虚拟化开销 Δ%",
+    benchThHostDelta: "EL2/EL1 Δ%",
+    benchThBuild: "编译版本",
+    benchThStatus: "状态",
+    catAll: "全部",
+    catCpu: "CPU 与浮点",
+    catRtos: "RTOS 与内核",
+    catVmexit: "VMExit 与中断",
+    catMem: "内存与 I/O",
+    catMulti: "多核与多 VM",
+    catLife: "生命周期与体积",
+    catCrypto: "加解密"
   }
 };
 
@@ -657,10 +878,17 @@ const state = {
   lang: detectInitialLang(),
   latest: null,
   history: [],
+  bench: null,
+  benchHistory: [],
   q: "",
   suite: "",
   status: "",
   platform: "",
+  benchPlat: "",
+  benchCat: "",
+  benchQ: "",
+  benchScope: "key",
+  benchTrendKey: "median_overhead_pct",
   page: 1,
   selectedIdx: -1,
   filtered: []
@@ -685,6 +913,19 @@ function renderTopBar() {
   document.getElementById("lang-en").setAttribute("aria-pressed", String(state.lang === "en"));
   document.getElementById("lang-zh").setAttribute("aria-pressed", String(state.lang === "zh"));
 
+  const hash = window.location.hash || "";
+  const isBench = hash.startsWith("#/benchmarks");
+  const tabTests = document.getElementById("tab-tests");
+  const tabBench = document.getElementById("tab-bench");
+  if (tabTests) {
+    tabTests.textContent = l.tabTests;
+    tabTests.classList.toggle("active", !isBench);
+  }
+  if (tabBench) {
+    tabBench.textContent = l.tabBench;
+    tabBench.classList.toggle("active", isBench);
+  }
+
   const links = [];
   if (state.latest && state.latest.run_url) {
     links.push(`<a href="${esc(state.latest.run_url)}" target="_blank" rel="noopener">${l.linkActions}</a>`);
@@ -692,6 +933,9 @@ function renderTopBar() {
   links.push(`<a href="https://github.com/zevorn/zvisor-cases" target="_blank" rel="noopener">${l.linkRepo}</a>`);
   links.push(`<a href="https://github.com/processmission/zephyr/tree/zvisor" target="_blank" rel="noopener">${l.linkZephyr}</a>`);
   links.push(`<a href="data/latest.json" target="_blank" rel="noopener">${l.linkJson}</a>`);
+  if (state.bench) {
+    links.push(`<a href="data/benchmarks_latest.json" target="_blank" rel="noopener">${l.linkBenchJson}</a>`);
+  }
   document.getElementById("title-links").innerHTML = links.join("");
 
   document.getElementById("kbd-hint").innerHTML =
@@ -1120,7 +1364,11 @@ function renderCaseDetail(plat, name) {
         ? "zvisor_cases/cases/multi_vm"
         : c.suite === "all_cpus"
           ? "zvisor_cases/cases/all_cpus"
-          : `zvisor_cases/suites/${c.suite}`;
+          : c.suite === "zvisor_bench"
+            ? "zvisor_cases/cases/zvisor_bench"
+            : (c.suite === "el1_zvisor_bench" || c.suite === "el2_zvisor_bench")
+              ? "modules/benchmark/zvisor-benchmark/suites"
+              : `zvisor_cases/suites/${c.suite}`;
   if (c.platform.startsWith("rock_5b_plus")) {
     const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
     const boardId = c.board_id || "radxa-rock-5b-plus-00";
@@ -1209,12 +1457,435 @@ function renderCaseDetail(plat, name) {
   }
 }
 
+function fmtBenchVal(val, unit) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "-";
+  const n = Number(val);
+  if (Math.abs(n) >= 100000) return n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  if (Math.abs(n) >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  if (Math.abs(n) >= 10 || unit === "ns" || unit === "cycles") return n.toFixed(1).replace(/\.0$/, "");
+  return n.toFixed(2);
+}
+
+function fmtDelta(val) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "-";
+  const n = Number(val);
+  return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
+}
+
+function buildBenchTrendSvg(hist, pgroup, metricKey) {
+  const l = t();
+  const ptsRaw = (hist || [])
+    .map(h => {
+      const p = h.platforms && h.platforms[pgroup];
+      const v = p && p.kpis ? p.kpis[metricKey] : null;
+      return (v !== null && v !== undefined && Number.isFinite(Number(v)))
+        ? {
+            date: h.date,
+            val: Number(v),
+            sha: h.zephyr_sha || "unknown",
+            repoSha: h.repo_sha || "",
+            runUrl: h.run_url || "",
+            kpis: (p && p.kpis) || {}
+          }
+        : null;
+    })
+    .filter(Boolean)
+    .slice(-30);
+
+  if (!ptsRaw.length) return `<div class="empty">${l.trendEmpty}</div>`;
+
+  const W = 960, H = 166, PL = 56, PR = 24, PT = 14, PB = 40;
+  const innerW = W - PL - PR, innerH = H - PT - PB;
+  const vals = ptsRaw.map(p => p.val);
+  let vmin = Math.min(...vals), vmax = Math.max(...vals);
+  if (vmin === vmax) {
+    vmin = vmin - Math.max(1, Math.abs(vmin) * 0.2);
+    vmax = vmax + Math.max(1, Math.abs(vmax) * 0.2);
+  } else {
+    const pad = (vmax - vmin) * 0.12;
+    vmin -= pad;
+    vmax += pad;
+  }
+  const n = ptsRaw.length;
+  const xAt = i => n === 1 ? PL + innerW / 2 : PL + (i / (n - 1)) * innerW;
+  const yAt = v => PT + innerH * (1 - (v - vmin) / (vmax - vmin));
+
+  let grid = "";
+  for (const frac of [0, 0.5, 1]) {
+    const gv = vmin + (vmax - vmin) * frac;
+    const y = yAt(gv);
+    grid += `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" stroke="var(--border-light)" stroke-dasharray="3 3" />`;
+    grid += `<text x="${PL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="10">${fmtBenchVal(gv, "")}</text>`;
+  }
+
+  const pts = ptsRaw.map((item, i) => [xAt(i), yAt(item.val), item]);
+  const poly = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const dots = pts.map(([x, y, item], i) => {
+    const showLabel = n <= 12 || i === 0 || i === n - 1 || i % Math.ceil(n / 8) === 0;
+    const shortSha = (item.sha && item.sha !== "unknown") ? item.sha.slice(0, 8) : "";
+    const lbl = showLabel
+      ? `<text x="${x.toFixed(1)}" y="${H - 20}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${esc(item.date.slice(5))}</text>` +
+        (shortSha ? `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="9" font-family="monospace">${esc(shortSha)}</text>` : "")
+      : "";
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="var(--link)">
+      <title>${esc(item.date)}${shortSha ? ` (${esc(shortSha)})` : ""}: ${fmtBenchVal(item.val, "")}</title>
+    </circle>${lbl}`;
+  }).join("");
+
+  return `<svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    ${grid}
+    ${n > 1 ? `<polyline fill="none" stroke="var(--link)" stroke-width="2" points="${poly}" />` : ""}
+    ${dots}
+  </svg>`;
+}
+
+const BENCH_SHORT_LABELS = {
+  "vmexit.hvc.psci_version": { zh: "HVC VMExit", en: "HVC VMExit" },
+  "vmexit.mmio.gicd_typer_read": { zh: "GICD MMIO 陷入", en: "GICD MMIO Trap" },
+  "irq.vtimer_e2e_wakeup": { zh: "vTimer 端到端唤醒", en: "vTimer E2E Wakeup" },
+  "mem.stream_copy_2m": { zh: "STREAM 带宽 2M", en: "STREAM Copy 2M" },
+  "mem.tlb_page_walk_8m": { zh: "Stage-2 TLB 遍历 8M", en: "Stage-2 TLB Walk 8M" },
+  "mmu.tlbi_refill_32p": { zh: "TLBI 32页重填", en: "TLBI 32-Page Refill" },
+  "thread_metric.preemptive": { zh: "RTOS 抢占调度", en: "RTOS Preemptive" },
+  "thread_metric.interrupt_preemption": { zh: "RTOS 中断抢占", en: "RTOS Int-Preempt" },
+  "smp.cross_cpu_ipi_pingpong": { zh: "跨核 IPI 乒乓", en: "Cross-vCPU IPI" },
+  "ipc.copy_16k": { zh: "ivshmem 16K 带宽", en: "ivshmem 16K BW" },
+  "lifecycle.cold_boot_to_main": { zh: "VM 冷启动", en: "VM Cold Boot" },
+  "coremark.iterations_per_sec": { zh: "CoreMark 1.0", en: "CoreMark 1.0" }
+};
+
+function fmtCompactBench(val, unit) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "-";
+  const n = Number(val);
+  if (unit === "ns") {
+    if (n >= 1e6) return `${(n / 1e6).toFixed(2)} ms`;
+    if (n >= 1e3) return `${(n / 1e3).toFixed(2)} µs`;
+    return `${n.toFixed(0)} ns`;
+  }
+  if (unit === "us") {
+    if (n >= 1e3) return `${(n / 1e3).toFixed(2)} ms`;
+    return `${n.toFixed(1)} µs`;
+  }
+  if (unit === "ops/s" || unit === "ops/period") {
+    if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+    if (n >= 1e3) return `${(n / 1e3).toFixed(1)}k`;
+    return `${n.toFixed(0)}`;
+  }
+  if (unit === "MiB/s") return `${n.toFixed(1)} MiB/s`;
+  if (unit === "iter/s") return `${Math.round(n).toLocaleString()}`;
+  return `${fmtBenchVal(n, unit)}${unit ? ` ${unit}` : ""}`;
+}
+
+function getYesterdaySnap(pgroup) {
+  const hist = (state.benchHistory || []).filter(h => h && h.platforms && h.platforms[pgroup]);
+  if (hist.length < 2) return null;
+  const prev = hist[hist.length - 2];
+  const pp = prev.platforms[pgroup] || {};
+  return {
+    date: prev.date || "",
+    sha: prev.zephyr_sha || "",
+    kpis: pp.kpis || {},
+    key_metrics: pp.key_metrics || {}
+  };
+}
+
+function renderBenchmarksView() {
+  const l = t();
+  const app = document.getElementById("app");
+  const b = state.bench;
+  if (!b || !b.platforms || !Object.keys(b.platforms).length) {
+    app.innerHTML = `<div class="empty">${l.benchEmpty}</div>${buildFooterHtml(state.latest)}`;
+    return;
+  }
+
+  const platKeys = Object.keys(b.platforms);
+  if (!state.benchPlat) {
+    const hashQ = (window.location.hash || "").split("?")[1] || "";
+    const hp = hashQ ? new URLSearchParams(hashQ).get("plat") : "";
+    if (hp && b.platforms[hp]) state.benchPlat = hp;
+  }
+  if (!state.benchPlat || !b.platforms[state.benchPlat]) {
+    state.benchPlat = platKeys[0];
+  }
+  const pdata = b.platforms[state.benchPlat];
+  const k = pdata.kpis || {};
+  const ohCls = v => v === null || v === undefined ? "" : (v <= 2 ? "c-passed" : (v <= 5 ? "c-error" : "c-failed"));
+
+  // Strictly 6 concise KPI cards on ONE single row (matching Tests view).
+  const cards = [
+    { label: l.benchKpiMedOh, val: fmtDelta(k.median_overhead_pct), cls: ohCls(k.median_overhead_pct) },
+    { label: l.benchKpiRtosOh, val: fmtDelta(k.rtos_median_overhead_pct), cls: ohCls(k.rtos_median_overhead_pct) },
+    k.coremark_zvisor != null
+      ? { label: "CoreMark", val: `${Math.round(k.coremark_zvisor).toLocaleString()}`, cls: ohCls(k.coremark_overhead_pct) }
+      : { label: l.benchKpiOk, val: `${k.ok_count || 0}/${k.paired_metrics || 0}`, cls: "c-passed" },
+    k.vmexit_hvc_p50_ns != null
+      ? { label: "HVC VMExit", val: fmtCompactBench(k.vmexit_hvc_p50_ns, "ns"), cls: "" }
+      : { label: l.benchKpiRegress, val: `${k.regress_count || 0}`, cls: (k.regress_count || 0) > 0 ? "c-failed" : "c-passed" },
+    k.vtimer_e2e_p99_ns != null
+      ? { label: "vTimer P99", val: fmtCompactBench(k.vtimer_e2e_p99_ns, "ns"), cls: "" }
+      : { label: l.benchKpiMetrics, val: `${k.paired_metrics || 0}`, cls: "" },
+    k.ivshmem_bw_mibs != null
+      ? { label: "ivshmem 16K", val: `${Number(k.ivshmem_bw_mibs).toFixed(1)} MiB/s`, cls: "" }
+      : (k.cold_boot_us != null
+          ? { label: l.benchKpiBoot, val: fmtCompactBench(k.cold_boot_us, "us"), cls: "" }
+          : { label: l.benchKpiMetrics, val: `${k.total_metrics || 0}`, cls: "" })
+  ];
+  const kpiHtml = cards.map(c =>
+    `<div class="stat-card"><div class="label">${esc(c.label)}</div><div class="value ${c.cls}">${esc(c.val)}</div></div>`
+  ).join("");
+
+  const trendChoices = [
+    ["median_overhead_pct", `${l.benchKpiMedOh} (%)`],
+    ["rtos_median_overhead_pct", `${l.benchKpiRtosOh} (%)`],
+    ["vmexit_hvc_p50_ns", "HVC VMExit (ns)"],
+    ["vtimer_e2e_p99_ns", "vTimer P99 (ns)"],
+    ["coremark_zvisor", "CoreMark (iter/s)"],
+    ["ivshmem_bw_mibs", "ivshmem 16K (MiB/s)"]
+  ];
+  const trendOpts = trendChoices.map(([tk, tlbl]) =>
+    `<option value="${esc(tk)}"${state.benchTrendKey === tk ? " selected" : ""}>${esc(tlbl)}</option>`
+  ).join("");
+
+  const platOpts = platKeys.map(pk =>
+    `<option value="${esc(pk)}"${state.benchPlat === pk ? " selected" : ""}>${esc(pk)}</option>`
+  ).join("");
+
+  const catMeta = [
+    ["", l.catAll],
+    ["vmexit_irq", l.catVmexit],
+    ["mem_io", l.catMem],
+    ["rtos", l.catRtos],
+    ["multi_vm_smp", l.catMulti],
+    ["lifecycle_footprint", l.catLife],
+    ["cpu", l.catCpu],
+    ["crypto", l.catCrypto]
+  ];
+  const allMetrics = pdata.metrics || [];
+  const catCounts = {};
+  for (const m of allMetrics) catCounts[m.category] = (catCounts[m.category] || 0) + 1;
+  const catOpts = catMeta
+    .filter(([cid]) => cid === "" || (catCounts[cid] || 0) > 0)
+    .map(([cid, clbl]) => `<option value="${esc(cid)}"${state.benchCat === cid ? " selected" : ""}>${esc(clbl)}</option>`)
+    .join("");
+
+  const scopeOpts = [
+    ["key", state.lang === "zh" ? "关键指标" : "Key Metrics"],
+    ["all", state.lang === "zh" ? "全部指标" : "All Metrics"],
+    ["ok", "ok"],
+    ["warn", "warn"],
+    ["regress", "regress"]
+  ].map(([sv, sl]) => `<option value="${esc(sv)}"${state.benchScope === sv ? " selected" : ""}>${esc(sl)}</option>`).join("");
+
+  const todayDate = (b.run_date || "").slice(5) || (state.lang === "zh" ? "今日" : "Today");
+  const yest = getYesterdaySnap(state.benchPlat);
+  const yestDate = yest && yest.date ? yest.date.slice(5) : (state.lang === "zh" ? "昨日" : "Yesterday");
+  const legendHtml = `<span class="hbar-legend">
+    <span><i class="hbar-dot" style="background:var(--link)"></i>${esc(state.lang === "zh" ? `今日 (${todayDate})` : `Today (${todayDate})`)}</span>
+    <span><i class="hbar-dot" style="background:var(--text-dim)"></i>${esc(state.lang === "zh" ? `昨日 (${yestDate})` : `Prev (${yestDate})`)}</span>
+    <span><i class="hbar-dot" style="background:var(--status-passed)"></i>${state.lang === "zh" ? "变好" : "Better"}</span>
+    <span><i class="hbar-dot" style="background:var(--status-failed)"></i>${state.lang === "zh" ? "退化" : "Regress"}</span>
+  </span>`;
+
+  app.innerHTML = `
+    <div class="stat-card-grid">${kpiHtml}</div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>${l.benchTrendTitle}</span>
+        <select id="bench-trend-sel">${trendOpts}</select>
+      </div>
+      <div class="chart-box" id="bench-trend-box">${buildBenchTrendSvg(state.benchHistory, state.benchPlat, state.benchTrendKey)}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>${state.lang === "zh" ? "性能对比" : "Performance Comparison"}</span>
+        ${legendHtml}
+      </div>
+      <div class="controls">
+        <input id="bench-q" type="search" placeholder="${esc(l.searchPlaceholder)}" value="${esc(state.benchQ)}" />
+        <select id="bench-plat">${platOpts}</select>
+        <select id="bench-cat">${catOpts}</select>
+        <select id="bench-scope">${scopeOpts}</select>
+        <button id="bench-clear" type="button">${l.clearBtn}</button>
+      </div>
+      <div class="hbar-list" id="bench-bars"></div>
+    </div>
+
+    ${buildFooterHtml(state.latest)}
+  `;
+
+  document.getElementById("bench-trend-sel").addEventListener("change", e => {
+    state.benchTrendKey = e.target.value;
+    document.getElementById("bench-trend-box").innerHTML =
+      buildBenchTrendSvg(state.benchHistory, state.benchPlat, state.benchTrendKey);
+  });
+  document.getElementById("bench-plat").addEventListener("change", e => {
+    state.benchPlat = e.target.value;
+    state.benchCat = "";
+    renderBenchmarksView();
+  });
+  document.getElementById("bench-cat").addEventListener("change", e => {
+    state.benchCat = e.target.value;
+    renderBenchRows();
+  });
+  document.getElementById("bench-scope").addEventListener("change", e => {
+    state.benchScope = e.target.value;
+    renderBenchRows();
+  });
+  document.getElementById("bench-q").addEventListener("input", e => {
+    state.benchQ = e.target.value;
+    renderBenchRows();
+  });
+  document.getElementById("bench-clear").addEventListener("click", () => {
+    state.benchCat = "";
+    state.benchQ = "";
+    state.benchScope = "key";
+    renderBenchmarksView();
+  });
+
+  renderBenchRows();
+}
+
+function renderBenchRows() {
+  const l = t();
+  const b = state.bench;
+  const pdata = b && b.platforms && b.platforms[state.benchPlat];
+  const all = pdata ? (pdata.metrics || []) : [];
+  const yest = getYesterdaySnap(state.benchPlat);
+  const yestMap = (yest && yest.key_metrics) || {};
+  const yestKpis = (yest && yest.kpis) || {};
+  const q = state.benchQ.trim().toLowerCase();
+
+  let filtered = all.filter(m => {
+    if (m.zvisor === null || m.zvisor === undefined) return false;
+    if (state.benchScope === "key" && !m.is_key) return false;
+    if (["ok", "warn", "regress"].includes(state.benchScope) && m.status !== state.benchScope) return false;
+    if (state.benchCat && m.category !== state.benchCat) return false;
+    if (q) {
+      const sl = BENCH_SHORT_LABELS[m.metric];
+      const hay = `${m.metric} ${m.label} ${sl ? sl.zh + " " + sl.en : ""} ${m.suite_group}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  // Fallback to top paired metrics if a platform has no curated key metrics in current filter
+  if (!filtered.length && state.benchScope === "key" && !q) {
+    filtered = all.filter(m => m.zvisor !== null && m.zvisor !== undefined && (!state.benchCat || m.category === state.benchCat)).slice(0, 12);
+  }
+
+  const host = document.getElementById("bench-bars");
+  if (!filtered.length) {
+    host.innerHTML = `<div class="empty">${l.emptyCases}</div>`;
+    return;
+  }
+
+  const fallbackPrev = m => {
+    if (yestMap[m.metric] !== undefined) return Number(yestMap[m.metric]);
+    if (m.metric === "coremark.iterations_per_sec" && yestKpis.coremark_zvisor != null) return Number(yestKpis.coremark_zvisor);
+    if (m.metric === "vmexit.hvc.psci_version" && yestKpis.vmexit_hvc_p50_ns != null) return Number(yestKpis.vmexit_hvc_p50_ns);
+    if (m.metric === "ipc.copy_16k" && yestKpis.ivshmem_bw_mibs != null) return Number(yestKpis.ivshmem_bw_mibs);
+    if (m.metric === "lifecycle.cold_boot_to_main" && yestKpis.cold_boot_us != null) return Number(yestKpis.cold_boot_us);
+    return null;
+  };
+
+  // Anchor yesterday baseline left-of-center (55%) with right headroom and
+  // amplified delta scaling so day-over-day regressions/improvements stand out.
+  const BASE_PCT = 55;
+  const MAX_DELTA_SPAN = 35;
+  const rowMetrics = filtered.map(m => {
+    const todayVal = Number(m.zvisor);
+    const prevVal = fallbackPrev(m);
+    let rawPct = null;
+    let dayDelta = null;
+    if (prevVal != null && prevVal !== 0) {
+      rawPct = ((todayVal - prevVal) / Math.abs(prevVal)) * 100;
+      // Positive = slower/worse, negative = faster/better
+      dayDelta = m.better === "higher" ? -rawPct : rawPct;
+      if (Math.abs(dayDelta) < 0.005) dayDelta = 0;
+      if (Math.abs(rawPct) < 0.005) rawPct = 0;
+    }
+    return { m, todayVal, prevVal, rawPct, dayDelta };
+  });
+
+  const maxAbsPct = rowMetrics.reduce(
+    (acc, r) => (r.rawPct != null ? Math.max(acc, Math.abs(r.rawPct)) : acc),
+    0
+  );
+  const scaleMax = Math.max(15, Math.min(50, Math.ceil((maxAbsPct * 1.25) / 5) * 5));
+
+  const headHtml = `<div class="hbar-row hbar-head">
+    <div>${state.lang === "zh" ? "指标" : "Metric"}</div>
+    <div>${state.lang === "zh" ? "今日 vs 昨日" : "Today vs Prev"}</div>
+    <div class="num">${state.lang === "zh" ? "今日" : "Today"}</div>
+    <div class="num">${state.lang === "zh" ? "昨日" : "Prev"}</div>
+    <div class="num">${state.lang === "zh" ? "日变化" : "Day Δ%"}</div>
+    <div class="num">${state.lang === "zh" ? "开销" : "OH Δ%"}</div>
+  </div>`;
+
+  const rowsHtml = rowMetrics.map(({ m, todayVal, prevVal, rawPct, dayDelta }) => {
+    let wToday = BASE_PCT;
+    let wPrev = 0;
+    if (prevVal != null) {
+      if (prevVal === 0) {
+        wPrev = todayVal === 0 ? BASE_PCT : 8;
+        wToday = todayVal === 0 ? BASE_PCT : BASE_PCT + MAX_DELTA_SPAN;
+      } else {
+        wPrev = BASE_PCT;
+        const deltaSpan = (rawPct / scaleMax) * MAX_DELTA_SPAN;
+        wToday = Math.max(8, Math.min(96, BASE_PCT + deltaSpan));
+      }
+    }
+
+    const barCls = dayDelta === null ? "hbar-fill-today"
+      : (dayDelta < -2 ? "hbar-fill-better"
+        : (dayDelta <= 2 ? "hbar-fill-today"
+          : (dayDelta <= 5 ? "hbar-fill-warn" : "hbar-fill-regress")));
+    const dayCls = dayDelta === null ? "delta-info"
+      : (dayDelta <= 2 ? "delta-ok" : (dayDelta <= 5 ? "delta-warn" : "delta-regress"));
+    const ohCls = `delta-${m.status || "info"}`;
+    const shortObj = BENCH_SHORT_LABELS[m.metric];
+    const dispName = shortObj ? (state.lang === "zh" ? shortObj.zh : shortObj.en) : m.metric;
+    const linkCase = (m.cases && (m.cases.zvisor || m.cases.el2 || m.cases.el1)) || null;
+    const dataAttrs = linkCase
+      ? `data-plat="${esc(linkCase.platform)}" data-name="${esc(linkCase.name)}"`
+      : "";
+
+    return `<div class="hbar-row" ${dataAttrs} title="${esc(m.metric)}">
+      <div class="hbar-name">${esc(dispName)}</div>
+      <div class="hbar-tracks">
+        <div class="hbar-ref" aria-hidden="true"></div>
+        <div class="hbar-track"><div class="${barCls}" style="width:${wToday.toFixed(1)}%"></div></div>
+        <div class="hbar-track"><div class="hbar-fill-yest" style="width:${wPrev.toFixed(1)}%"></div></div>
+      </div>
+      <div class="num"><strong>${esc(fmtCompactBench(todayVal, m.unit))}</strong></div>
+      <div class="num muted">${prevVal != null ? esc(fmtCompactBench(prevVal, m.unit)) : "-"}</div>
+      <div class="num ${dayCls}">${dayDelta != null ? fmtDelta(dayDelta) : "-"}</div>
+      <div class="num ${ohCls}">${(m.overhead_pct != null && m.status !== "info") ? fmtDelta(m.overhead_pct) : "-"}</div>
+    </div>`;
+  }).join("");
+
+  host.innerHTML = headHtml + rowsHtml;
+
+  host.querySelectorAll(".hbar-row[data-name]").forEach(row => {
+    row.addEventListener("click", () => {
+      const plat = row.getAttribute("data-plat");
+      const name = row.getAttribute("data-name");
+      window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
+    });
+  });
+}
+
 function route() {
   if (!state.latest) return;
+  renderTopBar();
   const hash = window.location.hash || "";
   const m = hash.match(/^#\/case\/([^/]+)\/(.+)$/);
   if (m) {
     renderCaseDetail(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+  } else if (hash.startsWith("#/benchmarks")) {
+    renderBenchmarksView();
   } else {
     renderListView();
   }
@@ -1279,12 +1950,16 @@ async function init() {
   document.getElementById("lang-zh").addEventListener("click", () => setLang("zh"));
   document.getElementById("app").innerHTML = `<div class="empty">${t().loading}</div>`;
 
-  const [latestRes, histRes] = await Promise.all([
-    fetch("data/latest.json"),
-    fetch("data/history.json").catch(() => null)
+  const [latestRes, histRes, benchRes, benchHistRes] = await Promise.all([
+    fetch("data/latest.json", { cache: "no-store" }),
+    fetch("data/history.json", { cache: "no-store" }).catch(() => null),
+    fetch("data/benchmarks_latest.json", { cache: "no-store" }).catch(() => null),
+    fetch("data/benchmarks_history.json", { cache: "no-store" }).catch(() => null)
   ]);
   state.latest = await latestRes.json();
   state.history = histRes && histRes.ok ? await histRes.json() : [];
+  state.bench = benchRes && benchRes.ok ? await benchRes.json() : null;
+  state.benchHistory = benchHistRes && benchHistRes.ok ? await benchHistRes.json() : [];
 
   let hasInitialCaseFilter = false;
   try {
@@ -1374,7 +2049,11 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
             if status == "filtered":
                 continue
             raw_path = ts.get("path", "")
-            if raw_path.startswith("cases/smoke"):
+            raw_name = ts.get("name", "")
+            explicit_suite = ts.get("suite")
+            if explicit_suite:
+                suite = explicit_suite
+            elif raw_path.startswith("cases/smoke"):
                 suite = "smoke"
             elif raw_path.startswith("cases/arm64_virt"):
                 suite = "arm64_virt"
@@ -1382,8 +2061,12 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 suite = "multi_vm"
             elif raw_path.startswith("cases/all_cpus"):
                 suite = "all_cpus"
+            elif raw_path.startswith("cases/zvisor_bench") or raw_name.startswith("zvisor.zvisor_bench."):
+                suite = "zvisor_bench"
+            elif "zvisor-benchmark" in raw_path or raw_name.startswith(("zvisor_bench.", "el1.zvisor_bench.", "el2.zvisor_bench.")):
+                suite = "el1_zvisor_bench" if raw_name.startswith("el1.") else "el2_zvisor_bench"
             elif raw_path.startswith("tests/benchmarks/"):
-                suite = "el2_benchmarks"
+                suite = "el1_benchmarks" if raw_name.startswith("el1.") else "el2_benchmarks"
             elif raw_path.startswith(("tests/arch/", "tests/drivers/interrupt_controller/gic_v3_virt")):
                 suite = "arm64_el2"
             else:
@@ -1590,6 +2273,12 @@ def main() -> None:
     parser.add_argument("--hw-twister-json", type=Path, default=None)
     parser.add_argument("--hw-meta-json", type=Path, default=None)
     parser.add_argument("--hw-history-in", type=Path, default=None)
+    parser.add_argument("--bench-history-in", type=Path, default=None)
+    parser.add_argument("--xen-ref", type=Path, default=None)
+    parser.add_argument("--footprint-json", type=Path, default=None)
+    parser.add_argument("--host-regression-json", type=Path, default=None)
+    parser.add_argument("--el2-breakdown-json", type=Path, default=None)
+    parser.add_argument("--build-provenance-json", type=Path, default=None)
     parser.add_argument(
         "--merge-cases",
         action="store_true",
@@ -1633,14 +2322,15 @@ def main() -> None:
             incoming_cases,
             replace_incoming_platforms=not args.merge_cases,
         )
+        has_fresh = bool(incoming_cases)
         latest = build_latest_payload(
             cases=cases,
-            run_date=prev.get("run_date") or hw_meta.get("run_date") or default_date,
-            generated_at_utc=hw_meta.get("generated_at_utc") or prev.get("generated_at_utc") or default_utc,
-            generated_at_cst=hw_meta.get("generated_at_cst") or prev.get("generated_at_cst") or default_cst,
-            zephyr_sha=prev.get("zephyr_sha") or hw_meta.get("zephyr_sha") or args.zephyr_sha,
-            repo_sha=prev.get("repo_sha") or hw_meta.get("repo_sha") or args.repo_sha,
-            run_url=prev.get("run_url") or hw_meta.get("run_url") or args.run_url,
+            run_date=hw_meta.get("run_date") or (default_date if has_fresh else prev.get("run_date")) or default_date,
+            generated_at_utc=hw_meta.get("generated_at_utc") or (default_utc if has_fresh else prev.get("generated_at_utc")) or default_utc,
+            generated_at_cst=hw_meta.get("generated_at_cst") or (default_cst if has_fresh else prev.get("generated_at_cst")) or default_cst,
+            zephyr_sha=hw_meta.get("zephyr_sha") or prev.get("zephyr_sha") or args.zephyr_sha,
+            repo_sha=hw_meta.get("repo_sha") or prev.get("repo_sha") or args.repo_sha,
+            run_url=hw_meta.get("run_url") or prev.get("run_url") or args.run_url,
         )
         history: list[dict] = []
         if args.history_in and args.history_in.is_file():
@@ -1691,18 +2381,54 @@ def main() -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
     logs_map = load_logs_maps(args.logs_jsons or [])
     logs_count = materialize_case_logs(cases, args.out_dir, logs_map, args.reuse_logs_tar)
+
+    default_xen_ref = Path(__file__).resolve().parent.parent / "data" / "xen_reference.json"
+    xen_ref_path = args.xen_ref if args.xen_ref is not None else (default_xen_ref if default_xen_ref.is_file() else None)
+    xen_ref = load_optional_json(xen_ref_path)
+    fp_data = load_optional_json(args.footprint_json)
+    default_hr = Path(__file__).resolve().parent.parent / "data" / "host_regression.json"
+    hr_path = args.host_regression_json if args.host_regression_json is not None else (default_hr if default_hr.is_file() else None)
+    hr_data = load_optional_json(hr_path)
+    default_bd = Path(__file__).resolve().parent.parent / "data" / "el2_breakdown.json"
+    bd_path = args.el2_breakdown_json if args.el2_breakdown_json is not None else (default_bd if default_bd.is_file() else None)
+    bd_data = load_optional_json(bd_path)
+    default_prov = Path(__file__).resolve().parent.parent / "data" / "build_provenance.json"
+    prov_path = args.build_provenance_json if args.build_provenance_json is not None else (default_prov if default_prov.is_file() else None)
+    prov_data = load_optional_json(prov_path)
+
+    bench_latest = extract_benchmarks(
+        cases,
+        logs_dir=args.out_dir,
+        logs_map=logs_map,
+        run_date=latest.get("run_date", ""),
+        generated_at_utc=latest.get("generated_at_utc", ""),
+        generated_at_cst=latest.get("generated_at_cst", ""),
+        zephyr_sha=latest.get("zephyr_sha", "unknown"),
+        repo_sha=latest.get("repo_sha", "unknown"),
+        run_url=latest.get("run_url", ""),
+        xen_ref=xen_ref,
+        footprint_data=fp_data if isinstance(fp_data, list) else None,
+        host_regression_data=hr_data if isinstance(hr_data, dict) else None,
+        el2_breakdown_data=bd_data if isinstance(bd_data, dict) else None,
+        build_provenance_data=prov_data if isinstance(prov_data, dict) else None,
+    )
+    bench_history = update_benchmarks_history(args.bench_history_in, bench_latest)
+
     (data_dir / "latest.json").write_text(json.dumps(latest, indent=2), encoding="utf-8")
     (data_dir / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
+    (data_dir / "benchmarks_latest.json").write_text(json.dumps(bench_latest, indent=2), encoding="utf-8")
+    (data_dir / "benchmarks_history.json").write_text(json.dumps(bench_history, indent=2), encoding="utf-8")
     (args.out_dir / "index.html").write_text(HTML_TEMPLATE, encoding="utf-8")
     (args.out_dir / ".nojekyll").write_text("", encoding="utf-8")
     write_scorecards(latest, history, args.out_dir)
 
     s = latest["summary"]
     plats = sorted({c["platform"] for c in cases})
+    b_total = sum((p.get("kpis") or {}).get("total_metrics", 0) for p in (bench_latest.get("platforms") or {}).values())
     print(
         f"Built unified static Pages site in {args.out_dir}: "
         f"{s['passed']}/{s['total']} passed ({s['pass_rate']}%), "
-        f"platforms={plats}, logs={logs_count}, history entries={len(history)}"
+        f"platforms={plats}, logs={logs_count}, bench_metrics={b_total}, history entries={len(history)}"
     )
 
 

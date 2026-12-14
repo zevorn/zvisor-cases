@@ -1,0 +1,107 @@
+{
+  "rock_5b_plus/rk3588/smp": {
+    "sources": [
+      {
+        "id": "p0p1_20261213",
+        "scope_zh": "Host 回归 / mem_io v2 (Stage-2 TLB/TLBI) / vmexit v2 / EL2 7阶段拆解",
+        "scope_en": "Host Regression / mem_io v2 (Stage-2 TLB/TLBI) / vmexit v2 / EL2 7-stage breakdown",
+        "zephyr_sha": "10a8e7b9580",
+        "vanilla_sha": "35732e75bde",
+        "bench_sha": "2d21ef4",
+        "cases_sha": "98eec7ffa8",
+        "toolchain": "Zephyr SDK 1.0.1 (-mcpu=cortex-a76.cortex-a55)",
+        "date": "2026-12-13"
+      },
+      {
+        "id": "upstream_20261213",
+        "scope_zh": "上游 Zephyr 基准 (latency_measure / psa_crypto / ipi_metric / kernel.scheduler)",
+        "scope_en": "Upstream Zephyr benchmarks (latency_measure / psa_crypto / ipi_metric / kernel.scheduler)",
+        "zephyr_sha": "18ae9709d315",
+        "bench_sha": "-",
+        "cases_sha": "98eec7ffa8",
+        "toolchain": "Zephyr SDK 1.0.1 (CI rock5b-build)",
+        "date": "2026-12-13"
+      },
+      {
+        "id": "d8_20261212",
+        "scope_zh": "D8 真机实时与多VM (irq_latency / lifecycle_boot / ivshmem_ipc)",
+        "scope_en": "D8 Silicon RT & Multi-VM (irq_latency / lifecycle_boot / ivshmem_ipc)",
+        "zephyr_sha": "e98856ac8c67",
+        "bench_sha": "b75efc1",
+        "cases_sha": "3fa03bf749",
+        "toolchain": "Zephyr SDK 1.0.1 (-mcpu=cortex-a76.cortex-a55)",
+        "date": "2026-12-12"
+      },
+      {
+        "id": "core_rtos_20261208",
+        "scope_zh": "早期真机基线 (CoreMark / Thread-Metric / SMP / Footprint / kernel_latency)",
+        "scope_en": "Earlier silicon baseline (CoreMark / Thread-Metric / SMP / Footprint / kernel_latency)",
+        "zephyr_sha": "7e95ffaea18",
+        "bench_sha": "53241ac",
+        "cases_sha": "-",
+        "toolchain": "Zephyr SDK 1.0.1 (-mcpu=cortex-a76.cortex-a55)",
+        "date": "2026-12-08"
+      }
+    ],
+    "suite_map": {
+      "mem_io": "p0p1_20261213",
+      "vmexit": "p0p1_20261213",
+      "irq_latency": "d8_20261212",
+      "lifecycle_boot": "d8_20261212",
+      "ivshmem_ipc": "d8_20261212",
+      "coremark": "core_rtos_20261208",
+      "thread_metric": "core_rtos_20261208",
+      "smp_guest": "core_rtos_20261208",
+      "footprint": "core_rtos_20261208",
+      "kernel_latency": "core_rtos_20261208"
+    },
+    "default_source": "upstream_20261213"
+  },
+  "qemu_cortex_a53": {
+    "sources": [
+      {
+        "id": "qemu_p0p1_20261213",
+        "scope_zh": "QEMU Host 回归 (原版对比) / Xen 4.20 扩展对比 (72 项参考)",
+        "scope_en": "QEMU Host Regression (vs Vanilla) / Xen 4.20 Extended Ref (72 metrics)",
+        "zephyr_sha": "10a8e7b9580",
+        "vanilla_sha": "35732e75bde",
+        "bench_sha": "2d21ef4",
+        "cases_sha": "98eec7ffa8",
+        "toolchain": "Zephyr SDK 1.0.1 + Xen 4.20.4 Dom0less",
+        "date": "2026-12-13"
+      },
+      {
+        "id": "qemu_upstream_20261213",
+        "scope_zh": "上游每日回归 (latency_measure / psa_crypto / ipi_metric / thread_metric)",
+        "scope_en": "Upstream Daily Regression (latency_measure / psa_crypto / ipi_metric / thread_metric)",
+        "zephyr_sha": "18ae9709d315",
+        "bench_sha": "-",
+        "cases_sha": "98eec7ffa8",
+        "toolchain": "Zephyr SDK 1.0.1 (QEMU TCG)",
+        "date": "2026-12-13"
+      },
+      {
+        "id": "qemu_twister_20261211",
+        "scope_zh": "QEMU Twister 外部模块套件 (CoreMark / CoreMark-PRO / VMExit / MemIO / D8)",
+        "scope_en": "QEMU Twister out-of-tree suites (CoreMark / CoreMark-PRO / VMExit / MemIO / D8)",
+        "zephyr_sha": "e98856ac8c67",
+        "bench_sha": "607a5f4",
+        "cases_sha": "3fa03bf749",
+        "toolchain": "Zephyr SDK 1.0.1 (QEMU TCG)",
+        "date": "2026-12-11"
+      }
+    ],
+    "suite_map": {
+      "coremark": "qemu_twister_20261211",
+      "coremark_pro": "qemu_twister_20261211",
+      "vmexit": "qemu_twister_20261211",
+      "mem_io": "qemu_twister_20261211",
+      "irq_latency": "qemu_twister_20261211",
+      "lifecycle_boot": "qemu_twister_20261211",
+      "ivshmem_ipc": "qemu_twister_20261211",
+      "multi_vm": "qemu_twister_20261211",
+      "smp_guest": "qemu_twister_20261211"
+    },
+    "default_source": "qemu_upstream_20261213"
+  }
+}

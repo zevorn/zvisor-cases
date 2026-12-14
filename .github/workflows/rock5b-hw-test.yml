@@ -63,10 +63,15 @@ on:
         required: false
         default: "2.0"
       board_id:
-        description: Target minilab board ID ("auto" = acquire 1 FREE radxa-rock-5b* board, or explicit board ID)
+        description: Target minilab board ID ("auto" = dynamically acquire free radxa-rock-5b* boards, or explicit board ID)
         type: string
         required: false
         default: "auto"
+      max_boards:
+        description: Max RK3588 boards to acquire concurrently when board_id is "auto" (2 leaves 1 board free on a 3-board farm)
+        type: string
+        required: false
+        default: "2"
       bench_runs:
         description: Repeated runs to execute and average for benchmark cases (non-benchmark cases always run once)
         type: string
@@ -206,6 +211,7 @@ jobs:
           INPUT_CASES: ${{ inputs.cases || '' }}
           INPUT_TIMEOUT_MULT: ${{ inputs.timeout_multiplier || '1.0' }}
           INPUT_BOARD_ID: ${{ inputs.board_id || 'auto' }}
+          INPUT_MAX_BOARDS: ${{ inputs.max_boards || '2' }}
           INPUT_BENCH_RUNS: ${{ inputs.bench_runs || '3' }}
         run: |
           set -euo pipefail
@@ -228,7 +234,7 @@ jobs:
             cp -a "$HOME/.cache/zvisor-cases/checkpoints/$RESUME_ID/." rock5b-results/
             ARGS+=(--resume --resume-build-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BUILD_ID")
           else
-            ARGS+=(--board-id "${INPUT_BOARD_ID}" --max-boards 1)
+            ARGS+=(--board-id "${INPUT_BOARD_ID}" --max-boards "${INPUT_MAX_BOARDS}")
           fi
           if [[ "$RECOVERY" != pending ]]; then
             [[ -n "$RESUME_ID" ]]
@@ -314,10 +320,12 @@ jobs:
           github-token: ${{ github.token }}
           path: rock5b-results
 
-      - name: Fetch published Pages state (latest.json, history.json, logs.tar.gz)
+      - name: Fetch published Pages state (latest.json, benchmarks_latest.json, history.json, logs.tar.gz)
         run: |
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/latest.json" \
             -o prev_latest.json || true
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/benchmarks_latest.json" \
+            -o prev_benchmarks_latest.json || true
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/history.json" \
             -o prev_history.json || echo "[]" > prev_history.json
           curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/benchmarks_history.json" \
@@ -337,6 +345,9 @@ jobs:
           REUSE_ARGS=()
           if [ -f "prev_latest.json" ]; then
             REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
+          fi
+          if [ -f "prev_benchmarks_latest.json" ]; then
+            REUSE_ARGS+=(--reuse-benchmarks-latest prev_benchmarks_latest.json)
           fi
           if [ -f "prev_logs.tar.gz" ]; then
             REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)

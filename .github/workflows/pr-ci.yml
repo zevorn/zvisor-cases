@@ -70,9 +70,6 @@ jobs:
           - id: ztest
             suite: ztest
             subset: ""
-          - id: benchmarks
-            suite: benchmarks
-            subset: ""
           - id: drivers
             suite: drivers
             subset: ""

@@ -311,7 +311,7 @@ zephyr_sha = subprocess.check_output(
     text=True,
 ).strip()
 
-SCENARIO_RE = re.compile(r"^  ([A-Za-z0-9_.-]+):\s*(?:\{{\}})?\s*$")
+SCENARIO_RE = re.compile(r"^  ([A-Za-z0-9_.-]+):\\s*(?:\\{{\\}})?\\s*$")
 
 def discover_scenarios_in_dirs(target_dirs):
     found = []
@@ -741,6 +741,7 @@ def summarize_dual_results(
         logs_dir=None,
         logs_map=logs_map,
         run_date=now_cst.strftime("%Y-%m-%d"),
+        silicon_only=(qemu_data is None),
     )
     (out_dir / "benchmarks_flow.json").write_text(json.dumps(bench, indent=2), encoding="utf-8")
 

@@ -407,6 +407,11 @@ def load_cases(
                         if not _matches_case_filter(cid, case_filter):
                             continue
                         spec = spec or {}
+                        host_extra_args: list[str] = []
+                        if rel == "suites/multi_vm":
+                            override_conf = (module_dir / "cases" / "zvisor_bench" / "multi_vm_host.conf").resolve()
+                            if override_conf.is_file():
+                                host_extra_args.append(f"{hdir.name}_CONF_FILE={override_conf}")
                         selected.append(
                             {
                                 "name": cid,
@@ -416,7 +421,7 @@ def load_cases(
                                 "rel_app_path": f"modules/benchmark/zvisor-benchmark/{rel}",
                                 "profile": prof,
                                 "guest_path": "",
-                                "extra_args": [],
+                                "extra_args": host_extra_args,
                                 "extra_configs": list(spec.get("extra_configs") or []),
                                 "harness": spec.get("harness") or common_cfg.get("harness") or "console",
                                 "harness_config": spec.get("harness_config") or common_cfg.get("harness_config") or {},

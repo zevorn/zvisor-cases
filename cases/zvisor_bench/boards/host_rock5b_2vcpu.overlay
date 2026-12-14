@@ -1,0 +1,2 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <host_vm0_2vcpu_uart_rock5b.dtsi>

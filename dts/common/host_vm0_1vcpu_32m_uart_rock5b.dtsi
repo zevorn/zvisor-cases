@@ -1,0 +1,20 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Reusable ZVisor Host devicetree fragment: single-vCPU VM0 (32 MiB RAM)
+ * with direct RK3588 UART2 (NS16550) passthrough on rock_5b_plus/rk3588/smp.
+ */
+
+#include <host_vm0_1vcpu_uart_rock5b.dtsi>
+
+&dram {
+	reg = <0x10000000 0x06000000>;
+};
+
+&host_vm0_ram {
+	reg = <0x16000000 0x02000000>;
+};
+
+&vm0_ram {
+	reg = <0x0 0x40000000 0x0 0x02000000>;
+};

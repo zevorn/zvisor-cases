@@ -2,52 +2,141 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 repo := env_var_or_default("ZVISOR_REPO", "zevorn/zvisor-cases")
 ref := env_var_or_default("ZVISOR_REF", "main")
-board_id := env_var_or_default("ZVISOR_BOARD_ID", "radxa-rock-5b-plus-00")
+board_id := env_var_or_default("ZVISOR_BOARD_ID", "auto")
+bench_runs := env_var_or_default("ZVISOR_BENCH_RUNS", "3")
+minilab_host := env_var_or_default("ZVISOR_MINILAB_HOST", "")
+minilab_dir := env_var_or_default("ZVISOR_MINILAB_DIR", "~/zvisor-cases-flow")
+qemu_host := env_var_or_default("ZVISOR_QEMU_HOST", "")
+qemu_ws := env_var_or_default("ZVISOR_QEMU_WS", "")
+qemu_image := env_var_or_default("ZVISOR_QEMU_IMAGE", "")
 
 # Show all available recipes
 default:
     @just --list --unsorted
 
-# --- Remote ROCK 5B+ Hardware CI (via gh) ---
+# --- Dual-Target Flow: 1 Free Minilab Board (N-run avg) + Remote QEMU Server (N-run avg) ---
 
-# Trigger a single case (or glob) on ROCK 5B+ (default: fresh cloud build + merge to Pages)
+# Inspect minilab board pool availability & flash rules (read-only)
+[group('flow')]
+farm-status:
+    ssh "{{minilab_host}}" 'echo "=== Board Pool ($(hostname)) ==="; board list; echo ""; echo "=== Flash Rules ==="; board flash --list-rules'
+
+# Run benchmarks concurrently on 1 FREE minilab board (N-run avg) + remote QEMU server (N-run avg)
+[group('flow')]
+flow-bench suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs target_board=board_id:
+    python3 scripts/run_bench_flow.py \
+      --suites {{suites}} \
+      --bench-runs "{{runs}}" \
+      --board-id "{{target_board}}" \
+      --minilab-host "{{minilab_host}}" \
+      --minilab-dir "{{minilab_dir}}" \
+      --qemu-host "{{qemu_host}}" \
+      --qemu-ws "{{qemu_ws}}" \
+      --qemu-image "{{qemu_image}}"
+
+# Run specific case(s) concurrently on 1 FREE minilab board + remote QEMU server (auto-averages if benchmark)
+[group('flow')]
+flow-case cases suites="zvisor_bench" runs=bench_runs target_board=board_id:
+    set -f; \
+    python3 scripts/run_bench_flow.py \
+      --suites {{suites}} \
+      --cases {{cases}} \
+      --bench-runs "{{runs}}" \
+      --board-id "{{target_board}}" \
+      --minilab-host "{{minilab_host}}" \
+      --minilab-dir "{{minilab_dir}}" \
+      --qemu-host "{{qemu_host}}" \
+      --qemu-ws "{{qemu_ws}}" \
+      --qemu-image "{{qemu_image}}"
+
+# Run suite(s) concurrently on 1 FREE minilab board + remote QEMU server (benchmarks auto-average)
+[group('flow')]
+flow-suite suites runs=bench_runs target_board=board_id:
+    python3 scripts/run_bench_flow.py \
+      --suites {{suites}} \
+      --bench-runs "{{runs}}" \
+      --board-id "{{target_board}}" \
+      --minilab-host "{{minilab_host}}" \
+      --minilab-dir "{{minilab_dir}}" \
+      --qemu-host "{{qemu_host}}" \
+      --qemu-ws "{{qemu_ws}}" \
+      --qemu-image "{{qemu_image}}"
+
+# Run remote QEMU simulation only on remote-qemu-host (benchmarks auto-repeat & average)
+[group('flow')]
+flow-qemu suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs cases="":
+    set -f; \
+    args=(--qemu-only --suites {{suites}} --bench-runs "{{runs}}" --qemu-host "{{qemu_host}}" --qemu-ws "{{qemu_ws}}" --qemu-image "{{qemu_image}}"); \
+    if [ -n "{{cases}}" ]; then args+=(--cases {{cases}}); fi; \
+    python3 scripts/run_bench_flow.py "${args[@]}"
+
+# Run 1 FREE minilab board only on minilab host over SSH (benchmarks auto-repeat & average)
+[group('flow')]
+flow-hw suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs target_board=board_id cases="":
+    set -f; \
+    args=(--hw-only --suites {{suites}} --bench-runs "{{runs}}" --board-id "{{target_board}}" --minilab-host "{{minilab_host}}" --minilab-dir "{{minilab_dir}}"); \
+    if [ -n "{{cases}}" ]; then args+=(--cases {{cases}}); fi; \
+    python3 scripts/run_bench_flow.py "${args[@]}"
+
+# --- Remote ROCK 5B/5B+ Hardware CI (via gh; 1 FREE board + benchmarks auto-repeat & average) ---
+
+# Trigger a single case (or glob) on 1 FREE ROCK 5B/5B+ board (auto-averages if benchmark)
 [group('ci-hw')]
-hw-case case suites="" source="build" merge="true" publish="true":
+hw-case case suites="" source="build" merge="true" publish="true" runs=bench_runs target_board=board_id:
     gh workflow run rock5b-hw-test.yml -R "{{repo}}" --ref "{{ref}}" \
       -f source="{{source}}" \
       -f suites="{{suites}}" \
       -f cases="{{case}}" \
+      -f board_id="{{target_board}}" \
+      -f bench_runs="{{runs}}" \
       -f merge_results="{{merge}}" \
       -f publish_pages="{{publish}}"
 
-# Trigger specific space-separated cases/globs from rock5b-latest release on ROCK 5B+
+# Trigger specific space-separated cases/globs from rock5b-latest on 1 FREE board
 [group('ci-hw')]
-hw-cases cases suites="" source="release" merge="true" publish="true":
+hw-cases cases suites="" source="release" merge="true" publish="true" runs=bench_runs target_board=board_id:
     gh workflow run rock5b-hw-test.yml -R "{{repo}}" --ref "{{ref}}" \
       -f source="{{source}}" \
       -f suites="{{suites}}" \
       -f cases="{{cases}}" \
+      -f board_id="{{target_board}}" \
+      -f bench_runs="{{runs}}" \
       -f merge_results="{{merge}}" \
       -f publish_pages="{{publish}}"
 
-# Trigger one or more space-separated suites on ROCK 5B+ (e.g. just hw-suite "smoke arch")
+# Trigger one or more space-separated suites on 1 FREE board (benchmarks auto-average)
 [group('ci-hw')]
-hw-suite suites source="release" merge="true" publish="true":
+hw-suite suites source="release" merge="true" publish="true" runs=bench_runs target_board=board_id:
     gh workflow run rock5b-hw-test.yml -R "{{repo}}" --ref "{{ref}}" \
       -f source="{{source}}" \
       -f suites="{{suites}}" \
+      -f board_id="{{target_board}}" \
+      -f bench_runs="{{runs}}" \
       -f merge_results="{{merge}}" \
       -f publish_pages="{{publish}}"
 
-# Trigger full ROCK 5B+ hardware regression from rock5b-latest release
+# Trigger benchmark suites on 1 FREE board with multi-run averaging (default: 3 runs -> arithmetic mean)
 [group('ci-hw')]
-hw-all merge="false" publish="true":
+hw-bench suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs source="release" merge="true" publish="true" target_board=board_id:
+    gh workflow run rock5b-hw-test.yml -R "{{repo}}" --ref "{{ref}}" \
+      -f source="{{source}}" \
+      -f suites="{{suites}}" \
+      -f board_id="{{target_board}}" \
+      -f bench_runs="{{runs}}" \
+      -f merge_results="{{merge}}" \
+      -f publish_pages="{{publish}}"
+
+# Trigger full ROCK 5B/5B+ hardware regression on 1 FREE board (benchmarks averaged)
+[group('ci-hw')]
+hw-all merge="false" publish="true" runs=bench_runs target_board=board_id:
     gh workflow run rock5b-hw-test.yml -R "{{repo}}" --ref "{{ref}}" \
       -f source="release" \
+      -f board_id="{{target_board}}" \
+      -f bench_runs="{{runs}}" \
       -f merge_results="{{merge}}" \
       -f publish_pages="{{publish}}"
 
-# Trigger cloud build for ROCK 5B+ bundle (empty suites = all 17 shards -> rock5b-latest)
+# Trigger cloud build for ROCK 5B+ bundle (empty suites = all shards -> rock5b-latest)
 [group('ci-hw')]
 hw-build suites="":
     gh workflow run rock5b-build.yml -R "{{repo}}" --ref "{{ref}}" \
@@ -122,9 +211,9 @@ runners:
 release:
     gh release view rock5b-latest -R "{{repo}}"
 
-# --- Local Helpers ---
+# --- Local Helpers (on minilab host directly) ---
 
-# List case names defined in suites (optional suite filter, e.g. just list-cases arch)
+# List case names defined in suites (optional suite filter, e.g. just list-cases zvisor_bench)
 [group('local')]
 list-cases suite="":
     #!/usr/bin/env python3
@@ -136,7 +225,7 @@ list-cases suite="":
         p = root / "cases/smoke/hello_world/sample.yaml"
         if p.is_file():
             files.append(("smoke", p))
-    for cname in ("arm64_virt", "multi_vm", "all_cpus"):
+    for cname in ("arm64_virt", "multi_vm", "all_cpus", "zvisor_bench"):
         if not want or want == cname:
             p = root / "cases" / cname / "tests.yaml"
             if p.is_file():
@@ -163,17 +252,30 @@ list-cases suite="":
                     total += 1
     print(f"# total: {total}", file=sys.stderr)
 
-# Run specific case(s) directly on a local minilab host (minilab) from rock5b-latest
+# Run specific case(s) directly on local minilab host using 1 FREE board (auto-averages benchmarks)
 [group('local')]
-local-hw-case cases suites="":
-    args=(--from-release --board-id "{{board_id}}" --cases {{cases}}); \
+local-hw-case cases suites="" runs=bench_runs target_board=board_id:
+    set -f; \
+    args=(--from-release --board-id "{{target_board}}" --max-boards 1 --bench-runs "{{runs}}" --cases {{cases}}); \
     if [ -n "{{suites}}" ]; then args+=(--suites {{suites}}); fi; \
     python3 scripts/run_rock5b_minilab.py "${args[@]}"
 
-# Run suite(s) directly on a local minilab host (minilab) from rock5b-latest
+# Run suite(s) directly on local minilab host using 1 FREE board (auto-averages benchmarks)
 [group('local')]
-local-hw-suite suites:
+local-hw-suite suites runs=bench_runs target_board=board_id:
     python3 scripts/run_rock5b_minilab.py \
       --from-release \
-      --board-id "{{board_id}}" \
+      --board-id "{{target_board}}" \
+      --max-boards 1 \
+      --bench-runs "{{runs}}" \
+      --suites {{suites}}
+
+# Run benchmark suite(s) directly on local minilab host using 1 FREE board (default 3x avg)
+[group('local')]
+local-hw-bench suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs target_board=board_id:
+    python3 scripts/run_rock5b_minilab.py \
+      --from-release \
+      --board-id "{{target_board}}" \
+      --max-boards 1 \
+      --bench-runs "{{runs}}" \
       --suites {{suites}}

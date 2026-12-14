@@ -12,7 +12,9 @@ flowchart LR
     GHA -->|source=release| Rel["rock5b-latest Release<br/>预编译全量镜像包"]
     Build -->|Artifact| Runner["rock5b-hw<br/>Self-Hosted Runner (github 用户)"]
     Rel -->|HTTPS 下载| Runner
-    Runner -->|board flash| Board["Radxa ROCK 5B+<br/>radxa-rock-5b-plus-00"]
+    Runner -->|board flash 选 1 块空闲板| Farm["Minilab 硬件农场<br/>自动挑选 1 块 FREE 板卡<br/>(5B+ / 5B-00 / 5B-01)"]
+    Farm -->|Benchmark Nx 取均值| Runner
+    Dev -->|just flow-bench 并行| Flow["双端并行 Flow<br/>1 块空闲真机<br/>+ 远端 QEMU (remote-qemu-host)"]
     Runner -->|Artifact| Pages["ubuntu-latest<br/>publish-pages"]
     Pages -->|合并已发布数据| Site["GitHub Pages<br/>zevorn.github.io/zvisor-cases"]
 ```
@@ -45,7 +47,15 @@ flowchart LR
 | `just hw-cases "<cases>" [suites] [source] [merge] [publish]` | 远端触发多个空格分隔用例（默认 `source=release`，直接复用 `rock5b-latest`） |
 | `just hw-suite "<suites>" [source] [merge] [publish]` | 远端批量跑一个或多个 suite（默认 `source=release`） |
 | `just hw-all [merge] [publish]` | 远端触发全量 ROCK 5B+ 回归（默认 `merge=false`，整体刷新该平台结果） |
-| `just hw-build [suites]` | 触发云端构建 `rock5b-build.yml`（不传参数时跑全量 17 分片并更新 `rock5b-latest`） |
+| `just hw-build [suites]` | 触发云端构建 `rock5b-build.yml`（不传参数时跑全量分片并更新 `rock5b-latest`） |
+| `just hw-bench [suites] [runs] [source] [merge] [publish] [board]` | 远端触发 Benchmark 套件（自动挑选 1 块空闲板卡，每项跑 `runs=3` 次取算术均值） |
+| `just farm-status` | SSH 查看硬件农场 3 块 RK3588 板卡的实时空闲状态与烧录规则 |
+| `just flow-bench [suites] [runs] [board]` | **双端并行**：同时在硬件宿主机选 1 块空闲板卡跑 `runs=3` 次取均值 + 在 `remote-qemu-host` 跑远端 QEMU 模拟取均值 |
+| `just flow-case <cases> [suites] [runs] [board]` | 双端并行跑指定用例（若为 Benchmark 自动跑多次取均值） |
+| `just flow-suite "<suites>" [runs] [board]` | 双端并行跑指定套件（Benchmark 自动多次取均值） |
+| `just flow-qemu [suites] [runs] [cases]` | 仅在远端服务器 `remote-qemu-host` 跑 QEMU 模拟（Benchmark 自动多次取均值） |
+| `just flow-hw [suites] [runs] [board] [cases]` | 仅在硬件宿主机挑选 1 块空闲真机跑测试（Benchmark 自动多次取均值） |
+| `just local-hw-bench [suites] [runs] [board]` | 在硬件宿主机本机挑选 1 块空闲板卡跑 Benchmark 并多次取均值 |
 | `just qemu-daily` | 手动触发全量 QEMU 回归并发布 Pages |
 | `just pages-rebuild` | 仅重渲染并部署 Pages 前端（复用已发布数据） |
 | `just runs [limit]` | 查看仓库最近 Workflow 运行记录 |
@@ -99,13 +109,34 @@ just hw-build
 just hw-all
 ```
 
-### 4. 在硬件宿主机本机直接运行（跳过 GitHub Actions）
+### 4. 单块空闲真机 + 远端 QEMU 双端并行 Flow（Benchmark 多次取均值）
 
-登录硬件宿主机 进入 `zvisor-cases` 目录后可直接调用本地封装：
+硬件测试宿主机接入了 3 块 RK3588 板卡（`radxa-rock-5b-plus-00`、`radxa-rock-5b-00`、`radxa-rock-5b-01`）。为避免独占公共硬件农场并保证对比基线一致：
+
+- **仅占 1 块空闲板卡（`board_id=auto`）**：按 `radxa-rock-5b-plus-00 → radxa-rock-5b-00 → radxa-rock-5b-01` 顺序自动挑选**第 1 块 `FREE` 板卡**执行，其余 2 块板卡保持空闲；执行结束后或收到 `Ctrl+C` 时仅释放本次占用的会话。
+- **Benchmark 自动多次执行取均值（默认 `bench_runs=3`）**：通过 `just` 执行任意命令时，脚本自动识别 Benchmark 用例，在该块空闲真机上连续运行 `N` 次并按算术平均值统计（记录 `min` / `max` / `stdev` 与单次原始日志）；非 Benchmark 用例仅运行 1 次。
+- **同步在远端服务器跑 QEMU 模拟**：`just flow-bench` / `flow-case` / `flow-suite` 会通过 `scripts/run_bench_flow.py` **同时并发启动** 硬件宿主机单板真机测试与 `remote-qemu-host` 容器内 QEMU 模拟（QEMU 端第 2..N 轮自动复用 `--test-only` 避免重复编译），两端完成后自动输出真机 vs QEMU 均值汇总对比。
 
 ```bash
+# 查看硬件农场板卡实时状态（只读）
+just farm-status
+
+# 双端并行：1 块空闲真机 (HW, 3x均值) + 远端 QEMU (remote-qemu-host, 3x均值)
+just flow-bench
+just flow-bench "el1_zvisor_bench zvisor_bench" 5
+just flow-case "zvisor.zvisor_bench.vmexit" zvisor_bench 3
+
+# 单独触发某一条腿
+just flow-hw "zvisor_bench" 3          # 仅 1 块空闲真机
+just flow-qemu "zvisor_bench" 3        # 仅 remote-qemu-host QEMU
+
+# 通过 GitHub Actions 触发（同样仅占 1 块空闲板 + Benchmark 默认 3 次取均值）
+just hw-bench
+just hw-case zvisor.zvisor_bench.coremark zvisor_bench
+
+# 在硬件宿主机 本机直接执行
 just local-hw-case "zvisor.arch.arm64.irq_affinity" arch
-just local-hw-suite "smoke arch"
+just local-hw-bench "el1_zvisor_bench zvisor_bench" 3
 ```
 
 ## 实机超时与续跑

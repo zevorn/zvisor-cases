@@ -7,23 +7,33 @@ import hashlib
 import http.server
 import json
 import os
+import queue
 import re
 import select
 import shutil
 import signal
 import socket
+import statistics
 import subprocess
 import sys
 import tarfile
 import termios
+import threading
 import time
 from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import extract_benchmarks as eb  # noqa: E402
 
 
 DEFAULT_RELEASE_URL = (
     "https://github.com/zevorn/zvisor-cases/releases/download/"
     "rock5b-latest/zvisor-rock5b-bundle.tar.gz"
 )
+DEFAULT_BOARD_PATTERN = "radxa-rock-5b*"
 DEFAULT_DOWNLOAD_RETRIES = 8
 DEFAULT_DOWNLOAD_CONNECT_TIMEOUT = 30
 DEFAULT_DOWNLOAD_MAX_TIME = 600
@@ -87,7 +97,44 @@ class _CancelRequested(BaseException):
         self.signum = signum
 
 
-_ACTIVE_CHILD_PROC: subprocess.Popen | None = None
+_ACTIVE_CHILD_LOCK = threading.Lock()
+_ACTIVE_CHILD_PROCS: dict[int, subprocess.Popen] = {}
+_CANCEL_EVENT = threading.Event()
+
+
+def is_benchmark_case(case_name: str, suite: str) -> bool:
+    s = (suite or "").strip()
+    name = (case_name or "").strip()
+    if s in eb.BENCHMARK_SUITES or "bench" in s:
+        return True
+    if "zvisor_bench" in name:
+        return True
+    if name.startswith(("benchmark.", "el1.benchmark.", "el2.benchmark.", "zvisor.benchmark.")):
+        return True
+    return False
+
+
+def build_work_units(cases: list[dict]) -> list[tuple[bool, list[dict]]]:
+    """Group paired benchmark cases by canonical ID so EL1/EL2/ZVisor share one physical board.
+
+    Non-benchmark cases remain individual work units for maximum farm parallelism.
+    Returns list of (is_bench_unit, [case, ...]) preserving original discovery order.
+    """
+    units: list[tuple[bool, list[dict]]] = []
+    bench_groups: dict[str, list[dict]] = {}
+    for case in cases:
+        name = case.get("name", "")
+        suite = case.get("suite", "")
+        if is_benchmark_case(name, suite):
+            _, canon = eb.classify_role_and_canonical(name, suite)
+            if canon not in bench_groups:
+                grp: list[dict] = []
+                bench_groups[canon] = grp
+                units.append((True, grp))
+            bench_groups[canon].append(case)
+        else:
+            units.append((False, [case]))
+    return units
 
 
 def _terminate_proc_group(proc: subprocess.Popen, grace_s: float = 1.5) -> None:
@@ -123,7 +170,6 @@ def _terminate_proc_group(proc: subprocess.Popen, grace_s: float = 1.5) -> None:
 
 
 def _run_flash_subprocess(cmd: list[str]) -> subprocess.CompletedProcess:
-    global _ACTIVE_CHILD_PROC
     proc = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
@@ -131,7 +177,8 @@ def _run_flash_subprocess(cmd: list[str]) -> subprocess.CompletedProcess:
         text=True,
         start_new_session=True,
     )
-    _ACTIVE_CHILD_PROC = proc
+    with _ACTIVE_CHILD_LOCK:
+        _ACTIVE_CHILD_PROCS[proc.pid] = proc
     try:
         out, _ = proc.communicate()
         return subprocess.CompletedProcess(cmd, proc.returncode, out, "")
@@ -139,8 +186,8 @@ def _run_flash_subprocess(cmd: list[str]) -> subprocess.CompletedProcess:
         _terminate_proc_group(proc)
         raise
     finally:
-        if _ACTIVE_CHILD_PROC is proc:
-            _ACTIVE_CHILD_PROC = None
+        with _ACTIVE_CHILD_LOCK:
+            _ACTIVE_CHILD_PROCS.pop(proc.pid, None)
 
 
 def run_cmd(cmd: list[str], cwd: Path | None = None, check: bool = True) -> subprocess.CompletedProcess:
@@ -804,15 +851,54 @@ def evaluate_ztest_harness(log_text: str, flash_ok: bool) -> tuple[str, str, lis
     return "failed", "Missing PROJECT EXECUTION SUCCESSFUL marker", subcases
 
 
+def parse_board_list_output(output: str) -> list[tuple[str, str]]:
+    """Return list of (board_id, status) parsed from `board list` stdout."""
+    boards: list[tuple[str, str]] = []
+    for line in output.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("-") or stripped.startswith("BOARD"):
+            continue
+        cols = stripped.split()
+        if len(cols) >= 2:
+            boards.append((cols[0], cols[1]))
+    return boards
+
+
+def discover_free_boards(
+    board_cmd: str,
+    pattern: str = DEFAULT_BOARD_PATTERN,
+    preferred: list[str] | None = None,
+) -> list[str]:
+    """Discover all FREE boards matching pattern from `board list`."""
+    proc = run_cmd([board_cmd, "list"], check=False)
+    parsed = parse_board_list_output(proc.stdout)
+    free_set = {bid for bid, st in parsed if st == "FREE"}
+
+    if preferred:
+        chosen = [b for b in preferred if b in free_set]
+        if chosen:
+            return chosen
+        status_map = {bid: st for bid, st in parsed}
+        details = ", ".join(f"{b}={status_map.get(b, 'NOT_FOUND')}" for b in preferred)
+        raise RuntimeError(f"None of the requested boards are FREE ({details}).")
+
+    matched = [bid for bid, st in parsed if st == "FREE" and fnmatch.fnmatchcase(bid, pattern)]
+    # Prefer ROCK 5B+ first, then ROCK 5B slots in lexical order
+    matched.sort(key=lambda b: (0 if "plus" in b else 1, b))
+    if not matched:
+        raise RuntimeError(
+            f"No FREE boards matching {pattern!r} found in '{board_cmd} list':\n{proc.stdout}"
+        )
+    return matched
+
+
 def check_board_free(board_cmd: str, board_id: str) -> None:
     proc = run_cmd([board_cmd, "list"], check=False)
-    for line in proc.stdout.splitlines():
-        cols = line.split()
-        if cols and cols[0] == board_id:
-            status = cols[1] if len(cols) > 1 else "UNKNOWN"
+    for bid, status in parse_board_list_output(proc.stdout):
+        if bid == board_id:
             if status != "FREE":
                 raise RuntimeError(
-                    f"Board {board_id} is currently {status} (not FREE); aborting to avoid conflict.\n{line}"
+                    f"Board {board_id} is currently {status} (not FREE); aborting to avoid conflict."
                 )
             return
     raise RuntimeError(f"Board {board_id} not found in '{board_cmd} list':\n{proc.stdout}")
@@ -1073,6 +1159,202 @@ def serve_preview(preview_dir: Path, port: int) -> None:
         server.server_close()
 
 
+def _run_case_once(
+    *,
+    case: dict,
+    board_cmd: str,
+    board_id: str,
+    board_serial_dev: str,
+    board_baud: int,
+    bundle_dir: Path,
+    work_dir: Path,
+    boot_log: Path,
+    timeout_multiplier: float,
+) -> tuple[str, str, float, list[dict], str]:
+    """Flash and evaluate a single execution of one case on a specific board."""
+    name = case["name"]
+    bin_path = (bundle_dir / case["bin_relpath"]).resolve()
+    harness = case.get("harness") or "ztest"
+    hcfg = case.get("harness_config") or {}
+    guest_path = case.get("guest_path") or ""
+    mode = classify_case_mode(harness, hcfg, name, guest_path)
+    expect_str, fail_str, send_cr_flag, override_timeout = choose_boot_expect(
+        harness, hcfg, name, guest_path
+    )
+    if override_timeout is not None:
+        boot_timeout = override_timeout
+    else:
+        boot_timeout = min(420.0, max(20.0, float(case.get("timeout", 30)) * timeout_multiplier))
+
+    flash_cmd = [
+        board_cmd,
+        "flash",
+        board_id,
+        str(bin_path),
+        "--opt",
+        f"boot_expect={expect_str}",
+        "--opt",
+        f"boot_fail={fail_str}",
+        "--opt",
+        f"boot_timeout={boot_timeout:.1f}",
+        "--opt",
+        f"boot_log={boot_log}",
+        "--opt",
+        f"send_cr={'1' if send_cr_flag else '0'}",
+    ]
+
+    proc = None
+    exec_time = 0.0
+    log_text = ""
+    for attempt in range(1, 3):
+        if _CANCEL_EVENT.is_set():
+            return "failed", "Cancelled", exec_time, [], log_text
+        if boot_log.exists():
+            boot_log.unlink()
+        t0 = time.monotonic()
+        proc = _run_flash_subprocess(flash_cmd)
+        exec_time = round(time.monotonic() - t0, 2)
+        log_text = (
+            boot_log.read_text(encoding="utf-8", errors="replace")
+            if boot_log.is_file()
+            else proc.stdout
+        )
+        if attempt == 1 and is_transient_flash_failure(
+            proc.returncode, exec_time, proc.stdout, log_text
+        ):
+            print(
+                f"  -> [{board_id}] transient flash/USB error ({exec_time:.2f}s); retrying after 3s...",
+                flush=True,
+            )
+            time.sleep(3.0)
+            continue
+        break
+
+    assert proc is not None
+    subcases: list[dict] = []
+    if mode == "ztest":
+        status, reason, subcases = evaluate_ztest_harness(log_text, proc.returncode == 0)
+    elif mode == "console":
+        ok_console, console_reason = evaluate_console_harness(log_text, hcfg)
+        if ok_console:
+            status, reason = "passed", ""
+        elif "ZEPHYR FATAL ERROR" in log_text:
+            status, reason = "failed", "Zephyr fatal error on hardware"
+        else:
+            status, reason = "failed", console_reason
+    elif mode in ("shell", "shell_login", "pytest_shell", "pytest_perf"):
+        if proc.returncode != 0:
+            status, reason = "failed", "Shell prompt did not appear on hardware"
+        else:
+            t_sh = time.monotonic()
+            status, reason, subcases, transcript = run_shell_interaction(
+                mode=mode,
+                case_name=name,
+                hcfg=hcfg,
+                serial_dev=board_serial_dev,
+                baud=board_baud,
+            )
+            exec_time = round(exec_time + (time.monotonic() - t_sh), 2)
+            if transcript:
+                log_text = log_text + transcript
+                boot_log.write_text(log_text, encoding="utf-8")
+    elif mode in ("pytest_dict_uart", "pytest_dict_log"):
+        if proc.returncode != 0:
+            status, reason = "failed", f"board flash exited with {proc.returncode}"
+        else:
+            status, reason, subcases, decoded = evaluate_dict_logging(
+                mode=mode,
+                case=case,
+                bundle_dir=bundle_dir,
+                boot_log=boot_log,
+                work_dir=work_dir,
+            )
+            if decoded:
+                log_text = f"--- [decoded dictionary logs] ---\n{decoded}\n"
+                boot_log.write_text(log_text, encoding="utf-8")
+    else:
+        status = "passed" if proc.returncode == 0 else "failed"
+        reason = "" if status == "passed" else f"board flash exited with {proc.returncode}"
+
+    return status, reason, exec_time, subcases, log_text
+
+
+def aggregate_benchmark_runs(
+    *,
+    case_name: str,
+    suite: str,
+    board_name: str,
+    board_id: str,
+    run_records: list[dict],
+) -> tuple[str, str, float, list[dict], str, list[dict]]:
+    """Combine N benchmark run records, compute arithmetic means, and build unified log."""
+    total_runs = len(run_records)
+    passed_recs = [r for r in run_records if r["status"] == "passed"]
+    passed_count = len(passed_recs)
+    pgroup, _ = eb.platform_group_for(board_name)
+    _, canon = eb.classify_role_and_canonical(case_name, suite)
+
+    per_run_metrics: list[list[dict]] = []
+    parts: list[str] = []
+    for idx, rec in enumerate(run_records, start=1):
+        parts.append(
+            f"=== [BENCH RUN {idx}/{total_runs}] (board={board_id}, status={rec['status']}, time={rec['exec_time']:.2f}s) ==="
+        )
+        parts.append(rec["log_text"].rstrip())
+        if rec["status"] == "passed":
+            parsed = eb.parse_log_metrics(
+                rec["log_text"],
+                case_name=case_name,
+                canonical_case=canon,
+                platform_group=pgroup,
+            )
+            if parsed:
+                per_run_metrics.append(parsed)
+
+    averaged = eb.average_metric_runs(per_run_metrics) if per_run_metrics else []
+    parts.append(
+        f"=== [BENCH AVG SUMMARY: {passed_count}/{total_runs} PASSED, board={board_id}] ==="
+    )
+    for m in averaged:
+        vals_str = ",".join(f"{v:g}" for v in m.get("run_values") or [])
+        parts.append(
+            f"AVG | {m['metric']} = {m['value']:g} {m['unit']} "
+            f"(runs={m['runs']}, min={m['run_min']:g}, max={m['run_max']:g}, "
+            f"stdev={m['run_stdev']:g}, samples=[{vals_str}])"
+        )
+    combined_log = "\n".join(parts) + "\n"
+
+    total_exec = round(sum(float(r["exec_time"]) for r in run_records), 2)
+    last_subcases = passed_recs[-1]["subcases"] if passed_recs else (run_records[-1]["subcases"] if run_records else [])
+
+    majority = (total_runs + 1) // 2
+    if passed_count == total_runs and total_runs > 0:
+        status, reason = "passed", ""
+    elif passed_count >= majority and passed_count > 0:
+        status = "passed"
+        reason = f"{passed_count}/{total_runs} benchmark runs passed (averaged over {passed_count} passing runs)"
+    else:
+        failed_reasons = [r["reason"] for r in run_records if r["status"] != "passed" and r.get("reason")]
+        status = "failed"
+        reason = (
+            f"Only {passed_count}/{total_runs} benchmark runs passed"
+            + (f": {failed_reasons[0]}" if failed_reasons else "")
+        )
+
+    return status, reason, total_exec, last_subcases, combined_log, averaged
+
+
+def format_bench_avg_brief(averaged: list[dict], max_items: int = 3) -> str:
+    if not averaged:
+        return ""
+    bits = []
+    for m in averaged[:max_items]:
+        bits.append(f"{m['metric']}={m['value']:g} {m['unit']} (avg/{m['runs']}x, σ={m['run_stdev']:g})")
+    if len(averaged) > max_items:
+        bits.append(f"+{len(averaged) - max_items} more")
+    return " | " + "; ".join(bits)
+
+
 def validate_checkpoint(meta: dict, report: dict, manifest: dict, board_id: str, build_url: str,
                         retry_failed: bool = False) -> None:
     if manifest.get("run_url") != build_url or meta.get("board_id") != board_id:
@@ -1133,6 +1415,7 @@ def run_recovery(args, cases: list[dict], previous: list[dict], bundle: Path,
             "--board-id", board, "--bundle-dir", str(bundle), "--out-dir", str(dest),
             "--work-dir", str(dest / "work"), "--run-url", args.run_url,
             "--timeout-multiplier", str(args.timeout_multiplier), "--sync-every", "5",
+            "--bench-runs", str(max(1, int(getattr(args, "bench_runs", 1)))),
             "--cases", *names,
         ]
         subprocess.run(cmd, check=True)
@@ -1163,7 +1446,7 @@ def run_recovery(args, cases: list[dict], previous: list[dict], bundle: Path,
 def main() -> None:
     repo_dir = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(
-        description="Run ZVisor ROCK 5B+ images via minilab board CLI, collect twister.json, preview locally, and optionally push to hw-results."
+        description="Run ZVisor ROCK 5B/5B+ images via minilab board farm CLI, average multi-run benchmarks, collect twister.json, preview locally, and optionally push to hw-results."
     )
     src_group = parser.add_mutually_exclusive_group(required=True)
     src_group.add_argument("--bundle-dir", type=Path, help="Local extracted bundle directory containing manifest.json")
@@ -1203,7 +1486,39 @@ def main() -> None:
         default=DEFAULT_DOWNLOAD_MAX_RETRY_DELAY,
         help="Maximum backoff delay cap in seconds between failed bundle downloads",
     )
-    parser.add_argument("--board-id", default="radxa-rock-5b-plus-00")
+    parser.add_argument(
+        "--board-id",
+        default="radxa-rock-5b-plus-00",
+        help="Single board ID, or 'auto' to pick 1 FREE matching board from the farm",
+    )
+    parser.add_argument(
+        "--board-ids",
+        nargs="+",
+        default=None,
+        help="Optional board ID list, or 'auto' to select up to --max-boards FREE matching boards",
+    )
+    parser.add_argument(
+        "--max-boards",
+        type=int,
+        default=1,
+        help="Maximum number of FREE boards to acquire when using 'auto' selection (default: 1)",
+    )
+    parser.add_argument(
+        "--board-pattern",
+        default=DEFAULT_BOARD_PATTERN,
+        help="Glob pattern used with 'auto' board selection (default: radxa-rock-5b*)",
+    )
+    parser.add_argument(
+        "--bench-board-id",
+        default="",
+        help="Optional single board ID to pin benchmark work units while functional cases fan out across all boards",
+    )
+    parser.add_argument(
+        "--bench-runs",
+        type=int,
+        default=1,
+        help="Number of repeated runs to execute and average for benchmark cases (non-benchmark cases always run once)",
+    )
     parser.add_argument("--board-cmd", default="board")
     parser.add_argument("--out-dir", type=Path, default=repo_dir / "rock5b-results")
     parser.add_argument("--work-dir", type=Path, default=repo_dir / ".work-rock5b-run")
@@ -1231,6 +1546,7 @@ def main() -> None:
     if args.pending_boards and not args.retry_failed:
         parser.error("--pending-boards requires --retry-failed")
 
+    bench_runs = max(1, int(args.bench_runs))
     out_dir = args.out_dir.resolve()
     work_dir = args.work_dir.resolve()
     logs_dir = out_dir / "logs"
@@ -1275,7 +1591,8 @@ def main() -> None:
     meta_json = out_dir / "meta.json"
     history_json = out_dir / "history.json"
 
-    testsuites: list[dict] = []
+    case_order = {c["name"]: i for i, c in enumerate(cases)}
+    results_by_name: dict[str, dict] = {}
     done_names: set[str] = set()
     if args.resume_build_url:
         if not args.resume or args.suites or args.cases:
@@ -1292,7 +1609,7 @@ def main() -> None:
             for ts in prev.get("testsuites") or []:
                 nm = ts.get("name")
                 if nm:
-                    testsuites.append(ts)
+                    results_by_name[nm] = ts
                     done_names.add(nm)
             print(f"Resuming: loaded {len(done_names)} completed cases from {twister_json}", flush=True)
         except Exception as exc:
@@ -1300,26 +1617,59 @@ def main() -> None:
                 raise
             print(f"WARNING: Could not read {twister_json} for --resume: {exc}", file=sys.stderr)
 
+    # Resolve candidate board list and acquisition cap (default: 1 free board when using 'auto')
+    max_boards = max(1, int(args.max_boards))
+    if args.board_ids:
+        raw_ids: list[str] = []
+        for item in args.board_ids:
+            raw_ids.extend(tok for tok in item.replace(",", " ").split() if tok)
+        if len(raw_ids) == 1 and raw_ids[0].lower() == "auto":
+            target_boards = discover_free_boards(args.board_cmd, pattern=args.board_pattern)
+            acquire_limit = max_boards
+        else:
+            target_boards = raw_ids
+            acquire_limit = len(raw_ids)
+    elif args.board_id.strip().lower() == "auto":
+        target_boards = discover_free_boards(args.board_cmd, pattern=args.board_pattern)
+        acquire_limit = max_boards
+    else:
+        target_boards = [args.board_id]
+        acquire_limit = 1
+
+    primary_board_id = target_boards[0]
+    active_boards: list[str] = []
+
+    def ordered_testsuites() -> list[dict]:
+        known = [results_by_name[c["name"]] for c in cases if c["name"] in results_by_name]
+        extra = [ts for nm, ts in results_by_name.items() if nm not in case_order]
+        return extra + known
+
     def write_outputs() -> dict:
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         now_cst = now_utc + datetime.timedelta(hours=8)
         run_date = now_cst.strftime("%Y-%m-%d")
-        summary = _recompute_summary(testsuites)
+        ts_list = ordered_testsuites()
+        summary = _recompute_summary(ts_list)
+        used_boards = active_boards or target_boards
         twister_payload = {
             "environment": {
                 "board": board_name,
-                "board_id": args.board_id,
+                "board_id": primary_board_id,
+                "board_ids": used_boards,
+                "bench_runs": bench_runs,
                 "host": socket.gethostname(),
                 "zephyr_sha": manifest.get("zephyr_sha", "unknown"),
             },
-            "testsuites": testsuites,
+            "testsuites": ts_list,
         }
         twister_json.write_text(json.dumps(twister_payload, indent=2), encoding="utf-8")
         meta = {
             "target_id": "rock5b",
             "label": "ROCK 5B+ (HW)",
             "board": board_name,
-            "board_id": args.board_id,
+            "board_id": primary_board_id,
+            "board_ids": used_boards,
+            "bench_runs": bench_runs,
             "runner_host": socket.gethostname(),
             "run_date": run_date,
             "generated_at_utc": now_utc.strftime("%Y-%m-%d %H:%M UTC"),
@@ -1348,25 +1698,37 @@ def main() -> None:
         return meta
 
     if args.retry_failed:
-        run_recovery(args, cases, testsuites, bundle_dir, work_dir, logs_dir)
+        prev_list = ordered_testsuites()
+        run_recovery(args, cases, prev_list, bundle_dir, work_dir, logs_dir)
+        results_by_name.clear()
+        for ts in prev_list:
+            results_by_name[ts["name"]] = ts
         meta = write_outputs()
         print(f"Recovered hardware run: {meta['summary']}", flush=True)
         return
 
-    session_id = ""
-    acquired = False
+    acquired_sessions: dict[str, str] = {}
+    board_serial_map: dict[str, tuple[str, int]] = {}
+    results_lock = threading.Lock()
     executed_since_sync = 0
-    board_serial_dev = ""
-    board_baud = 1500000
+    progress_counter = 0
+    total_cases = len(cases)
+    bench_summary_rows: list[tuple[str, str, list[dict]]] = []
     cancel_signum: int | None = None
+    _CANCEL_EVENT.clear()
 
     def _on_cancel_signal(signum: int, _frame) -> None:
-        proc = _ACTIVE_CHILD_PROC
-        if proc is not None and proc.poll() is None:
-            try:
-                os.killpg(proc.pid, signal.SIGTERM)
-            except OSError:
-                pass
+        nonlocal cancel_signum
+        cancel_signum = signum
+        _CANCEL_EVENT.set()
+        with _ACTIVE_CHILD_LOCK:
+            procs = list(_ACTIVE_CHILD_PROCS.values())
+        for proc in procs:
+            if proc.poll() is None:
+                try:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                except OSError:
+                    pass
         raise _CancelRequested(signum)
 
     prev_sigint = signal.getsignal(signal.SIGINT)
@@ -1374,195 +1736,13 @@ def main() -> None:
     signal.signal(signal.SIGINT, _on_cancel_signal)
     signal.signal(signal.SIGTERM, _on_cancel_signal)
 
-    try:
-        if not args.skip_acquire:
-            session_id = acquire_board(args.board_cmd, args.board_id)
-            acquired = True
-            if session_id and os.environ.get("ZVISOR_SESSION_DIR"):
-                sessions = Path(os.environ["ZVISOR_SESSION_DIR"])
-                sessions.mkdir(parents=True, exist_ok=True)
-                (sessions / sanitize_filename(args.board_id)).write_text(session_id, encoding="utf-8")
-        board_serial_dev, board_baud = get_board_serial_info(args.board_cmd, args.board_id)
-
-        for idx, case in enumerate(cases, start=1):
-            name = case["name"]
-            if name in done_names:
-                print(f"[{idx}/{len(cases)}] {name}: SKIP (already completed)", flush=True)
-                continue
-            suite = case["suite"]
-            safe = sanitize_filename(name)
-            build_time = str(case.get("build_time") or "0.00")
-
-            if case.get("build_status") != "built" or not case.get("bin_relpath"):
-                print(f"[{idx}/{len(cases)}] {name}: BUILD ERROR", flush=True)
-                testsuites.append(
-                    {
-                        "name": name,
-                        "path": case.get("path") or suite,
-                        "platform": board_name,
-                        "status": "error",
-                        "reason": case.get("build_reason") or "Build failed",
-                        "execution_time": "0.00",
-                        "build_time": build_time,
-                        "testcases": [],
-                    }
-                )
-                done_names.add(name)
-                executed_since_sync += 1
-                if args.sync_every > 0 and executed_since_sync >= args.sync_every:
-                    ck_meta = write_outputs()
-                    if args.push_results:
-                        push_results_to_branch(
-                            repo_dir=repo_dir,
-                            remote=args.remote,
-                            branch=args.results_branch,
-                            twister_json=twister_json,
-                            meta_json=meta_json,
-                            history_json=history_json,
-                            work_dir=work_dir,
-                            meta=ck_meta,
-                            merge_remote=args.merge_remote,
-                        )
-                    executed_since_sync = 0
-                continue
-
-            bin_path = (bundle_dir / case["bin_relpath"]).resolve()
-            boot_log = logs_dir / f"{safe}.log"
-            if boot_log.exists():
-                boot_log.unlink()
-
-            harness = case.get("harness") or "ztest"
-            hcfg = case.get("harness_config") or {}
-            guest_path = case.get("guest_path") or ""
-            mode = classify_case_mode(harness, hcfg, name, guest_path)
-            expect_str, fail_str, send_cr_flag, override_timeout = choose_boot_expect(
-                harness, hcfg, name, guest_path
-            )
-            if override_timeout is not None:
-                boot_timeout = override_timeout
-            else:
-                boot_timeout = min(420.0, max(20.0, float(case.get("timeout", 30)) * args.timeout_multiplier))
-
-            flash_cmd = [
-                args.board_cmd,
-                "flash",
-                args.board_id,
-                str(bin_path),
-                "--opt",
-                f"boot_expect={expect_str}",
-                "--opt",
-                f"boot_fail={fail_str}",
-                "--opt",
-                f"boot_timeout={boot_timeout:.1f}",
-                "--opt",
-                f"boot_log={boot_log}",
-                "--opt",
-                f"send_cr={'1' if send_cr_flag else '0'}",
-            ]
-
-            print(f"[{idx}/{len(cases)}] Running {name} ({suite}, {case.get('profile', '')})...", flush=True)
-            proc = None
-            exec_time = 0.0
-            log_text = ""
-            for attempt in range(1, 3):
-                if boot_log.exists():
-                    boot_log.unlink()
-                t0 = time.monotonic()
-                proc = _run_flash_subprocess(flash_cmd)
-                exec_time = round(time.monotonic() - t0, 2)
-                log_text = (
-                    boot_log.read_text(encoding="utf-8", errors="replace")
-                    if boot_log.is_file()
-                    else proc.stdout
-                )
-                if attempt == 1 and is_transient_flash_failure(
-                    proc.returncode, exec_time, proc.stdout, log_text
-                ):
-                    print(
-                        f"  -> transient flash/USB error ({exec_time:.2f}s); retrying after 3s...",
-                        flush=True,
-                    )
-                    time.sleep(3.0)
-                    continue
-                break
-
-            assert proc is not None
-            subcases: list[dict] = []
-            if mode == "ztest":
-                status, reason, subcases = evaluate_ztest_harness(log_text, proc.returncode == 0)
-            elif mode == "console":
-                ok_console, console_reason = evaluate_console_harness(log_text, hcfg)
-                if ok_console:
-                    status, reason = "passed", ""
-                elif "ZEPHYR FATAL ERROR" in log_text:
-                    status, reason = "failed", "Zephyr fatal error on hardware"
-                else:
-                    status, reason = "failed", console_reason
-            elif mode in ("shell", "shell_login", "pytest_shell", "pytest_perf"):
-                if proc.returncode != 0:
-                    status, reason = "failed", "Shell prompt did not appear on hardware"
-                else:
-                    t_sh = time.monotonic()
-                    status, reason, subcases, transcript = run_shell_interaction(
-                        mode=mode,
-                        case_name=name,
-                        hcfg=hcfg,
-                        serial_dev=board_serial_dev,
-                        baud=board_baud,
-                    )
-                    exec_time = round(exec_time + (time.monotonic() - t_sh), 2)
-                    if transcript:
-                        log_text = log_text + transcript
-                        boot_log.write_text(log_text, encoding="utf-8")
-            elif mode in ("pytest_dict_uart", "pytest_dict_log"):
-                if proc.returncode != 0:
-                    status, reason = "failed", f"board flash exited with {proc.returncode}"
-                else:
-                    status, reason, subcases, decoded = evaluate_dict_logging(
-                        mode=mode,
-                        case=case,
-                        bundle_dir=bundle_dir,
-                        boot_log=boot_log,
-                        work_dir=work_dir,
-                    )
-                    if decoded:
-                        log_text = (
-                            f"--- [decoded dictionary logs] ---\n{decoded}\n"
-                        )
-                        boot_log.write_text(log_text, encoding="utf-8")
-            else:
-                status = "passed" if proc.returncode == 0 else "failed"
-                reason = "" if status == "passed" else f"board flash exited with {proc.returncode}"
-
-            sub_p = sum(1 for sc in subcases if sc.get("status") == "passed")
-            sub_t = sum(1 for sc in subcases if sc.get("status") in ("passed", "failed", "error"))
-
-            print(
-                f"  -> {status.upper()} ({exec_time:.2f}s"
-                + (f", subtests {sub_p}/{sub_t}" if sub_t else "")
-                + (f", reason: {reason}" if reason else "")
-                + ")",
-                flush=True,
-            )
-
-            log_tail = "\n".join(log_text.splitlines()[-60:])
-            testsuites.append(
-                {
-                    "name": name,
-                    "path": case.get("path") or suite,
-                    "platform": board_name,
-                    "profile": case.get("profile", ""),
-                    "guest_path": case.get("guest_path", ""),
-                    "extra_args": case.get("extra_args") or [],
-                    "status": status,
-                    "reason": reason,
-                    "execution_time": f"{exec_time:.2f}",
-                    "build_time": build_time,
-                    "testcases": subcases,
-                    "log_tail": log_tail,
-                }
-            )
-            done_names.add(name)
+    def _record_result(entry: dict, avg_metrics: list[dict] | None = None) -> None:
+        nonlocal executed_since_sync
+        with results_lock:
+            results_by_name[entry["name"]] = entry
+            done_names.add(entry["name"])
+            if avg_metrics:
+                bench_summary_rows.append((entry["name"], entry.get("board_id", primary_board_id), avg_metrics))
             executed_since_sync += 1
             if args.sync_every > 0 and executed_since_sync >= args.sync_every:
                 ck_meta = write_outputs()
@@ -1579,10 +1759,273 @@ def main() -> None:
                         merge_remote=args.merge_remote,
                     )
                 executed_since_sync = 0
+
+    def _run_case_on_board(case: dict, board_id: str) -> None:
+        nonlocal progress_counter
+        name = case["name"]
+        suite = case["suite"]
+        with results_lock:
+            progress_counter += 1
+            idx = progress_counter
+            already_done = name in done_names
+        if already_done:
+            print(f"[{idx}/{total_cases}] [{board_id}] {name}: SKIP (already completed)", flush=True)
+            return
+
+        safe = sanitize_filename(name)
+        build_time = str(case.get("build_time") or "0.00")
+        if case.get("build_status") != "built" or not case.get("bin_relpath"):
+            print(f"[{idx}/{total_cases}] [{board_id}] {name}: BUILD ERROR", flush=True)
+            _record_result(
+                {
+                    "name": name,
+                    "path": case.get("path") or suite,
+                    "platform": board_name,
+                    "board_id": board_id,
+                    "status": "error",
+                    "reason": case.get("build_reason") or "Build failed",
+                    "execution_time": "0.00",
+                    "build_time": build_time,
+                    "testcases": [],
+                }
+            )
+            return
+
+        serial_dev, baud = board_serial_map.get(board_id, ("", 1500000))
+        is_bench = is_benchmark_case(name, suite)
+        n_runs = bench_runs if is_bench else 1
+        boot_log = logs_dir / f"{safe}.log"
+
+        if n_runs > 1:
+            print(
+                f"[{idx}/{total_cases}] [{board_id}] Running {name} ({suite}, benchmark {n_runs}x avg)...",
+                flush=True,
+            )
+            run_records: list[dict] = []
+            for r_idx in range(1, n_runs + 1):
+                if _CANCEL_EVENT.is_set():
+                    return
+                iter_log = logs_dir / f"{safe}.run{r_idx}.log"
+                st, rsn, dt, sc, txt = _run_case_once(
+                    case=case,
+                    board_cmd=args.board_cmd,
+                    board_id=board_id,
+                    board_serial_dev=serial_dev,
+                    board_baud=baud,
+                    bundle_dir=bundle_dir,
+                    work_dir=work_dir,
+                    boot_log=iter_log,
+                    timeout_multiplier=args.timeout_multiplier,
+                )
+                run_records.append(
+                    {
+                        "status": st,
+                        "reason": rsn,
+                        "exec_time": dt,
+                        "subcases": sc,
+                        "log_text": txt,
+                    }
+                )
+                print(
+                    f"  -> [{board_id}] run {r_idx}/{n_runs}: {st.upper()} ({dt:.2f}s"
+                    + (f", reason: {rsn}" if rsn else "")
+                    + ")",
+                    flush=True,
+                )
+
+            status, reason, exec_time, subcases, log_text, averaged = aggregate_benchmark_runs(
+                case_name=name,
+                suite=suite,
+                board_name=board_name,
+                board_id=board_id,
+                run_records=run_records,
+            )
+            boot_log.write_text(log_text, encoding="utf-8")
+            passed_runs = sum(1 for r in run_records if r["status"] == "passed")
+            brief = format_bench_avg_brief(averaged)
+            print(
+                f"  => [{board_id}] {name}: {status.upper()} ({passed_runs}/{n_runs} runs, total {exec_time:.2f}s){brief}",
+                flush=True,
+            )
+            log_tail = "\n".join(log_text.splitlines()[-60:])
+            entry = {
+                "name": name,
+                "path": case.get("path") or suite,
+                "platform": board_name,
+                "board_id": board_id,
+                "profile": case.get("profile", ""),
+                "guest_path": case.get("guest_path", ""),
+                "extra_args": case.get("extra_args") or [],
+                "status": status,
+                "reason": reason,
+                "execution_time": f"{exec_time:.2f}",
+                "build_time": build_time,
+                "bench_runs": n_runs,
+                "bench_runs_passed": passed_runs,
+                "bench_metrics_avg": {
+                    m["metric"]: {
+                        "value": m["value"],
+                        "unit": m["unit"],
+                        "runs": m["runs"],
+                        "min": m["run_min"],
+                        "max": m["run_max"],
+                        "stdev": m["run_stdev"],
+                        "values": m["run_values"],
+                    }
+                    for m in averaged
+                },
+                "testcases": subcases,
+                "log_tail": log_tail,
+            }
+            _record_result(entry, avg_metrics=averaged)
+            return
+
+        print(f"[{idx}/{total_cases}] [{board_id}] Running {name} ({suite}, {case.get('profile', '')})...", flush=True)
+        status, reason, exec_time, subcases, log_text = _run_case_once(
+            case=case,
+            board_cmd=args.board_cmd,
+            board_id=board_id,
+            board_serial_dev=serial_dev,
+            board_baud=baud,
+            bundle_dir=bundle_dir,
+            work_dir=work_dir,
+            boot_log=boot_log,
+            timeout_multiplier=args.timeout_multiplier,
+        )
+        if _CANCEL_EVENT.is_set():
+            return
+
+        sub_p = sum(1 for sc in subcases if sc.get("status") == "passed")
+        sub_t = sum(1 for sc in subcases if sc.get("status") in ("passed", "failed", "error"))
+        print(
+            f"  -> [{board_id}] {status.upper()} ({exec_time:.2f}s"
+            + (f", subtests {sub_p}/{sub_t}" if sub_t else "")
+            + (f", reason: {reason}" if reason else "")
+            + ")",
+            flush=True,
+        )
+        log_tail = "\n".join(log_text.splitlines()[-60:])
+        _record_result(
+            {
+                "name": name,
+                "path": case.get("path") or suite,
+                "platform": board_name,
+                "board_id": board_id,
+                "profile": case.get("profile", ""),
+                "guest_path": case.get("guest_path", ""),
+                "extra_args": case.get("extra_args") or [],
+                "status": status,
+                "reason": reason,
+                "execution_time": f"{exec_time:.2f}",
+                "build_time": build_time,
+                "testcases": subcases,
+                "log_tail": log_tail,
+            }
+        )
+
+    try:
+        # Acquire up to acquire_limit FREE board(s) (default: 1 free board in 'auto' mode)
+        for bid in target_boards:
+            if len(active_boards) >= acquire_limit:
+                break
+            if not args.skip_acquire:
+                try:
+                    sid = acquire_board(args.board_cmd, bid)
+                    acquired_sessions[bid] = sid
+                    active_boards.append(bid)
+                    if sid and os.environ.get("ZVISOR_SESSION_DIR"):
+                        sessions = Path(os.environ["ZVISOR_SESSION_DIR"])
+                        sessions.mkdir(parents=True, exist_ok=True)
+                        (sessions / sanitize_filename(bid)).write_text(sid, encoding="utf-8")
+                except RuntimeError as exc:
+                    if len(target_boards) > 1:
+                        print(f"WARNING: Skipping unavailable board {bid}: {exc}", file=sys.stderr, flush=True)
+                        continue
+                    raise
+            else:
+                active_boards.append(bid)
+            board_serial_map[bid] = get_board_serial_info(args.board_cmd, bid)
+
+        if not active_boards:
+            raise RuntimeError(f"Failed to acquire any board from pool: {target_boards}")
+        primary_board_id = active_boards[0]
+
+        work_units = build_work_units(cases)
+        bench_pin = args.bench_board_id.strip()
+        if bench_pin and bench_pin not in active_boards:
+            print(
+                f"WARNING: --bench-board-id={bench_pin} not in active pool {active_boards}; using pool scheduling.",
+                file=sys.stderr,
+                flush=True,
+            )
+            bench_pin = ""
+
+        n_bench_cases = sum(len(u) for is_b, u in work_units if is_b)
+        print(
+            f"Hardware farm ready: {len(active_boards)} board(s) {active_boards} | "
+            f"{total_cases} case(s) ({n_bench_cases} benchmark @ {bench_runs}x avg, "
+            f"{total_cases - n_bench_cases} functional @ 1x)",
+            flush=True,
+        )
+
+        if len(active_boards) == 1:
+            bid = active_boards[0]
+            for _, unit_cases in work_units:
+                for c in unit_cases:
+                    if _CANCEL_EVENT.is_set():
+                        break
+                    _run_case_on_board(c, bid)
+        else:
+            pinned_q: queue.Queue[list[dict]] = queue.Queue()
+            shared_q: queue.Queue[list[dict]] = queue.Queue()
+            for is_b, unit_cases in work_units:
+                if is_b and bench_pin:
+                    pinned_q.put(unit_cases)
+                else:
+                    shared_q.put(unit_cases)
+
+            worker_errors: list[tuple[str, BaseException]] = []
+
+            def _worker(bid: str) -> None:
+                try:
+                    while not _CANCEL_EVENT.is_set():
+                        unit_cases = None
+                        if bid == bench_pin:
+                            try:
+                                unit_cases = pinned_q.get_nowait()
+                            except queue.Empty:
+                                pass
+                        if unit_cases is None:
+                            try:
+                                unit_cases = shared_q.get_nowait()
+                            except queue.Empty:
+                                break
+                        for c in unit_cases:
+                            if _CANCEL_EVENT.is_set():
+                                break
+                            _run_case_on_board(c, bid)
+                except BaseException as exc:
+                    if not isinstance(exc, _CancelRequested):
+                        worker_errors.append((bid, exc))
+
+            threads = [
+                threading.Thread(target=_worker, args=(bid,), name=f"board-{bid}", daemon=False)
+                for bid in active_boards
+            ]
+            for th in threads:
+                th.start()
+            while any(th.is_alive() for th in threads):
+                for th in threads:
+                    th.join(timeout=0.25)
+            if worker_errors and cancel_signum is None:
+                bid0, err0 = worker_errors[0]
+                raise RuntimeError(f"Worker on board {bid0} failed: {err0}") from err0
+
     except _CancelRequested as exc:
         cancel_signum = exc.signum
+        _CANCEL_EVENT.set()
         print(
-            f"\nReceived signal {cancel_signum}; aborting remaining cases and releasing {args.board_id}...",
+            f"\nReceived signal {cancel_signum}; aborting remaining cases and releasing {list(acquired_sessions.keys())}...",
             file=sys.stderr,
             flush=True,
         )
@@ -1590,14 +2033,14 @@ def main() -> None:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         try:
-            if acquired:
-                release_board(args.board_cmd, args.board_id, session_id)
+            for bid, sid in list(acquired_sessions.items()):
+                release_board(args.board_cmd, bid, sid)
         finally:
             signal.signal(signal.SIGINT, prev_sigint)
             signal.signal(signal.SIGTERM, prev_sigterm)
 
     if cancel_signum is not None:
-        if testsuites:
+        if results_by_name:
             write_outputs()
         sys.exit(128 + cancel_signum)
 
@@ -1605,10 +2048,21 @@ def main() -> None:
     summary = meta["summary"]
 
     print(
-        f"\nHardware run summary ({args.board_id}): {summary['passed']}/{summary['total']} passed "
+        f"\nHardware run summary ({', '.join(active_boards or target_boards)}): "
+        f"{summary['passed']}/{summary['total']} passed "
         f"({summary['pass_rate']}%), {summary['failed']} failed, {summary['error']} build errors -> {twister_json}",
         flush=True,
     )
+
+    if bench_summary_rows:
+        print(f"\n=== Benchmark Averaged Summary ({bench_runs}x runs) ===", flush=True)
+        for cname, bid, avg_list in bench_summary_rows:
+            for m in avg_list:
+                print(
+                    f"  [{bid}] {cname} | {m['metric']}: avg={m['value']:g} {m['unit']} "
+                    f"(n={m['runs']}, min={m['run_min']:g}, max={m['run_max']:g}, σ={m['run_stdev']:g})",
+                    flush=True,
+                )
 
     if args.push_results:
         push_results_to_branch(

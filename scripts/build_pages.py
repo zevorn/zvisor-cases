@@ -1599,6 +1599,11 @@ function renderBenchmarksView() {
   }
 
   const platKeys = Object.keys(b.platforms);
+  if (!state.benchPlat) {
+    const hashQ = (window.location.hash || "").split("?")[1] || "";
+    const hp = hashQ ? new URLSearchParams(hashQ).get("plat") : "";
+    if (hp && b.platforms[hp]) state.benchPlat = hp;
+  }
   if (!state.benchPlat || !b.platforms[state.benchPlat]) {
     state.benchPlat = platKeys[0];
   }

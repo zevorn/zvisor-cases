@@ -274,6 +274,14 @@ function(zvisor_case_sysbuild_main)
     string(REPLACE "|" ";" _extra_cfg_list "${ZVISOR_GUEST_EXTRA_CONFIGS}")
   endif()
 
+  # Uptime polling can starve the peer waiting for the guest timeout lock.
+  if(BOARD MATCHES "^rock_5b_plus" AND
+     ZVISOR_GUEST_PATH STREQUAL "tests/kernel/multiprocessing/smp" AND
+     ZVISOR_GUEST_PROFILE STREQUAL "2vcpu_smp" AND
+     NOT ZVISOR_GUEST_EXTRA_CONFIGS MATCHES "CONFIG_TICKET_SPINLOCKS=")
+    list(APPEND _extra_cfg_list "CONFIG_TICKET_SPINLOCKS=y")
+  endif()
+
   set(_watch_inputs)
   if("${ZVISOR_GUEST_PROFILE}" STREQUAL "1vcpu_48m")
     set(_host_overlay "${_mod_dir}/dts/common/host_vm0_1vcpu_48m_uart")

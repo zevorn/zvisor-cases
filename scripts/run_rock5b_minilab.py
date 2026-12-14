@@ -1069,6 +1069,26 @@ def serve_preview(preview_dir: Path, port: int) -> None:
         server.server_close()
 
 
+def validate_checkpoint(meta: dict, report: dict, manifest: dict, board_id: str, build_url: str) -> None:
+    if manifest.get("run_url") != build_url or meta.get("board_id") != board_id:
+        raise ValueError("Checkpoint board or source build does not match")
+    if report["environment"]["board_id"] != board_id:
+        raise ValueError("Twister board does not match")
+    for field in ("zephyr_sha", "repo_sha", "board"):
+        if not manifest.get(field) or meta.get(field) != manifest[field]:
+            raise ValueError(f"Checkpoint {field} does not match the bundle")
+    if report["environment"]["zephyr_sha"] != manifest["zephyr_sha"]:
+        raise ValueError("Twister revision does not match")
+    completed = [ts["name"] for ts in report["testsuites"]]
+    expected = [case["name"] for case in manifest["cases"]]
+    if not completed or completed != expected[:len(completed)]:
+        raise ValueError("Checkpoint does not match the ordered full run")
+    if len(completed) != meta["summary"]["total"]:
+        raise ValueError("Incomplete checkpoint")
+    if len(completed) == len(expected):
+        raise ValueError("Run already complete, publish its artifact instead")
+
+
 def main() -> None:
     repo_dir = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(
@@ -1119,6 +1139,7 @@ def main() -> None:
     parser.add_argument("--suites", nargs="*", default=None, help="Optional suite name filter (e.g. smoke arch kernel)")
     parser.add_argument("--cases", nargs="*", default=None, help="Optional case name or glob filter")
     parser.add_argument("--resume", action="store_true", help="Skip cases already present in out-dir/twister.json")
+    parser.add_argument("--resume-build-url", help="Require a full checkpoint matching this build URL")
     parser.add_argument("--sync-every", type=int, default=0, help="Checkpoint and optionally push results every N cases")
     parser.add_argument("--merge-remote", action="store_true", help="Merge results into existing hw-results rock5b/twister.json instead of replacing")
     parser.add_argument("--run-url", default="", help="Optional CI run URL to record in meta.json")
@@ -1178,9 +1199,17 @@ def main() -> None:
 
     testsuites: list[dict] = []
     done_names: set[str] = set()
+    if args.resume_build_url:
+        if not args.resume or args.suites or args.cases:
+            parser.error("--resume-build-url requires --resume without case or suite filters")
+        if not twister_json.is_file():
+            raise FileNotFoundError(twister_json)
     if args.resume and twister_json.is_file():
         try:
             prev = json.loads(twister_json.read_text(encoding="utf-8"))
+            if args.resume_build_url:
+                meta = json.loads(meta_json.read_text(encoding="utf-8"))
+                validate_checkpoint(meta, prev, manifest, args.board_id, args.resume_build_url)
             for ts in prev.get("testsuites") or []:
                 nm = ts.get("name")
                 if nm:
@@ -1188,6 +1217,8 @@ def main() -> None:
                     done_names.add(nm)
             print(f"Resuming: loaded {len(done_names)} completed cases from {twister_json}", flush=True)
         except Exception as exc:
+            if args.resume_build_url:
+                raise
             print(f"WARNING: Could not read {twister_json} for --resume: {exc}", file=sys.stderr)
 
     def write_outputs() -> dict:

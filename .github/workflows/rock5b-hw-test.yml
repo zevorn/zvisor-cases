@@ -12,6 +12,10 @@ on:
         description: Expected SHA-256 from the source build
         type: string
         required: false
+      resume_run_id:
+        description: Resume an interrupted full run on the same board and build
+        type: string
+        required: false
       source:
         description: Binary source ("release" = latest rock5b-latest release, "build" = fresh cloud build for selected suites/cases)
         type: choice
@@ -124,8 +128,30 @@ jobs:
     permissions:
       actions: read
       contents: read
-    timeout-minutes: 720
+    timeout-minutes: 1440
     steps:
+      # Checkout cleans ignored paths, including the previous run's results.
+      - name: Preserve the requested checkpoint before checkout
+        if: inputs.resume_run_id != ''
+        env:
+          PRIOR_ID: ${{ inputs.resume_run_id }}
+          BUILD_ID: ${{ inputs.build_run_id }}
+          BUNDLE_SHA256: ${{ inputs.bundle_sha256 }}
+          FULL_RUN: ${{ inputs.source == 'release' && inputs.suites == '' && inputs.cases == '' }}
+        run: |
+          set -euo pipefail
+          [[ "$FULL_RUN" == true && "$PRIOR_ID" =~ ^[0-9]+$ && "$BUILD_ID" =~ ^[0-9]+$ ]]
+          [[ "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          prior_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$PRIOR_ID"
+          checkpoint="$HOME/.cache/zvisor-cases/checkpoints/$PRIOR_ID"
+          if [[ -f rock5b-results/meta.json ]] &&
+              jq -e --arg url "$prior_url" '.run_url == $url' rock5b-results/meta.json >/dev/null; then
+            mkdir -p "$checkpoint"
+            cp -a rock5b-results/. "$checkpoint/"
+          fi
+          jq -e --arg url "$prior_url" '.run_url == $url' "$checkpoint/meta.json" >/dev/null
+          test -s "$checkpoint/twister.json"
+
       - name: Checkout zvisor-cases
         uses: actions/checkout@v4
         with:
@@ -153,6 +179,7 @@ jobs:
         env:
           BUILD_ID: ${{ inputs.build_run_id }}
           BUNDLE_SHA256: ${{ inputs.bundle_sha256 }}
+          RESUME_ID: ${{ inputs.resume_run_id }}
           INPUT_SOURCE: ${{ inputs.source || 'release' }}
           INPUT_SUITES: ${{ inputs.suites || '' }}
           INPUT_CASES: ${{ inputs.cases || '' }}
@@ -171,6 +198,11 @@ jobs:
 
           if [[ -n "$BUILD_ID" ]]; then
             [[ "$BUILD_ID" =~ ^[0-9]+$ && "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          fi
+          if [[ -n "$RESUME_ID" ]]; then
+            mkdir -p rock5b-results
+            cp -a "$HOME/.cache/zvisor-cases/checkpoints/$RESUME_ID/." rock5b-results/
+            ARGS+=(--resume --resume-build-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BUILD_ID")
           fi
           bundle=.work-ci-bundle/zvisor-rock5b-bundle.tar.gz
           if [[ "$INPUT_SOURCE" == build ]]; then

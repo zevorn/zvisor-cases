@@ -108,6 +108,12 @@ just local-hw-case "zvisor.arch.arm64.irq_affinity" arch
 just local-hw-suite "smoke arch"
 ```
 
+## 实机超时与续跑
+
+实机任务的总时限为 24 小时。每 25 项保存一次进度，收到终止信号后也会尝试保存。已经启动的任务沿用启动时的时限。
+
+如果全量任务中断，在同一台 Runner 上手动启动 `rock5b-hw-test.yml`，填写原实机任务的 `resume_run_id`、原构建的 `build_run_id` 和镜像包的 `bundle_sha256`。选择 `source=release`，清空用例筛选并关闭 `merge_results`。工作流在检出代码前保留原结果。脚本核对构建、板卡、版本和用例顺序，保留已记录的通过和失败项，从下一项继续。检查点缺失或不匹配时会停止，避免从头重跑。
+
 ## 定时任务时间表
 
 | Workflow | 调度时间（UTC） | 北京时间（UTC+8） | 作用 |

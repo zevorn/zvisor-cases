@@ -14,12 +14,14 @@ except ImportError:
 try:
     from extract_benchmarks import (
         extract_benchmarks,
+        is_benchmark_case,
         load_optional_json,
         update_benchmarks_history,
     )
 except ImportError:
     from scripts.extract_benchmarks import (
         extract_benchmarks,
+        is_benchmark_case,
         load_optional_json,
         update_benchmarks_history,
     )
@@ -886,9 +888,14 @@ const state = {
   platform: "",
   benchPlat: "",
   benchCat: "",
+  benchSuiteGroup: "",
   benchQ: "",
   benchScope: "key",
   benchTrendKey: "median_overhead_pct",
+  benchCaseSuite: "",
+  benchCaseStatus: "",
+  benchCaseQ: "",
+  benchCasePage: 1,
   page: 1,
   selectedIdx: -1,
   filtered: []
@@ -1342,11 +1349,17 @@ function renderCaseRows() {
 
 function renderCaseDetail(plat, name) {
   const l = t();
-  const c = state.latest.cases.find(item => item.platform === plat && item.name === name);
+  let c = state.latest.cases.find(item => item.platform === plat && item.name === name);
+  let fromBench = false;
+  if (!c && state.bench && Array.isArray(state.bench.cases)) {
+    c = state.bench.cases.find(item => item.platform === plat && item.name === name);
+    if (c) fromBench = true;
+  }
+  const backHash = fromBench ? "#/benchmarks" : "#/";
   const app = document.getElementById("app");
   if (!c) {
     app.innerHTML = `
-      <div class="nav"><a href="#/">${l.backToList}</a></div>
+      <div class="nav"><a href="${backHash}">${l.backToList}</a></div>
       <div class="empty">${l.notFound}</div>
     `;
     return;
@@ -1405,7 +1418,7 @@ function renderCaseDetail(plat, name) {
     : "";
 
   app.innerHTML = `
-    <div class="nav"><a href="#/" id="back-link">${l.backToList}</a></div>
+    <div class="nav"><a href="${backHash}" id="back-link">${l.backToList}</a></div>
     <div class="detail-title">${esc(c.name)}</div>
     <div class="kv">
       ${rows.map(([k, v]) => `<div class="label">${k}</div><div>${v}</div>`).join("")}
@@ -1662,11 +1675,19 @@ function renderBenchmarksView() {
   ];
   const allMetrics = pdata.metrics || [];
   const catCounts = {};
-  for (const m of allMetrics) catCounts[m.category] = (catCounts[m.category] || 0) + 1;
+  const sgCounts = {};
+  for (const m of allMetrics) {
+    catCounts[m.category] = (catCounts[m.category] || 0) + 1;
+    if (m.suite_group) sgCounts[m.suite_group] = (sgCounts[m.suite_group] || 0) + 1;
+  }
   const catOpts = catMeta
     .filter(([cid]) => cid === "" || (catCounts[cid] || 0) > 0)
     .map(([cid, clbl]) => `<option value="${esc(cid)}"${state.benchCat === cid ? " selected" : ""}>${esc(clbl)}</option>`)
     .join("");
+  const sgOpts = `<option value="">${esc(l.allSuites)}</option>` +
+    Object.keys(sgCounts).sort().map(sg =>
+      `<option value="${esc(sg)}"${state.benchSuiteGroup === sg ? " selected" : ""}>${esc(sg)} (${sgCounts[sg]})</option>`
+    ).join("");
 
   const scopeOpts = [
     ["key", state.lang === "zh" ? "关键指标" : "Key Metrics"],
@@ -1675,6 +1696,90 @@ function renderBenchmarksView() {
     ["warn", "warn"],
     ["regress", "regress"]
   ].map(([sv, sl]) => `<option value="${esc(sv)}"${state.benchScope === sv ? " selected" : ""}>${esc(sl)}</option>`).join("");
+
+  const benchCasesAll = (Array.isArray(b.cases) ? b.cases : []).filter(
+    c => !state.benchPlat || c.platform === state.benchPlat
+  );
+  const bcStats = computeViewStats(benchCasesAll);
+  const bcSuites = Object.entries(bcStats.bySuite).sort((a, b2) => a[0].localeCompare(b2[0]));
+  const bcSuiteRows = bcSuites.map(([sname, st]) => {
+    const sr = st.total ? (100 * st.passed / st.total).toFixed(1) : "0.0";
+    const wp = st.total ? (100 * st.passed / st.total) : 0;
+    const wf = st.total ? (100 * st.failed / st.total) : 0;
+    const we = st.total ? (100 * st.error / st.total) : 0;
+    const selCls = state.benchCaseSuite === sname ? "selected" : "";
+    return `<tr class="${selCls}" data-bc-suite="${esc(sname)}">
+      <td>${esc(sname)}</td>
+      <td class="num">${st.total}</td>
+      <td class="num c-passed">${st.passed}</td>
+      <td class="num c-failed">${st.failed}</td>
+      <td class="num c-error">${st.error}</td>
+      <td class="num c-skip">${st.not_run}</td>
+      <td class="num">${sr}%</td>
+      <td><div class="bar"><div class="bar-p" style="width:${wp}%"></div><div class="bar-f" style="width:${wf}%"></div><div class="bar-e" style="width:${we}%"></div></div></td>
+    </tr>`;
+  }).join("");
+  const bcSuiteOpts = `<option value="">${esc(l.allSuites)}</option>` +
+    bcSuites.map(([sk]) => `<option value="${esc(sk)}"${state.benchCaseSuite === sk ? " selected" : ""}>${esc(sk)}</option>`).join("");
+  const benchCasesSectionHtml = benchCasesAll.length ? `
+    <div class="section">
+      <div class="section-head">
+        <span>${state.lang === "zh" ? "实机性能测试套" : "Hardware Benchmark Suites"}</span>
+        <span class="section-meta">${bcStats.summary.passed}/${bcStats.summary.total}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${l.thSuite}</th>
+              <th class="num">${l.thTotal}</th>
+              <th class="num">${l.thPassed}</th>
+              <th class="num">${l.thFailed}</th>
+              <th class="num">${l.thError}</th>
+              <th class="num">${l.thNotRun}</th>
+              <th class="num">${l.thRate}</th>
+              <th>${l.thDist}</th>
+            </tr>
+          </thead>
+          <tbody id="bc-suite-tbody">${bcSuiteRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>${state.lang === "zh" ? "实机性能用例" : "Hardware Benchmark Cases"}</span>
+        <span class="section-meta" id="bc-case-count"></span>
+      </div>
+      <div class="controls">
+        <select id="bc-suite">${bcSuiteOpts}</select>
+        <select id="bc-status">
+          <option value="">${esc(l.allStatuses)}</option>
+          <option value="passed"${state.benchCaseStatus === "passed" ? " selected" : ""}>passed</option>
+          <option value="failed"${state.benchCaseStatus === "failed" ? " selected" : ""}>failed</option>
+          <option value="error"${state.benchCaseStatus === "error" ? " selected" : ""}>error</option>
+        </select>
+        <input id="bc-q" type="search" placeholder="${esc(l.searchPlaceholder)}" value="${esc(state.benchCaseQ)}" />
+        <button id="bc-clear" type="button">${l.clearBtn}</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${l.thCase}</th>
+              <th>${l.thSuite}</th>
+              <th>${l.thPlatform}</th>
+              <th class="num">${l.thTime}</th>
+              <th>${l.thStatus}</th>
+              <th>${l.thReason}</th>
+            </tr>
+          </thead>
+          <tbody id="bc-case-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="bc-pagination"></div>
+    </div>
+  ` : "";
 
   const todayDate = (b.run_date || "").slice(5) || (state.lang === "zh" ? "今日" : "Today");
   const yest = getYesterdaySnap(state.benchPlat);
@@ -1706,13 +1811,16 @@ function renderBenchmarksView() {
         <input id="bench-q" type="search" placeholder="${esc(l.searchPlaceholder)}" value="${esc(state.benchQ)}" />
         <select id="bench-plat">${platOpts}</select>
         <select id="bench-cat">${catOpts}</select>
+        <select id="bench-suite">${sgOpts}</select>
         <select id="bench-scope">${scopeOpts}</select>
         <button id="bench-clear" type="button">${l.clearBtn}</button>
       </div>
       <div class="hbar-list" id="bench-bars"></div>
     </div>
 
-    ${buildFooterHtml(state.latest)}
+    ${benchCasesSectionHtml}
+
+    ${buildFooterHtml(b.summary ? b : state.latest)}
   `;
 
   document.getElementById("bench-trend-sel").addEventListener("change", e => {
@@ -1723,10 +1831,19 @@ function renderBenchmarksView() {
   document.getElementById("bench-plat").addEventListener("change", e => {
     state.benchPlat = e.target.value;
     state.benchCat = "";
+    state.benchSuiteGroup = "";
     renderBenchmarksView();
   });
   document.getElementById("bench-cat").addEventListener("change", e => {
     state.benchCat = e.target.value;
+    renderBenchRows();
+  });
+  document.getElementById("bench-suite").addEventListener("change", e => {
+    state.benchSuiteGroup = e.target.value;
+    if (state.benchSuiteGroup && state.benchScope === "key") {
+      state.benchScope = "all";
+      document.getElementById("bench-scope").value = "all";
+    }
     renderBenchRows();
   });
   document.getElementById("bench-scope").addEventListener("change", e => {
@@ -1739,12 +1856,126 @@ function renderBenchmarksView() {
   });
   document.getElementById("bench-clear").addEventListener("click", () => {
     state.benchCat = "";
+    state.benchSuiteGroup = "";
     state.benchQ = "";
     state.benchScope = "key";
     renderBenchmarksView();
   });
 
+  if (benchCasesAll.length) {
+    document.getElementById("bc-suite-tbody").querySelectorAll("tr").forEach(tr => {
+      tr.addEventListener("click", () => {
+        const clicked = tr.getAttribute("data-bc-suite");
+        state.benchCaseSuite = state.benchCaseSuite === clicked ? "" : clicked;
+        state.benchCasePage = 1;
+        document.getElementById("bc-suite").value = state.benchCaseSuite;
+        document.getElementById("bc-suite-tbody").querySelectorAll("tr").forEach(r => {
+          r.classList.toggle("selected", r.getAttribute("data-bc-suite") === state.benchCaseSuite);
+        });
+        renderBenchCaseRows();
+      });
+    });
+    document.getElementById("bc-suite").addEventListener("change", e => {
+      state.benchCaseSuite = e.target.value;
+      state.benchCasePage = 1;
+      document.getElementById("bc-suite-tbody").querySelectorAll("tr").forEach(r => {
+        r.classList.toggle("selected", r.getAttribute("data-bc-suite") === state.benchCaseSuite);
+      });
+      renderBenchCaseRows();
+    });
+    document.getElementById("bc-status").addEventListener("change", e => {
+      state.benchCaseStatus = e.target.value;
+      state.benchCasePage = 1;
+      renderBenchCaseRows();
+    });
+    document.getElementById("bc-q").addEventListener("input", e => {
+      state.benchCaseQ = e.target.value;
+      state.benchCasePage = 1;
+      renderBenchCaseRows();
+    });
+    document.getElementById("bc-clear").addEventListener("click", () => {
+      state.benchCaseSuite = "";
+      state.benchCaseStatus = "";
+      state.benchCaseQ = "";
+      state.benchCasePage = 1;
+      document.getElementById("bc-suite").value = "";
+      document.getElementById("bc-status").value = "";
+      document.getElementById("bc-q").value = "";
+      document.getElementById("bc-suite-tbody").querySelectorAll("tr").forEach(r => r.classList.remove("selected"));
+      renderBenchCaseRows();
+    });
+    renderBenchCaseRows();
+  }
+
   renderBenchRows();
+}
+
+function renderBenchCaseRows() {
+  const l = t();
+  const b = state.bench;
+  const all = (b && Array.isArray(b.cases) ? b.cases : []).filter(
+    c => !state.benchPlat || c.platform === state.benchPlat
+  );
+  const q = state.benchCaseQ.trim().toLowerCase();
+  const filtered = all.filter(c => {
+    if (state.benchCaseSuite && c.suite !== state.benchCaseSuite) return false;
+    if (state.benchCaseStatus && c.status !== state.benchCaseStatus) return false;
+    if (q) {
+      const hay = `${c.name} ${c.suite} ${c.reason || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  state.benchCasePage = Math.min(Math.max(1, state.benchCasePage), pages);
+  const start = (state.benchCasePage - 1) * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+
+  const cntEl = document.getElementById("bc-case-count");
+  if (cntEl) cntEl.textContent = `${total} / ${all.length}`;
+
+  const tbody = document.getElementById("bc-case-tbody");
+  if (!tbody) return;
+  if (!slice.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${l.emptyCases}</td></tr>`;
+  } else {
+    tbody.innerHTML = slice.map(c => {
+      const scls = c.status.replace(/\s+/g, "_");
+      const dur = c.execution_time ? Number(c.execution_time).toFixed(2) : "-";
+      return `<tr data-plat="${esc(c.platform)}" data-name="${esc(c.name)}">
+        <td class="case-name">${esc(c.name)}</td>
+        <td>${esc(c.suite)}</td>
+        <td>${esc(c.platform)}</td>
+        <td class="num">${dur}</td>
+        <td><span class="status-badge status-${esc(scls)}">${esc(c.status)}</span></td>
+        <td class="reason">${esc(c.reason || "")}</td>
+      </tr>`;
+    }).join("");
+    tbody.querySelectorAll("tr").forEach(tr => {
+      tr.addEventListener("click", () => {
+        const plat = tr.getAttribute("data-plat");
+        const name = tr.getAttribute("data-name");
+        window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
+      });
+    });
+  }
+
+  const pag = document.getElementById("bc-pagination");
+  if (pag) {
+    pag.innerHTML = `
+      <button id="bc-pg-first" type="button" ${state.benchCasePage <= 1 ? "disabled" : ""}>${l.first}</button>
+      <button id="bc-pg-prev" type="button" ${state.benchCasePage <= 1 ? "disabled" : ""}>${l.prev}</button>
+      <span>${l.pageOf(state.benchCasePage, pages, total)}</span>
+      <button id="bc-pg-next" type="button" ${state.benchCasePage >= pages ? "disabled" : ""}>${l.next}</button>
+      <button id="bc-pg-last" type="button" ${state.benchCasePage >= pages ? "disabled" : ""}>${l.last}</button>
+    `;
+    document.getElementById("bc-pg-first").addEventListener("click", () => { state.benchCasePage = 1; renderBenchCaseRows(); });
+    document.getElementById("bc-pg-prev").addEventListener("click", () => { state.benchCasePage--; renderBenchCaseRows(); });
+    document.getElementById("bc-pg-next").addEventListener("click", () => { state.benchCasePage++; renderBenchCaseRows(); });
+    document.getElementById("bc-pg-last").addEventListener("click", () => { state.benchCasePage = pages; renderBenchCaseRows(); });
+  }
 }
 
 function renderBenchRows() {
@@ -1762,6 +1993,7 @@ function renderBenchRows() {
     if (state.benchScope === "key" && !m.is_key) return false;
     if (["ok", "warn", "regress"].includes(state.benchScope) && m.status !== state.benchScope) return false;
     if (state.benchCat && m.category !== state.benchCat) return false;
+    if (state.benchSuiteGroup && m.suite_group !== state.benchSuiteGroup) return false;
     if (q) {
       const sl = BENCH_SHORT_LABELS[m.metric];
       const hay = `${m.metric} ${m.label} ${sl ? sl.zh + " " + sl.en : ""} ${m.suite_group}`.toLowerCase();
@@ -1899,14 +2131,15 @@ document.addEventListener("keydown", e => {
     if (inInput) {
       e.target.blur();
     } else if (window.location.hash.startsWith("#/case/")) {
-      window.location.hash = "#/";
+      const back = document.getElementById("back-link");
+      window.location.hash = (back && back.getAttribute("href")) || "#/";
     }
     return;
   }
   if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
 
   if (e.key === "/") {
-    const q = document.getElementById("q");
+    const q = document.getElementById("q") || document.getElementById("bench-q");
     if (q) {
       e.preventDefault();
       q.focus();
@@ -1916,7 +2149,8 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "q" && window.location.hash.startsWith("#/case/")) {
     e.preventDefault();
-    window.location.hash = "#/";
+    const back = document.getElementById("back-link");
+    window.location.hash = (back && back.getAttribute("href")) || "#/";
     return;
   }
   const tbody = document.getElementById("case-tbody");
@@ -2037,6 +2271,37 @@ def normalize_platform(raw_plat: str) -> str:
     return raw
 
 
+def is_qemu_platform(plat: str) -> bool:
+    return "qemu" in (plat or "").lower()
+
+
+def normalize_case_record(case: dict) -> dict:
+    norm = dict(case)
+    norm["platform"] = normalize_platform(norm.get("platform", ""))
+    name = norm.get("name", "")
+    suite = norm.get("suite", "")
+    if name.startswith("el1.benchmark.") and suite == "el2_benchmarks":
+        norm["suite"] = "el1_benchmarks"
+    elif name.startswith("el1.zvisor_bench.") and suite == "el2_zvisor_bench":
+        norm["suite"] = "el1_zvisor_bench"
+    return norm
+
+
+def split_functional_and_benchmark_cases(cases: list[dict]) -> tuple[list[dict], list[dict]]:
+    functional: list[dict] = []
+    benchmarks: list[dict] = []
+    for raw in cases:
+        c = normalize_case_record(raw)
+        if is_benchmark_case(c.get("suite", ""), c.get("name", "")):
+            # Benchmarks are strictly hardware-only; drop any QEMU benchmark entries.
+            if is_qemu_platform(c.get("platform", "")):
+                continue
+            benchmarks.append(c)
+        else:
+            functional.append(c)
+    return functional, benchmarks
+
+
 def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = None) -> list[dict]:
     dedup: dict[tuple[str, str], dict] = {}
     for jp in json_paths:
@@ -2113,15 +2378,15 @@ def merge_cases(
     incoming_cases: list[dict],
     replace_incoming_platforms: bool = True,
 ) -> list[dict]:
-    incoming_plats = {c["platform"] for c in incoming_cases}
+    incoming_norm = [normalize_case_record(c) for c in incoming_cases]
+    incoming_plats = {c["platform"] for c in incoming_norm}
     dedup: dict[tuple[str, str], dict] = {}
     for c in base_cases:
-        norm = dict(c)
-        norm["platform"] = normalize_platform(norm.get("platform", ""))
+        norm = normalize_case_record(c)
         if replace_incoming_platforms and norm["platform"] in incoming_plats:
             continue
         dedup[(norm["name"], norm["platform"])] = norm
-    for c in incoming_cases:
+    for c in incoming_norm:
         dedup[(c["name"], c["platform"])] = c
     return sorted(
         dedup.values(),
@@ -2261,6 +2526,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--twister-jsons", nargs="+", type=Path, default=None)
     parser.add_argument("--reuse-latest", type=Path, default=None)
+    parser.add_argument("--reuse-benchmarks-latest", type=Path, default=None)
     parser.add_argument("--merge-twister-jsons", nargs="+", type=Path, default=None)
     parser.add_argument("--logs-jsons", nargs="+", type=Path, default=None)
     parser.add_argument("--reuse-logs-tar", type=Path, default=None)
@@ -2313,25 +2579,49 @@ def main() -> None:
     default_utc = now_utc.strftime("%Y-%m-%d %H:%M UTC")
     default_cst = now_cst.strftime("%Y-%m-%d %H:%M UTC+8")
 
+    prev_bench_cases: list[dict] = []
+    if args.reuse_benchmarks_latest and args.reuse_benchmarks_latest.is_file():
+        try:
+            prev_bdoc = json.loads(args.reuse_benchmarks_latest.read_text(encoding="utf-8"))
+            _, prev_bench_cases = split_functional_and_benchmark_cases(prev_bdoc.get("cases") or [])
+        except Exception:
+            prev_bench_cases = []
+
     if has_reuse and args.reuse_latest is not None:
         prev = json.loads(args.reuse_latest.read_text(encoding="utf-8"))
-        base_cases = prev.get("cases") or []
-        incoming_cases = load_twister_cases(merge_paths, extra_case_meta=hw_meta) if merge_paths else []
-        cases = merge_cases(
-            base_cases,
-            incoming_cases,
-            replace_incoming_platforms=not args.merge_cases,
+        base_func, migrated_bench = split_functional_and_benchmark_cases(prev.get("cases") or [])
+        base_bench = merge_cases(migrated_bench, prev_bench_cases, replace_incoming_platforms=False)
+        raw_incoming = load_twister_cases(merge_paths, extra_case_meta=hw_meta) if merge_paths else []
+        inc_func, inc_bench = split_functional_and_benchmark_cases(raw_incoming)
+        functional_cases = (
+            merge_cases(base_func, inc_func, replace_incoming_platforms=not args.merge_cases)
+            if inc_func
+            else base_func
         )
-        has_fresh = bool(incoming_cases)
+        benchmark_cases = (
+            merge_cases(base_bench, inc_bench, replace_incoming_platforms=not args.merge_cases)
+            if inc_bench
+            else base_bench
+        )
+        has_fresh_func = bool(inc_func)
+        has_fresh_bench = bool(inc_bench)
         latest = build_latest_payload(
-            cases=cases,
-            run_date=hw_meta.get("run_date") or (default_date if has_fresh else prev.get("run_date")) or default_date,
-            generated_at_utc=hw_meta.get("generated_at_utc") or (default_utc if has_fresh else prev.get("generated_at_utc")) or default_utc,
-            generated_at_cst=hw_meta.get("generated_at_cst") or (default_cst if has_fresh else prev.get("generated_at_cst")) or default_cst,
-            zephyr_sha=hw_meta.get("zephyr_sha") or prev.get("zephyr_sha") or args.zephyr_sha,
-            repo_sha=hw_meta.get("repo_sha") or prev.get("repo_sha") or args.repo_sha,
-            run_url=hw_meta.get("run_url") or prev.get("run_url") or args.run_url,
+            cases=functional_cases,
+            run_date=hw_meta.get("run_date") if (has_fresh_func and hw_meta.get("run_date")) else (default_date if has_fresh_func else prev.get("run_date")) or default_date,
+            generated_at_utc=hw_meta.get("generated_at_utc") if (has_fresh_func and hw_meta.get("generated_at_utc")) else (default_utc if has_fresh_func else prev.get("generated_at_utc")) or default_utc,
+            generated_at_cst=hw_meta.get("generated_at_cst") if (has_fresh_func and hw_meta.get("generated_at_cst")) else (default_cst if has_fresh_func else prev.get("generated_at_cst")) or default_cst,
+            zephyr_sha=(hw_meta.get("zephyr_sha") if has_fresh_func else None) or prev.get("zephyr_sha") or args.zephyr_sha,
+            repo_sha=(hw_meta.get("repo_sha") if has_fresh_func else None) or prev.get("repo_sha") or args.repo_sha,
+            run_url=(hw_meta.get("run_url") if has_fresh_func else None) or prev.get("run_url") or args.run_url,
         )
+        bench_meta = {
+            "run_date": (hw_meta.get("run_date") if has_fresh_bench else None) or (default_date if has_fresh_bench else latest.get("run_date")) or default_date,
+            "generated_at_utc": (hw_meta.get("generated_at_utc") if has_fresh_bench else None) or (default_utc if has_fresh_bench else latest.get("generated_at_utc")) or default_utc,
+            "generated_at_cst": (hw_meta.get("generated_at_cst") if has_fresh_bench else None) or (default_cst if has_fresh_bench else latest.get("generated_at_cst")) or default_cst,
+            "zephyr_sha": (hw_meta.get("zephyr_sha") if has_fresh_bench else None) or latest.get("zephyr_sha") or args.zephyr_sha,
+            "repo_sha": (hw_meta.get("repo_sha") if has_fresh_bench else None) or latest.get("repo_sha") or args.repo_sha,
+            "run_url": (hw_meta.get("run_url") if has_fresh_bench else None) or latest.get("run_url") or args.run_url,
+        }
         history: list[dict] = []
         if args.history_in and args.history_in.is_file():
             try:
@@ -2341,46 +2631,63 @@ def main() -> None:
             except Exception:
                 history = []
     else:
-        base_cases = load_twister_cases(args.twister_jsons or [])
+        raw_base = load_twister_cases(args.twister_jsons or [])
+        base_func, base_bench = split_functional_and_benchmark_cases(raw_base)
+        migrated_bench: list[dict] = []
         if args.preserve_other_platforms and args.preserve_other_platforms.is_file():
             try:
                 prev_doc = json.loads(args.preserve_other_platforms.read_text(encoding="utf-8"))
-                base_plats = {c["platform"] for c in base_cases}
-                base_has_qemu = any("qemu" in p.lower() for p in base_plats)
+                prev_func, migrated_bench = split_functional_and_benchmark_cases(prev_doc.get("cases") or [])
+                base_plats = {c["platform"] for c in base_func}
+                base_has_qemu = any(is_qemu_platform(p) for p in base_plats)
                 preserved = []
-                for c in prev_doc.get("cases") or []:
-                    norm = dict(c)
-                    norm["platform"] = normalize_platform(norm.get("platform", ""))
+                for norm in prev_func:
                     if norm["platform"] in base_plats:
                         continue
-                    if base_has_qemu and "qemu" in norm["platform"].lower():
+                    if base_has_qemu and is_qemu_platform(norm["platform"]):
                         continue
                     preserved.append(norm)
-                base_cases = preserved + base_cases
+                base_func = preserved + base_func
             except Exception:
                 pass
-        incoming_cases = load_twister_cases(merge_paths, extra_case_meta=hw_meta) if merge_paths else []
-        cases = merge_cases(
-            base_cases,
-            incoming_cases,
-            replace_incoming_platforms=not args.merge_cases,
+        base_bench = merge_cases(migrated_bench, merge_cases(prev_bench_cases, base_bench, replace_incoming_platforms=False), replace_incoming_platforms=False)
+        raw_incoming = load_twister_cases(merge_paths, extra_case_meta=hw_meta) if merge_paths else []
+        inc_func, inc_bench = split_functional_and_benchmark_cases(raw_incoming)
+        functional_cases = (
+            merge_cases(base_func, inc_func, replace_incoming_platforms=not args.merge_cases)
+            if inc_func
+            else base_func
+        )
+        benchmark_cases = (
+            merge_cases(base_bench, inc_bench, replace_incoming_platforms=not args.merge_cases)
+            if inc_bench
+            else base_bench
         )
         latest = build_latest_payload(
-            cases=cases,
-            run_date=hw_meta.get("run_date") if (not base_cases and hw_meta.get("run_date")) else default_date,
-            generated_at_utc=hw_meta.get("generated_at_utc") if (not base_cases and hw_meta.get("generated_at_utc")) else default_utc,
-            generated_at_cst=hw_meta.get("generated_at_cst") if (not base_cases and hw_meta.get("generated_at_cst")) else default_cst,
-            zephyr_sha=hw_meta.get("zephyr_sha") if (not base_cases and hw_meta.get("zephyr_sha")) else args.zephyr_sha,
-            repo_sha=hw_meta.get("repo_sha") if (not base_cases and hw_meta.get("repo_sha")) else args.repo_sha,
-            run_url=hw_meta.get("run_url") if (not base_cases and hw_meta.get("run_url")) else args.run_url,
+            cases=functional_cases,
+            run_date=hw_meta.get("run_date") if (not base_func and hw_meta.get("run_date")) else default_date,
+            generated_at_utc=hw_meta.get("generated_at_utc") if (not base_func and hw_meta.get("generated_at_utc")) else default_utc,
+            generated_at_cst=hw_meta.get("generated_at_cst") if (not base_func and hw_meta.get("generated_at_cst")) else default_cst,
+            zephyr_sha=hw_meta.get("zephyr_sha") if (not base_func and hw_meta.get("zephyr_sha")) else args.zephyr_sha,
+            repo_sha=hw_meta.get("repo_sha") if (not base_func and hw_meta.get("repo_sha")) else args.repo_sha,
+            run_url=hw_meta.get("run_url") if (not base_func and hw_meta.get("run_url")) else args.run_url,
         )
+        bench_meta = {
+            "run_date": hw_meta.get("run_date") or latest.get("run_date") or default_date,
+            "generated_at_utc": hw_meta.get("generated_at_utc") or latest.get("generated_at_utc") or default_utc,
+            "generated_at_cst": hw_meta.get("generated_at_cst") or latest.get("generated_at_cst") or default_cst,
+            "zephyr_sha": hw_meta.get("zephyr_sha") or latest.get("zephyr_sha") or args.zephyr_sha,
+            "repo_sha": hw_meta.get("repo_sha") or latest.get("repo_sha") or args.repo_sha,
+            "run_url": hw_meta.get("run_url") or latest.get("run_url") or args.run_url,
+        }
         hist_src = args.history_in or args.hw_history_in
         history = update_history(hist_src, latest)
 
     data_dir = args.out_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     logs_map = load_logs_maps(args.logs_jsons or [])
-    logs_count = materialize_case_logs(cases, args.out_dir, logs_map, args.reuse_logs_tar)
+    all_cases_for_logs = functional_cases + benchmark_cases
+    logs_count = materialize_case_logs(all_cases_for_logs, args.out_dir, logs_map, args.reuse_logs_tar)
 
     default_xen_ref = Path(__file__).resolve().parent.parent / "data" / "xen_reference.json"
     xen_ref_path = args.xen_ref if args.xen_ref is not None else (default_xen_ref if default_xen_ref.is_file() else None)
@@ -2397,21 +2704,34 @@ def main() -> None:
     prov_data = load_optional_json(prov_path)
 
     bench_latest = extract_benchmarks(
-        cases,
+        benchmark_cases,
         logs_dir=args.out_dir,
         logs_map=logs_map,
-        run_date=latest.get("run_date", ""),
-        generated_at_utc=latest.get("generated_at_utc", ""),
-        generated_at_cst=latest.get("generated_at_cst", ""),
-        zephyr_sha=latest.get("zephyr_sha", "unknown"),
-        repo_sha=latest.get("repo_sha", "unknown"),
-        run_url=latest.get("run_url", ""),
+        run_date=bench_meta["run_date"],
+        generated_at_utc=bench_meta["generated_at_utc"],
+        generated_at_cst=bench_meta["generated_at_cst"],
+        zephyr_sha=bench_meta["zephyr_sha"],
+        repo_sha=bench_meta["repo_sha"],
+        run_url=bench_meta["run_url"],
         xen_ref=xen_ref,
         footprint_data=fp_data if isinstance(fp_data, list) else None,
         host_regression_data=hr_data if isinstance(hr_data, dict) else None,
         el2_breakdown_data=bd_data if isinstance(bd_data, dict) else None,
         build_provenance_data=prov_data if isinstance(prov_data, dict) else None,
+        silicon_only=True,
     )
+    bench_cases_payload = build_latest_payload(
+        cases=benchmark_cases,
+        run_date=bench_meta["run_date"],
+        generated_at_utc=bench_meta["generated_at_utc"],
+        generated_at_cst=bench_meta["generated_at_cst"],
+        zephyr_sha=bench_meta["zephyr_sha"],
+        repo_sha=bench_meta["repo_sha"],
+        run_url=bench_meta["run_url"],
+    )
+    bench_latest["summary"] = bench_cases_payload["summary"]
+    bench_latest["by_suite"] = bench_cases_payload["by_suite"]
+    bench_latest["cases"] = benchmark_cases
     bench_history = update_benchmarks_history(args.bench_history_in, bench_latest)
 
     (data_dir / "latest.json").write_text(json.dumps(latest, indent=2), encoding="utf-8")
@@ -2423,12 +2743,14 @@ def main() -> None:
     write_scorecards(latest, history, args.out_dir)
 
     s = latest["summary"]
-    plats = sorted({c["platform"] for c in cases})
+    bs = bench_latest["summary"]
+    plats = sorted({c["platform"] for c in functional_cases})
     b_total = sum((p.get("kpis") or {}).get("total_metrics", 0) for p in (bench_latest.get("platforms") or {}).values())
     print(
         f"Built unified static Pages site in {args.out_dir}: "
-        f"{s['passed']}/{s['total']} passed ({s['pass_rate']}%), "
-        f"platforms={plats}, logs={logs_count}, bench_metrics={b_total}, history entries={len(history)}"
+        f"tests={s['passed']}/{s['total']} ({s['pass_rate']}%), "
+        f"hw_benchmarks={bs['passed']}/{bs['total']} ({b_total} metrics), "
+        f"platforms={plats}, logs={logs_count}, history entries={len(history)}"
     )
 
 

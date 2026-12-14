@@ -86,12 +86,61 @@ PSA_OPS_RE = re.compile(r"^\s*Ops/Sec:\s*([0-9.]+)")
 IPI_AVG_RE = re.compile(r"Average Wake Latency Cycles:\s*([0-9.]+)")
 IPI_MAX_RE = re.compile(r"Maximum Wake Latency Cycles:\s*([0-9.]+)")
 IPI_TRIPS_RE = re.compile(r"Wake Round Trips:\s*([0-9]+)")
+IPI_PREEMPT_TOTAL_RE = re.compile(r"Preemptive Counter Total:\s*([0-9]+)")
+IPI_ISSUED_RE = re.compile(r"Schedule IPIs Issued:\s*([0-9]+)")
+IPI_TOTAL_WORK_RE = re.compile(r"Total Work:\s*([0-9]+)")
 
 # kernel.scheduler lines:
 #   unpend 7 ready 14 switch 7 pend 14 tot 42 (avg 42)
 SCHED_AVG_RE = re.compile(
     r"unpend\s+\d+\s+ready\s+\d+\s+switch\s+\d+\s+pend\s+\d+\s+tot\s+\d+\s+\(avg\s+(\d+)\)"
 )
+# kernel.scheduler_userspace lines:
+#   Swapping  2 threads: 23274489 cyc & 1000000 rounds ->    969 ns per ctx
+SCHED_USER_SWAP_RE = re.compile(
+    r"Swapping\s+(\d+)\s+threads:\s+\d+\s+cyc\s+&\s+\d+\s+rounds\s+->\s+([0-9.]+)\s+ns\s+per\s+ctx"
+)
+# sched_queues / wait_queues REC lines:
+#   REC: sched.add.thread.ReadyQ_tail.avg - Add threads..., avg. : 12 cycles , 500 ns :
+QUEUE_REC_RE = re.compile(
+    r"^\s*REC:\s*([A-Za-z0-9_.+-]+)\s+-\s+(.+?)\s*:\s*([0-9]+)\s+cycles\s*,\s*([0-9]+)\s+ns\s*:"
+)
+# timeout_mgmt lines
+TIMEOUT_STAT_RE = re.compile(
+    r"^\s*(Minimum|Maximum|Average)\s*:\s*[0-9]+\s+cycles\s*\(\s*([0-9]+)\s+nsec\)"
+)
+# posix.threads CSV lines:
+#   k_thread, ALL, 5, 2215656, 1, 443131
+POSIX_THREAD_RATE_RE = re.compile(
+    r"^\s*(k_thread|pthread)\s*,\s*ALL\s*,\s*[0-9.]+\s*,\s*[0-9]+\s*,\s*[0-9]+\s*,\s*([0-9.]+)\s*$"
+)
+# memory_allocators sections
+MEM_ALLOC_HDR_RE = re.compile(r"^\s*([A-Za-z0-9_]+)\s+#{10,}")
+MEM_ALLOC_OP_RE = re.compile(r"^\s*([A-Za-z0-9_]+)\s+={10,}")
+MEM_ALLOC_MEAN_RE = re.compile(r"^\s*Mean\(u\):\s*([0-9.]+)")
+# sys_kernel (kernel.core)
+SYS_KERNEL_CASE_RE = re.compile(r"^\s*TEST CASE:\s*(.+?)\s*$")
+SYS_KERNEL_AVG_RE = re.compile(r"^\s*DETAILS:\s*Average time for 1 iteration:\s*([0-9.]+)\s*nSec")
+# app_kernel (kernel.application)
+APP_KERNEL_MSG_OH_RE = re.compile(r"message overhead:\s*([0-9.]+)\s+nsec/packet")
+APP_KERNEL_PIPE_2048_RE = re.compile(
+    r"^\|\s*2048\|\s*2048\|\s*([0-9.]+)\|\s*([0-9.]+)\|\s*([0-9.]+)\|\s*([0-9.]+)\|\s*([0-9.]+)\|\s*([0-9.]+)\|"
+)
+
+
+def is_benchmark_case(suite: str, name: str = "") -> bool:
+    s = (suite or "").strip()
+    n = (name or "").strip()
+    return (
+        s in BENCHMARK_SUITES
+        or "bench" in s
+        or "zvisor_bench" in n
+        or n.startswith(("benchmark.", "el1.benchmark.", "el2.benchmark.", "zvisor.benchmark."))
+    )
+
+
+def _slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", text.strip().lower()).strip("_")
 
 # CoreMark
 COREMARK_SCORE_RE = re.compile(r"Iterations/Sec\s*:\s*([0-9.]+)")
@@ -764,12 +813,16 @@ def _parse_single_log_metrics(
                 )
                 cur_algo = None
 
-    # 12. Upstream Zephyr ipi_metric
+    # 12. Upstream Zephyr ipi_metric (idle, preemptive, primitive)
     if "IPI-Metric" in clean or "ipi_metric" in canonical_case:
         avgs = [float(m.group(1)) for m in IPI_AVG_RE.finditer(clean)]
         maxs = [float(m.group(1)) for m in IPI_MAX_RE.finditer(clean)]
         trips = [int(m.group(1)) for m in IPI_TRIPS_RE.finditer(clean)]
+        preempts = [int(m.group(1)) for m in IPI_PREEMPT_TOTAL_RE.finditer(clean)]
+        issued = [int(m.group(1)) for m in IPI_ISSUED_RE.finditer(clean)]
+        works = [int(m.group(1)) for m in IPI_TOTAL_WORK_RE.finditer(clean)]
         short_id = canonical_case.replace("benchmark.ipi_metric.", "")
+        is_paired = not short_id.endswith(".7vcpu")
         if avgs:
             add(
                 _metric_rec(
@@ -781,6 +834,7 @@ def _parse_single_log_metrics(
                     better="lower",
                     value=float(statistics.median(avgs[-5:])),
                     max_val=float(max(maxs[-5:])) if maxs else None,
+                    paired_expected=is_paired,
                 )
             )
         if trips:
@@ -793,11 +847,51 @@ def _parse_single_log_metrics(
                     unit="trips/5s",
                     better="higher",
                     value=float(statistics.median(trips[-5:])),
+                    paired_expected=is_paired,
+                )
+            )
+        if preempts:
+            add(
+                _metric_rec(
+                    category="multi_vm_smp",
+                    suite_group="ipi_metric",
+                    metric=f"ipi.{short_id}.preemptive_total",
+                    label=f"IPI {short_id} preemptive ops",
+                    unit="ops/30s",
+                    better="higher",
+                    value=float(statistics.median(preempts[-5:])),
+                    paired_expected=is_paired,
+                )
+            )
+        if issued:
+            add(
+                _metric_rec(
+                    category="multi_vm_smp",
+                    suite_group="ipi_metric",
+                    metric=f"ipi.{short_id}.ipis_issued",
+                    label=f"IPI {short_id} schedule IPIs issued",
+                    unit="ipis/30s",
+                    better="higher",
+                    value=float(statistics.median(issued[-5:])),
+                    paired_expected=is_paired,
+                )
+            )
+        if works and (preempts or issued):
+            add(
+                _metric_rec(
+                    category="multi_vm_smp",
+                    suite_group="ipi_metric",
+                    metric=f"ipi.{short_id}.total_work",
+                    label=f"IPI {short_id} background work",
+                    unit="ops/30s",
+                    better="higher",
+                    value=float(statistics.median(works[-5:])),
+                    paired_expected=is_paired,
                 )
             )
 
-    # 13. Upstream Zephyr kernel.scheduler
-    if "kernel.scheduler" in canonical_case or "sched_queues" in canonical_case:
+    # 13. Upstream Zephyr kernel.scheduler & kernel.scheduler_userspace
+    if "kernel.scheduler" in canonical_case:
         sched_avgs = [int(m.group(1)) for m in SCHED_AVG_RE.finditer(clean)]
         if sched_avgs:
             short_id = canonical_case.replace("benchmark.", "")
@@ -812,6 +906,213 @@ def _parse_single_log_metrics(
                     value=float(sched_avgs[-1]),
                 )
             )
+        for m in SCHED_USER_SWAP_RE.finditer(clean):
+            nthr = m.group(1)
+            ns_val = float(m.group(2))
+            add(
+                _metric_rec(
+                    category="rtos",
+                    suite_group="kernel_sched",
+                    metric=f"sched_userspace.swap_{nthr}_threads",
+                    label=f"Userspace yield swap ({nthr} threads)",
+                    unit="ns",
+                    better="lower",
+                    value=ns_val,
+                )
+            )
+
+    # 14. Upstream Zephyr sched_queues & wait_queues (REC: lines)
+    if "sched_queues" in canonical_case or "wait_queues" in canonical_case:
+        is_waitq = "wait_queues" in canonical_case
+        q_group = "wait_queues" if is_waitq else "sched_queues"
+        variant = canonical_case.split(".")[-1]
+        q_stats: dict[str, dict[str, Any]] = {}
+        for raw in lines:
+            mq = QUEUE_REC_RE.match(raw)
+            if not mq:
+                continue
+            full_key = mq.group(1).strip()
+            desc = mq.group(2).strip()
+            ns_val = float(mq.group(4))
+            parts = full_key.rsplit(".", 1)
+            if len(parts) == 2 and parts[1] in ("min", "max", "avg", "stddev"):
+                base_k, stat_k = parts[0], parts[1]
+                entry = q_stats.setdefault(base_k, {"desc": desc.rsplit(",", 1)[0].strip()})
+                entry[stat_k] = ns_val
+        for base_k, st in q_stats.items():
+            if "avg" not in st:
+                continue
+            add(
+                _metric_rec(
+                    category="rtos",
+                    suite_group=q_group,
+                    metric=f"{q_group}.{variant}.{base_k}",
+                    label=f"{q_group} ({variant}) {st['desc']}",
+                    unit="ns",
+                    better="lower",
+                    value=st["avg"],
+                    min_val=st.get("min"),
+                    max_val=st.get("max"),
+                )
+            )
+
+    # 15. Upstream Zephyr timeout_mgmt
+    if "timeout_mgmt" in canonical_case or "Time Measurements for timeout system" in clean:
+        variant = canonical_case.split(".")[-1] if "." in canonical_case else "simple"
+        cur_title: str | None = None
+        cur_vals: dict[str, float] = {}
+
+        def _flush_timeout() -> None:
+            if cur_title and "Average" in cur_vals:
+                slug = _slugify(cur_title)
+                add(
+                    _metric_rec(
+                        category="rtos",
+                        suite_group="timeout_mgmt",
+                        metric=f"timeout_mgmt.{variant}.{slug}",
+                        label=f"Timeout {cur_title}",
+                        unit="ns",
+                        better="lower",
+                        value=cur_vals["Average"],
+                        min_val=cur_vals.get("Minimum"),
+                        max_val=cur_vals.get("Maximum"),
+                    )
+                )
+
+        expect_title = False
+        for raw in lines:
+            s = raw.strip()
+            if s.startswith("--------"):
+                _flush_timeout()
+                cur_title = None
+                cur_vals = {}
+                expect_title = True
+                continue
+            if expect_title and s and not s.startswith(("Timing results", "Time Measurements", "PROJECT EXECUTION")):
+                cur_title = s
+                expect_title = False
+                continue
+            mt = TIMEOUT_STAT_RE.match(raw)
+            if mt and cur_title:
+                cur_vals[mt.group(1)] = float(mt.group(2))
+        _flush_timeout()
+
+    # 16. Upstream Zephyr posix.threads
+    if "posix.threads" in canonical_case or "rate (threads/s/core)" in clean:
+        for raw in lines:
+            mp = POSIX_THREAD_RATE_RE.match(raw)
+            if mp:
+                api = mp.group(1)
+                rate = float(mp.group(2))
+                add(
+                    _metric_rec(
+                        category="rtos",
+                        suite_group="posix_threads",
+                        metric=f"posix_threads.{api}_rate",
+                        label=f"Thread create/join ({api})",
+                        unit="threads/s",
+                        better="higher",
+                        value=rate,
+                    )
+                )
+
+    # 17. Upstream Zephyr memory_allocators
+    if "memory_allocators" in canonical_case:
+        cur_alloc: str | None = None
+        cur_op: str | None = None
+        for raw in lines:
+            ma = MEM_ALLOC_HDR_RE.match(raw)
+            if ma:
+                cur_alloc = ma.group(1).lower()
+                cur_op = None
+                continue
+            mo = MEM_ALLOC_OP_RE.match(raw)
+            if mo and cur_alloc:
+                cur_op = mo.group(1).lower()
+                continue
+            mm = MEM_ALLOC_MEAN_RE.match(raw)
+            if mm and cur_alloc and cur_op:
+                mean_ns = float(mm.group(1)) * ns_per_tick
+                add(
+                    _metric_rec(
+                        category="mem_io",
+                        suite_group="memory_allocators",
+                        metric=f"mem_alloc.{cur_alloc}.{cur_op}",
+                        label=f"Allocator {cur_alloc} {cur_op}",
+                        unit="ns",
+                        better="lower",
+                        value=mean_ns,
+                    )
+                )
+                cur_op = None
+
+    # 18. Upstream Zephyr kernel.core (sys_kernel)
+    if "kernel.core" in canonical_case or "END TEST CASE" in clean:
+        cur_tc: str | None = None
+        for raw in lines:
+            mc = SYS_KERNEL_CASE_RE.match(raw)
+            if mc:
+                cur_tc = mc.group(1).strip()
+                continue
+            ma = SYS_KERNEL_AVG_RE.match(raw)
+            if ma and cur_tc:
+                slug = _slugify(cur_tc)
+                add(
+                    _metric_rec(
+                        category="rtos",
+                        suite_group="sys_kernel",
+                        metric=f"sys_kernel.{slug}",
+                        label=f"sys_kernel {cur_tc}",
+                        unit="ns",
+                        better="lower",
+                        value=float(ma.group(1)),
+                    )
+                )
+                cur_tc = None
+
+    # 19. Upstream Zephyr kernel.application (app_kernel)
+    if "kernel.application" in canonical_case:
+        variant = canonical_case.replace("benchmark.kernel.application", "").lstrip(".") or "default"
+        m_oh = APP_KERNEL_MSG_OH_RE.search(clean)
+        if m_oh:
+            add(
+                _metric_rec(
+                    category="rtos",
+                    suite_group="app_kernel",
+                    metric=f"app_kernel.{variant}.msg_overhead",
+                    label=f"app_kernel ({variant}) message overhead",
+                    unit="ns",
+                    better="lower",
+                    value=float(m_oh.group(1)),
+                )
+            )
+        for raw in lines:
+            mp = APP_KERNEL_PIPE_2048_RE.match(raw.strip())
+            if mp:
+                # Use big-buf 2048B matching pipe latency (ns) and throughput (MiB/s)
+                add(
+                    _metric_rec(
+                        category="rtos",
+                        suite_group="app_kernel",
+                        metric=f"app_kernel.{variant}.pipe_2048_latency",
+                        label=f"app_kernel ({variant}) pipe 2048B latency",
+                        unit="ns",
+                        better="lower",
+                        value=float(mp.group(3)),
+                    )
+                )
+                add(
+                    _metric_rec(
+                        category="rtos",
+                        suite_group="app_kernel",
+                        metric=f"app_kernel.{variant}.pipe_2048_bw",
+                        label=f"app_kernel ({variant}) pipe 2048B bandwidth",
+                        unit="MiB/s",
+                        better="higher",
+                        value=float(mp.group(6)) / 1024.0,
+                    )
+                )
+                break
 
     return out
 
@@ -822,8 +1123,10 @@ def compute_overhead_pct(
     better: str,
 ) -> float | None:
     """Return normalized overhead % where positive ALWAYS means slower/worse."""
-    if candidate is None or baseline is None or baseline == 0.0:
+    if candidate is None or baseline is None:
         return None
+    if baseline == 0.0:
+        return 0.0 if candidate == 0.0 else None
     if better == "higher":
         # Throughput/score: lower than baseline -> positive overhead
         raw = ((baseline - candidate) / abs(baseline)) * 100.0
@@ -872,8 +1175,9 @@ def extract_benchmarks(
     host_regression_data: dict[str, Any] | None = None,
     el2_breakdown_data: dict[str, Any] | None = None,
     build_provenance_data: dict[str, Any] | None = None,
+    silicon_only: bool = True,
 ) -> dict[str, Any]:
-    """Extract and pair all benchmark metrics across platforms."""
+    """Extract and pair all benchmark metrics across real hardware platforms."""
     # platform_group -> (suite_group, metric) -> combined row
     grouped: dict[str, dict[tuple[str, str], dict[str, Any]]] = defaultdict(dict)
     platform_kinds: dict[str, str] = {}
@@ -883,11 +1187,13 @@ def extract_benchmarks(
             continue
         suite = c.get("suite", "")
         name = c.get("name", "")
-        if suite not in BENCHMARK_SUITES and "bench" not in suite and "zvisor_bench" not in name:
+        if not is_benchmark_case(suite, name):
             continue
 
         plat = c.get("platform", "")
         pgroup, pkind = platform_group_for(plat)
+        if silicon_only and pkind != "silicon":
+            continue
         platform_kinds[pgroup] = pkind
         role, canon = classify_role_and_canonical(name, suite)
 
@@ -947,6 +1253,8 @@ def extract_benchmarks(
     for fp in footprint_data or []:
         pgroup = fp.get("platform_group") or platform_group_for(fp.get("platform", ""))[0]
         pkind = fp.get("platform_kind") or platform_group_for(pgroup)[1]
+        if silicon_only and pkind != "silicon":
+            continue
         platform_kinds.setdefault(pgroup, pkind)
         mkey = ("footprint", fp["metric"])
         grouped[pgroup][mkey] = {
@@ -1106,7 +1414,18 @@ def update_benchmarks_history(
         try:
             loaded = json.loads(history_in.read_text(encoding="utf-8"))
             if isinstance(loaded, list):
-                history = loaded
+                for item in loaded:
+                    if not isinstance(item, dict):
+                        continue
+                    cleaned_plats = {
+                        k: v
+                        for k, v in (item.get("platforms") or {}).items()
+                        if isinstance(v, dict) and v.get("platform_kind") == "silicon" and "qemu" not in k.lower()
+                    }
+                    if cleaned_plats:
+                        rec = dict(item)
+                        rec["platforms"] = cleaned_plats
+                        history.append(rec)
         except Exception:
             history = []
 

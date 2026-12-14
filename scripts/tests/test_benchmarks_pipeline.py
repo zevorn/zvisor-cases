@@ -224,6 +224,65 @@ IVSHMEM_IPC BENCHMARK COMPLETE
             self.assertEqual(suites["zvisor.zvisor_bench.coremark"], "zvisor_bench")
             self.assertEqual(suites["zvisor_bench.coremark"], "el2_zvisor_bench")
 
+    def test_silicon_only_and_functional_benchmark_split(self) -> None:
+        cases = [
+            {
+                "name": "zvisor.arch.arm64.irq",
+                "suite": "arch",
+                "platform": "qemu_cortex_a53/smp_el2",
+                "status": "passed",
+            },
+            {
+                "name": "zvisor.zvisor_bench.coremark",
+                "suite": "zvisor_bench",
+                "platform": "qemu_cortex_a53/smp_el2",
+                "status": "passed",
+            },
+            {
+                "name": "el1.benchmark.posix.threads",
+                "suite": "el2_benchmarks",
+                "platform": "rock_5b_plus/rk3588/smp",
+                "status": "passed",
+            },
+            {
+                "name": "zvisor.benchmark.posix.threads",
+                "suite": "benchmarks",
+                "platform": "rock_5b_plus/rk3588/smp",
+                "status": "passed",
+            },
+        ]
+        func, bench = build_pages.split_functional_and_benchmark_cases(cases)
+        self.assertEqual([c["name"] for c in func], ["zvisor.arch.arm64.irq"])
+        self.assertEqual(
+            [(c["suite"], c["name"]) for c in bench],
+            [
+                ("el1_benchmarks", "el1.benchmark.posix.threads"),
+                ("benchmarks", "zvisor.benchmark.posix.threads"),
+            ],
+        )
+
+        logs = {
+            ("zvisor.zvisor_bench.coremark", "qemu_cortex_a53/smp_el2"): (
+                "Iterations/Sec : 100.0\nCorrect operation validated.\nCOREMARK BENCHMARK COMPLETE\n"
+            ),
+            ("el1.benchmark.posix.threads", "rock_5b_plus/rk3588/smp"): (
+                "API, Thread ID, time(s), threads, cores, rate (threads/s/core)\n"
+                "k_thread, ALL, 5, 2215656, 1, 443131\n"
+                "pthread, ALL, 5, 1238870, 1, 247774\n"
+            ),
+            ("zvisor.benchmark.posix.threads", "rock_5b_plus/rk3588/smp"): (
+                "API, Thread ID, time(s), threads, cores, rate (threads/s/core)\n"
+                "k_thread, ALL, 5, 2210000, 1, 442000\n"
+                "pthread, ALL, 5, 1235000, 1, 247000\n"
+            ),
+        }
+        extracted = eb.extract_benchmarks(cases, logs_dir=None, logs_map=logs)
+        self.assertEqual(list(extracted["platforms"].keys()), ["rock_5b_plus/rk3588/smp"])
+        by_m = {m["metric"]: m for m in extracted["platforms"]["rock_5b_plus/rk3588/smp"]["metrics"]}
+        self.assertIn("posix_threads.k_thread_rate", by_m)
+        self.assertIn("posix_threads.pthread_rate", by_m)
+        self.assertEqual(by_m["posix_threads.k_thread_rate"]["status"], "ok")
+
 
 if __name__ == "__main__":
     unittest.main()

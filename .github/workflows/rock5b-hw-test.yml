@@ -16,6 +16,14 @@ on:
         description: Resume an interrupted full run on the same board and build
         type: string
         required: false
+      recovery:
+        description: For a verified resume, optionally retry failures and share untested guests
+        type: choice
+        options:
+          - pending
+          - retry-and-complete
+          - retry-and-complete-three-boards
+        default: pending
       source:
         description: Binary source ("release" = latest rock5b-latest release, "build" = fresh cloud build for selected suites/cases)
         type: choice
@@ -176,10 +184,13 @@ jobs:
           path: .work-ci-bundle
 
       - name: Execute tests on radxa-rock-5b-plus-00
+        id: execute
         env:
+          ZVISOR_SESSION_DIR: ${{ github.workspace }}/.work-ci-run/sessions
           BUILD_ID: ${{ inputs.build_run_id }}
           BUNDLE_SHA256: ${{ inputs.bundle_sha256 }}
           RESUME_ID: ${{ inputs.resume_run_id }}
+          RECOVERY: ${{ inputs.recovery }}
           INPUT_SOURCE: ${{ inputs.source || 'release' }}
           INPUT_SUITES: ${{ inputs.suites || '' }}
           INPUT_CASES: ${{ inputs.cases || '' }}
@@ -204,6 +215,13 @@ jobs:
             cp -a "$HOME/.cache/zvisor-cases/checkpoints/$RESUME_ID/." rock5b-results/
             ARGS+=(--resume --resume-build-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BUILD_ID")
           fi
+          if [[ "$RECOVERY" != pending ]]; then
+            [[ -n "$RESUME_ID" ]]
+            ARGS+=(--retry-failed)
+            if [[ "$RECOVERY" == retry-and-complete-three-boards ]]; then
+              ARGS+=(--pending-boards radxa-rock-5b-00 radxa-rock-5b-01)
+            fi
+          fi
           bundle=.work-ci-bundle/zvisor-rock5b-bundle.tar.gz
           if [[ "$INPUT_SOURCE" == build ]]; then
             ARGS+=(--bundle-dir .work-ci-bundle)
@@ -226,13 +244,27 @@ jobs:
 
           python3 scripts/run_rock5b_minilab.py "${ARGS[@]}"
 
-      - name: Ensure radxa-rock-5b-plus-00 is released
-        if: always()
+      - name: Release any remaining test sessions
+        if: always() && steps.execute.outcome != 'skipped'
+        env:
+          RECOVERY: ${{ inputs.recovery }}
         run: |
-          if board status radxa-rock-5b-plus-00 2>/dev/null | grep -Eq '^[[:space:]]*owner[[:space:]]+github[[:space:]]*$'; then
-            echo "Releasing lingering radxa-rock-5b-plus-00 session owned by github..."
-            board release radxa-rock-5b-plus-00 || true
+          boards=(radxa-rock-5b-plus-00)
+          if [[ "$RECOVERY" == retry-and-complete-three-boards ]]; then
+            boards+=(radxa-rock-5b-00 radxa-rock-5b-01)
           fi
+          for id in "${boards[@]}"; do
+            session=".work-ci-run/sessions/$id"
+            [[ -s "$session" ]] || continue
+            for attempt in 1 2 3; do
+              status=$(board status "$id")
+              [[ "$(awk '$1 == "owner" {print $2}' <<< "$status")" == github ]] || break
+              [[ "$(awk '$1 == "session_id" {print $2}' <<< "$status")" == "$(cat "$session")" ]] || break
+              echo "Releasing $id (attempt $attempt)"
+              board release "$id" && break
+              sleep 5
+            done
+          done
 
       - name: Upload hardware run logs and results
         if: always()
@@ -284,8 +316,12 @@ jobs:
       - name: Merge hardware results into static Pages dashboard
         env:
           INPUT_MERGE: ${{ inputs.merge_results }}
+          RESUME_ID: ${{ inputs.resume_run_id }}
         run: |
           set -euo pipefail
+          if [[ -n "$RESUME_ID" ]]; then
+            jq -e 'any(.cases[]; .platform | startswith("qemu"))' prev_latest.json >/dev/null
+          fi
           REUSE_ARGS=()
           if [ -f "prev_latest.json" ]; then
             REUSE_ARGS+=(--reuse-latest prev_latest.json --history-in prev_history.json)
@@ -294,7 +330,7 @@ jobs:
             REUSE_ARGS+=(--reuse-logs-tar prev_logs.tar.gz)
           fi
           MERGE_ARGS=()
-          if [ "${INPUT_MERGE}" = "true" ]; then
+          if [[ "$INPUT_MERGE" == true && -z "$RESUME_ID" ]]; then
             MERGE_ARGS=(--merge-cases)
           fi
           HW_ARGS=(--hw-twister-json rock5b-results/twister.json)

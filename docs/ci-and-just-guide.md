@@ -114,6 +114,8 @@ just local-hw-suite "smoke arch"
 
 如果全量任务中断，在同一台 Runner 上手动启动 `rock5b-hw-test.yml`，填写原实机任务的 `resume_run_id`、原构建的 `build_run_id` 和镜像包的 `bundle_sha256`。选择 `source=release`，清空用例筛选并关闭 `merge_results`。工作流在检出代码前保留原结果。脚本核对构建、板卡、版本和用例顺序，保留已记录的通过和失败项，从下一项继续。检查点缺失或不匹配时会停止，避免从头重跑。
 
+恢复全量任务时，`recovery` 的默认值为 `pending`，保留所有已记录的结果。`retry-and-complete` 同时复测失败项和补跑未执行项。`retry-and-complete-three-boards` 在原 ROCK 5B+ 复测失败项，把未测试的单 vCPU subsys、ztest 用例分配给两块 ROCK 5B。三块板使用同一份已校验的镜像包。看板保留镜像的构建平台，在每条详情中显示实际板卡编号。只有完整清单通过核对后，才替换网站上的实机结果。
+
 ## 定时任务时间表
 
 | Workflow | 调度时间（UTC） | 北京时间（UTC+8） | 作用 |

@@ -1,4 +1,5 @@
 import argparse
+import concurrent.futures
 import datetime
 import fnmatch
 import functools
@@ -313,6 +314,9 @@ def choose_boot_expect(
 ) -> tuple[str, str, bool, float | None]:
     mode = classify_case_mode(harness, harness_config, case_name, guest_path)
     if mode == "ztest":
+        if case_name.startswith(("el1.benchmark.", "el2.benchmark.")):
+            # A kernel panic during native benchmark boot cannot reach the Ztest summary.
+            return "PROJECT EXECUTION SUCCESSFUL", "PROJECT EXECUTION FAILED|ZEPHYR FATAL ERROR 4: Kernel panic", False, None
         return "PROJECT EXECUTION SUCCESSFUL", "PROJECT EXECUTION FAILED", False, None
     if mode == "console":
         regexes = harness_config.get("regex") or []
@@ -1069,7 +1073,8 @@ def serve_preview(preview_dir: Path, port: int) -> None:
         server.server_close()
 
 
-def validate_checkpoint(meta: dict, report: dict, manifest: dict, board_id: str, build_url: str) -> None:
+def validate_checkpoint(meta: dict, report: dict, manifest: dict, board_id: str, build_url: str,
+                        retry_failed: bool = False) -> None:
     if manifest.get("run_url") != build_url or meta.get("board_id") != board_id:
         raise ValueError("Checkpoint board or source build does not match")
     if report["environment"]["board_id"] != board_id:
@@ -1085,8 +1090,74 @@ def validate_checkpoint(meta: dict, report: dict, manifest: dict, board_id: str,
         raise ValueError("Checkpoint does not match the ordered full run")
     if len(completed) != meta["summary"]["total"]:
         raise ValueError("Incomplete checkpoint")
-    if len(completed) == len(expected):
+    if len(completed) == len(expected) and not retry_failed:
         raise ValueError("Run already complete, publish its artifact instead")
+
+
+def recovery_plan(cases: list[dict], previous: list[dict], primary: str, workers: list[str]) -> dict:
+    """Keep retries on the original board and split untested guests among compatible boards."""
+    boards = workers or [primary]
+    plan = {board: [] for board in [primary, *workers]}
+    if len(plan) != 1 + len(workers):
+        raise ValueError("Each physical board may only be assigned once")
+    previous_by_name = {ts["name"]: ts for ts in previous}
+    pending = 0
+    for case in cases:
+        name = case["name"]
+        if name in previous_by_name:
+            if previous_by_name[name]["status"] in ("failed", "error"):
+                plan[primary].append(name)
+        elif case["profile"].startswith("1vcpu") and case["suite"] in ("subsys", "ztest"):
+            plan[boards[pending % len(boards)]].append(name)
+            pending += 1
+        else:
+            plan[primary].append(name)
+    if any(any(ch in name for ch in "*?[") for names in plan.values() for name in names):
+        raise ValueError("Recovery requires literal case names")
+    return {board: names for board, names in plan.items() if names}
+
+
+def run_recovery(args, cases: list[dict], previous: list[dict], bundle: Path,
+                 work_dir: Path, logs_dir: Path) -> None:
+    plan = recovery_plan(cases, previous, args.board_id, args.pending_boards)
+    if not plan:
+        raise ValueError("No failed or pending cases to run")
+    for board, names in plan.items():
+        check_board_free(args.board_cmd, board)
+        print(f"{board}: {len(names)} selected", flush=True)
+
+    def execute(board, names):
+        dest = work_dir / board
+        cmd = [
+            sys.executable, str(Path(__file__).resolve()), "--board-cmd", args.board_cmd,
+            "--board-id", board, "--bundle-dir", str(bundle), "--out-dir", str(dest),
+            "--work-dir", str(dest / "work"), "--run-url", args.run_url,
+            "--timeout-multiplier", str(args.timeout_multiplier), "--sync-every", "5",
+            "--cases", *names,
+        ]
+        subprocess.run(cmd, check=True)
+        report = json.loads((dest / "twister.json").read_text(encoding="utf-8"))
+        if report["environment"]["board_id"] != board or [ts["name"] for ts in report["testsuites"]] != names:
+            raise ValueError(f"Unexpected results from {board}")
+        return report["testsuites"]
+
+    results = {ts["name"]: ts for ts in previous}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(plan)) as pool:
+        futures = {board: pool.submit(execute, board, names) for board, names in plan.items()}
+        for board, future in futures.items():
+            for ts in future.result():
+                name = ts["name"]
+                ts["board_id"] = board
+                results[name] = ts
+                log = f"{sanitize_filename(name)}.log"
+                src = work_dir / board / "logs" / log
+                if src.is_file():
+                    shutil.copy2(src, logs_dir / log)
+                else:
+                    (logs_dir / log).unlink(missing_ok=True)
+    if len(results) != len(cases):
+        raise ValueError("Incomplete recovery, refusing to publish")
+    previous[:] = [results[case["name"]] for case in cases]
 
 
 def main() -> None:
@@ -1140,6 +1211,9 @@ def main() -> None:
     parser.add_argument("--cases", nargs="*", default=None, help="Optional case name or glob filter")
     parser.add_argument("--resume", action="store_true", help="Skip cases already present in out-dir/twister.json")
     parser.add_argument("--resume-build-url", help="Require a full checkpoint matching this build URL")
+    parser.add_argument("--retry-failed", action="store_true", help="Retry failures during a verified resume")
+    parser.add_argument("--pending-boards", nargs="+", choices=["radxa-rock-5b-00", "radxa-rock-5b-01"],
+                        default=[], help="Run untested single-vCPU subsystem cases on these boards")
     parser.add_argument("--sync-every", type=int, default=0, help="Checkpoint and optionally push results every N cases")
     parser.add_argument("--merge-remote", action="store_true", help="Merge results into existing hw-results rock5b/twister.json instead of replacing")
     parser.add_argument("--run-url", default="", help="Optional CI run URL to record in meta.json")
@@ -1152,6 +1226,10 @@ def main() -> None:
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--results-branch", default="hw-results")
     args = parser.parse_args()
+    if args.retry_failed and not args.resume_build_url:
+        parser.error("--retry-failed requires --resume-build-url")
+    if args.pending_boards and not args.retry_failed:
+        parser.error("--pending-boards requires --retry-failed")
 
     out_dir = args.out_dir.resolve()
     work_dir = args.work_dir.resolve()
@@ -1209,7 +1287,8 @@ def main() -> None:
             prev = json.loads(twister_json.read_text(encoding="utf-8"))
             if args.resume_build_url:
                 meta = json.loads(meta_json.read_text(encoding="utf-8"))
-                validate_checkpoint(meta, prev, manifest, args.board_id, args.resume_build_url)
+                validate_checkpoint(meta, prev, manifest, args.board_id, args.resume_build_url,
+                                    args.retry_failed)
             for ts in prev.get("testsuites") or []:
                 nm = ts.get("name")
                 if nm:
@@ -1268,6 +1347,12 @@ def main() -> None:
         history_json.write_text(json.dumps(history_entry, indent=2), encoding="utf-8")
         return meta
 
+    if args.retry_failed:
+        run_recovery(args, cases, testsuites, bundle_dir, work_dir, logs_dir)
+        meta = write_outputs()
+        print(f"Recovered hardware run: {meta['summary']}", flush=True)
+        return
+
     session_id = ""
     acquired = False
     executed_since_sync = 0
@@ -1293,6 +1378,10 @@ def main() -> None:
         if not args.skip_acquire:
             session_id = acquire_board(args.board_cmd, args.board_id)
             acquired = True
+            if session_id and os.environ.get("ZVISOR_SESSION_DIR"):
+                sessions = Path(os.environ["ZVISOR_SESSION_DIR"])
+                sessions.mkdir(parents=True, exist_ok=True)
+                (sessions / sanitize_filename(args.board_id)).write_text(session_id, encoding="utf-8")
         board_serial_dev, board_baud = get_board_serial_info(args.board_cmd, args.board_id)
 
         for idx, case in enumerate(cases, start=1):

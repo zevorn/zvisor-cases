@@ -2480,6 +2480,32 @@ def update_history(history_in: Path | None, latest: dict) -> list[dict]:
     return sorted(history, key=lambda h: h.get("date", ""))[-90:]
 
 
+def load_hw_logs_dir(hw_logs_dir: Path | None, cases: list[dict]) -> dict[tuple[str, str], str]:
+    loaded: dict[tuple[str, str], str] = {}
+    if hw_logs_dir is None or not hw_logs_dir.is_dir():
+        return loaded
+    for c in cases:
+        name = c.get("name", "")
+        plat = normalize_platform(c.get("platform", ""))
+        if not name or not plat:
+            continue
+        raw_slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", name)
+        candidates = [hw_logs_dir / f"{raw_slug}.log"]
+        alt_slug = sanitize_slug(name)
+        if alt_slug != raw_slug:
+            candidates.append(hw_logs_dir / f"{alt_slug}.log")
+        for cand in candidates:
+            if cand.is_file():
+                try:
+                    text = cand.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                if text.strip():
+                    loaded[(name, plat)] = text
+                    break
+    return loaded
+
+
 def materialize_case_logs(
     cases: list[dict],
     out_dir: Path,
@@ -2499,7 +2525,8 @@ def materialize_case_logs(
     written = 0
     for c in cases:
         key = (c["name"], c["platform"])
-        text = logs_map.get(key) or c.pop("log_tail", None)
+        tail = c.pop("log_tail", None)
+        text = logs_map.get(key) or tail
         rel_path = f"data/logs/{sanitize_slug(c['platform'])}/{sanitize_slug(c['name'])}.log"
         dst = out_dir / rel_path
         if isinstance(text, str) and text.strip():
@@ -2537,6 +2564,7 @@ def main() -> None:
     parser.add_argument("--run-url", default="")
     parser.add_argument("--run-date", default="")
     parser.add_argument("--hw-twister-json", type=Path, default=None)
+    parser.add_argument("--hw-logs-dir", type=Path, default=None)
     parser.add_argument("--hw-meta-json", type=Path, default=None)
     parser.add_argument("--hw-history-in", type=Path, default=None)
     parser.add_argument("--bench-history-in", type=Path, default=None)
@@ -2686,6 +2714,15 @@ def main() -> None:
     data_dir = args.out_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     logs_map = load_logs_maps(args.logs_jsons or [])
+    hw_log_dirs: list[Path] = []
+    if args.hw_logs_dir and args.hw_logs_dir.is_dir():
+        hw_log_dirs.append(args.hw_logs_dir)
+    for mp in merge_paths:
+        auto_logs = mp.parent / "logs"
+        if auto_logs.is_dir() and auto_logs not in hw_log_dirs:
+            hw_log_dirs.append(auto_logs)
+    for hdir in hw_log_dirs:
+        logs_map.update(load_hw_logs_dir(hdir, raw_incoming))
     all_cases_for_logs = functional_cases + benchmark_cases
     logs_count = materialize_case_logs(all_cases_for_logs, args.out_dir, logs_map, args.reuse_logs_tar)
 

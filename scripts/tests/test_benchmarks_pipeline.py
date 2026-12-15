@@ -283,6 +283,38 @@ IVSHMEM_IPC BENCHMARK COMPLETE
         self.assertIn("posix_threads.pthread_rate", by_m)
         self.assertEqual(by_m["posix_threads.k_thread_rate"]["status"], "ok")
 
+    def test_hw_logs_dir_overrides_truncated_log_tail(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            hw_logs = root / "logs"
+            hw_logs.mkdir()
+            full_log = (
+                "=== [BENCH RUN 1/2] ===\n"
+                "thread.yield.preemptive.ctx.k_to_k - Context switch via k_yield : 10 cycles , 416 ns :\n"
+                "=== [BENCH RUN 2/2] ===\n"
+                "thread.yield.preemptive.ctx.k_to_k - Context switch via k_yield : 12 cycles , 500 ns :\n"
+            )
+            (hw_logs / "zvisor.benchmark.kernel.latency.log").write_text(full_log, encoding="utf-8")
+            cases = [
+                {
+                    "name": "zvisor.benchmark.kernel.latency",
+                    "suite": "benchmarks",
+                    "platform": "rock_5b_plus/rk3588/smp",
+                    "status": "passed",
+                    "log_tail": "PROJECT EXECUTION SUCCESSFUL\n",
+                }
+            ]
+            loaded = build_pages.load_hw_logs_dir(hw_logs, cases)
+            site_dir = root / "site"
+            build_pages.materialize_case_logs(cases, site_dir, loaded, None)
+            self.assertNotIn("log_tail", cases[0])
+            written_log = (site_dir / cases[0]["log_file"]).read_text(encoding="utf-8")
+            self.assertIn("BENCH RUN 1/2", written_log)
+            extracted = eb.extract_benchmarks(cases, logs_dir=site_dir, logs_map=loaded)
+            metrics = extracted["platforms"]["rock_5b_plus/rk3588/smp"]["metrics"]
+            self.assertEqual(len(metrics), 1)
+            self.assertAlmostEqual(metrics[0]["zvisor"], 458.0, places=1)
+
 
 if __name__ == "__main__":
     unittest.main()

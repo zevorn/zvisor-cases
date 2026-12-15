@@ -357,6 +357,9 @@ jobs:
             MERGE_ARGS=(--merge-cases)
           fi
           HW_ARGS=(--hw-twister-json rock5b-results/twister.json)
+          if [ -d "rock5b-results/logs" ]; then
+            HW_ARGS+=(--hw-logs-dir rock5b-results/logs)
+          fi
           if [ -f "rock5b-results/meta.json" ]; then
             HW_ARGS+=(--hw-meta-json rock5b-results/meta.json)
           fi

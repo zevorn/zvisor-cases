@@ -15,9 +15,13 @@ import yaml
 
 
 UNSUPPORTED_HARNESSES: set[str] = set()
-# These suites spend more than 30 seconds in timed waits on RK3588.
+# These suites spend around or more than 30 seconds in timed waits on RK3588.
 ROCK5B_MIN_TIMEOUTS = {
+    "zvisor.net.socket.tls": 60,
     "zvisor.net.socket.tls.dtls_three_sessions": 60,
+    "zvisor.net.socket.tls.no_dtls_cid": 60,
+    "zvisor.net.socket.tls.preempt": 60,
+    "zvisor.net.socket.tls.sendmsg_no_buf": 60,
     "zvisor.rtio.api": 60,
     "zvisor.rtio.api.no_cqe_callback": 60,
     "zvisor.rtio.api.submit_sem": 60,

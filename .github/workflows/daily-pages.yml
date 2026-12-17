@@ -36,7 +36,12 @@ jobs:
           - id: el2-bare
             suite: arm64_el2
             platform: qemu_cortex_a53/qemu_cortex_a53/el2
-            target_dirs: "zephyr/tests/arch/arm64/arm64_el2 zephyr/tests/arch/arm64/arm64_isa_features zephyr/tests/arch/arm64/arm64_pacbti zephyr/tests/drivers/interrupt_controller/gic_v3_virt"
+            target_dirs: "zvisor_cases/cases/arm64_el2 zephyr/tests/arch/arm64/arm64_el2 zephyr/tests/arch/arm64/arm64_isa_features zephyr/tests/arch/arm64/arm64_pacbti zephyr/tests/drivers/interrupt_controller/gic_v3_virt"
+            subset: ""
+          - id: el2-smp
+            suite: arm64_el2
+            platform: qemu_cortex_a53/qemu_cortex_a53/smp_el2
+            target_dir: zvisor_cases/cases/arm64_el2
             subset: ""
           - id: arm64_virt
             suite: arm64_virt

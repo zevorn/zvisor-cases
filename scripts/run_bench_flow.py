@@ -84,13 +84,20 @@ QEMU_SUITE_SPECS: dict[str, list[dict[str, Any]]] = {
             "id": "arm64_el2",
             "platform": "qemu_cortex_a53/qemu_cortex_a53/el2",
             "target_dirs": [
+                "zvisor_cases/cases/arm64_el2",
                 "zephyr/tests/arch/arm64/arm64_el2",
                 "zephyr/tests/arch/arm64/arm64_isa_features",
                 "zephyr/tests/arch/arm64/arm64_pacbti",
                 "zephyr/tests/drivers/interrupt_controller/gic_v3_virt",
             ],
             "extra_args": [],
-        }
+        },
+        {
+            "id": "arm64_el2_smp",
+            "platform": "qemu_cortex_a53/qemu_cortex_a53/smp_el2",
+            "target_dirs": ["zvisor_cases/cases/arm64_el2"],
+            "extra_args": [],
+        },
     ],
     "el1_zvisor_bench": [
         {

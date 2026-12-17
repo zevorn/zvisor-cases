@@ -210,11 +210,16 @@ def _load_standalone_bare_dir(
             ):
                 continue
 
-        if is_smp:
+        full_topology = rel_path == "cases/arm64_el2" and "CONFIG_SMP=y" in extra_cfgs
+        if is_smp or full_topology:
             extra_cfgs.append("CONFIG_SMP=y")
-            if not any(c.startswith("CONFIG_MP_MAX_NUM_CPUS=") for c in extra_cfgs):
-                extra_cfgs.append("CONFIG_MP_MAX_NUM_CPUS=2")
-            profile = f"{el_mode}_smp_2cpu"
+            if full_topology:
+                # Keep the board's full CPU topology (8 heterogeneous cores on RK3588).
+                profile = f"{el_mode}_smp"
+            else:
+                if not any(c.startswith("CONFIG_MP_MAX_NUM_CPUS=") for c in extra_cfgs):
+                    extra_cfgs.append("CONFIG_MP_MAX_NUM_CPUS=2")
+                profile = f"{el_mode}_smp_2cpu"
         else:
             extra_cfgs = [
                 c for c in extra_cfgs
@@ -307,6 +312,11 @@ def load_cases(
 
     for suite in suites:
         if suite == "arm64_el2":
+            selected.extend(
+                _load_standalone_bare_dir(
+                    module_dir, "cases/arm64_el2", suite, case_filter, available_modules, is_smp=False
+                )
+            )
             for rel in EL2_BARE_UPSTREAM_DIRS:
                 selected.extend(
                     _load_standalone_bare_dir(
@@ -476,7 +486,7 @@ def load_cases(
                         "rel_app_path": "cases/arm64_virt",
                         "profile": "2vcpu_smp",
                         "guest_path": "cases/arm64_virt/guest",
-                        "extra_args": [],
+                        "extra_args": list(spec.get("extra_args") or []),
                         "extra_configs": list(spec.get("extra_configs") or []),
                         "harness": spec.get("harness") or "ztest",
                         "harness_config": spec.get("harness_config") or {},

@@ -35,6 +35,12 @@ jobs:
             -T zvisor_cases/cases/smoke/hello_world \
             --inline-logs
           python3 zephyr/scripts/twister -v \
+            -O twister-arm64-el2 \
+            -p qemu_cortex_a53/qemu_cortex_a53/el2 \
+            -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
+            -T zvisor_cases/cases/arm64_el2 \
+            --inline-logs
+          python3 zephyr/scripts/twister -v \
             -O twister-arm64-virt \
             -p qemu_cortex_a53/qemu_cortex_a53/smp_el2 \
             -T zvisor_cases/cases/arm64_virt \

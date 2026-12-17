@@ -46,7 +46,7 @@ flowchart LR
 
 - **零侵入封装上游用例**：通过 [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake) 中的参数化 Sysbuild 宏直接引用上游 `tests/`、`samples/` 与 `benchmarks/`。
 - **动态 West 清单**：[`west.yml`](west.yml) 动态跟踪 `processmission/zephyr@zvisor` 分支，并通过 `name-allowlist` 自动导入所需软件模块，不写死提交哈希。
-- **静态核分配**。Host 使用 Zephyr SMP 和 `CONFIG_SCHED_CPU_MASK_PIN_ONLY=y`。需要 Host 执行控制操作的套件保留 CPU0。`zvisor_cases.multi_vm.independent_restart` 检查两台 VM 轮流停止和重启时，另一台能否继续运行。
+- **静态核分配**。Host 使用 Zephyr SMP 和 `CONFIG_SCHED_CPU_MASK_PIN_ONLY=y`。大多数套件将 CPU0 留给 Host。`host_cpu0_handoff` 和 `host_service_conflict` 将 CPU0 分配给 Guest。`zvisor_cases.multi_vm.independent_restart` 检查两台 VM 轮流停止和重启时，另一台能否继续运行。
 - **全核分配**。`all_cpus` 套件不启动 Host Shell 或观察线程。VM0 在 CPU0 持续计算，检查 VM1 定时唤醒、通过 PSCI 复位、再次唤醒的全过程，成功后由 VM0 通过直通串口输出 `ALL_CPUS_PASS`。`vm_isolation_reset` 让 VM1 使用原生 WFI，`trapped_wfi_reset` 则由 EL2 处理等待。
 - **板卡覆盖**。QEMU 为两台 VM 各分配一个核。ROCK 5B+ 将四个 Cortex-A55 和三个 Cortex-A76 分给 VM0，最后一个 Cortex-A76 分给 VM1。VM0 检查每个次级 vCPU 的身份和复位期间的执行进度。
 - **分层缓存加速 CI**：采用 17 路均衡矩阵分片，结合静态 `ccache 4.14.4`（按分片持久化编译缓存）、Python 虚拟环境缓存、`west` 模块目录缓存以及 Zephyr SDK `1.0.1` 缓存。
@@ -85,7 +85,8 @@ flowchart LR
 | [`dts/common/`](dts/common/) | 宿主机与 Guest 通用 DTS 模板（1/2/4 vCPU、16 MiB RAM、PL011 直通、模拟 Flash） |
 | [`host/`](host/) | 极简 ZVisor 宿主机入口与基础配置 |
 | [`cases/smoke/hello_world/`](cases/smoke/hello_world/) | 独立冒烟用例（封装 `samples/hello_world`） |
-| [`cases/arm64_virt/`](cases/arm64_virt/) | 宿主机 ZTest 控制的 EL2 MMU W^X、vGIC SPI 路由与 PSCI 复位/关机测试（宿主机留 CPU0，2 vCPU VM 在从核） |
+| [`cases/arm64_el2/`](cases/arm64_el2/) | 独立 EL2 内核测试，覆盖各核启动、定时器、异常、跨核 TLB 刷新及 FP/SIMD 迁移 · [测试矩阵与复现](docs/arm64-el2.md) |
+| [`cases/arm64_virt/`](cases/arm64_virt/) | Guest 等待与唤醒、寄存器及内存隔离、PSCI、vGIC 和 Host 线程绑核冲突 · [测试矩阵与复现](docs/arm64-el2.md) |
 | [`cases/multi_vm/`](cases/multi_vm/) | 宿主机 ZTest 控制的双 VM ivshmem 门铃通信、Stage-2 隔离/定时抖动与独立重启测试（宿主机留 CPU0，双 VM 在从核） |
 | [`cases/all_cpus/`](cases/all_cpus/) | 全核分配双 VM 回归（QEMU 1+1 核，ROCK 5B+ 7+1 核）：VM0 在 CPU0 持续忙算，VM1 在自身 CPU 上经虚拟定时唤醒并执行 PSCI `SYSTEM_RESET` |
 | [`suites/`](suites/) | 自动生成的 9 域测试套（共 1,072 项配置） |
@@ -135,7 +136,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 
 ## CI 与 GitHub Pages
 
-- **PR 自动验证（[`pr-ci.yml`](.github/workflows/pr-ci.yml)）**：先运行 `cases/smoke/hello_world`、`cases/arm64_virt`、`cases/multi_vm` 与 `cases/all_cpus` 门禁，随后按 17 路矩阵并行跑完 9 域测试套，与每日回归共享 `ccache` 命名空间，并在 Job Summary 汇总结果。
+- **PR 自动验证（[`pr-ci.yml`](.github/workflows/pr-ci.yml)）**：先运行 `cases/smoke/hello_world`、`cases/arm64_el2`、`cases/arm64_virt`、`cases/multi_vm` 与 `cases/all_cpus` 门禁，随后按 17 路矩阵并行跑完 9 域测试套，与每日回归共享 `ccache` 命名空间，并在 Job Summary 汇总结果。
 - [每日回归](.github/workflows/nightly.yml) 为两个平台选定同一份 `processmission/zephyr@zvisor` 提交。[QEMU 工作流](.github/workflows/daily-pages.yml) 汇总 Twister 结果并发布 GitHub Pages。以下命令单独执行 QEMU 回归或刷新页面。
 
 ```bash

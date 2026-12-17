@@ -1760,6 +1760,7 @@ function renderCaseDetail(plat, name) {
     const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
     const boardId = c.board_id || "radxa-rock-5b-plus-00";
     if (["arm64_el2", "arm64_virt", "el1_benchmarks", "el2_benchmarks", "el1_zvisor_bench", "el2_zvisor_bench"].includes(c.suite)) {
+      // Reuse the manifest loader for board overrides, per-image Kconfig and CPU overlays.
       repro = `python3 zvisor_cases/scripts/build_rock5b_bundle.py --zephyr-dir zephyr --module-dir zvisor_cases --suites ${c.suite} --cases ${c.name} --out-dir build/rock5b && board flash ${boardId} build/rock5b/bins/${c.name}.bin`;
     } else {
       const appName = targetDir.split("/").pop();

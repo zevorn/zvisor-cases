@@ -493,8 +493,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .reason {
     color: var(--text-muted);
-    max-width: 360px;
-    word-break: break-word;
+    max-width: 340px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .case-name {
     word-break: break-word;
@@ -952,6 +954,38 @@ function esc(s) {
   }[c]));
 }
 
+function platformMatches(plat, filter) {
+  if (!filter) return true;
+  if (!plat) return false;
+  if (plat === filter) return true;
+  const f = filter.toLowerCase();
+  const p = plat.toLowerCase();
+  if (f === "qemu") return p.startsWith("qemu");
+  if (f === "rock5b" || f === "rock_5b_plus" || f === "rk3588") return p.startsWith("rock_5b_plus");
+  return false;
+}
+
+function formatReason(raw) {
+  if (!raw) return "";
+  const lines = String(raw).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return "";
+  let picked = "";
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].includes("CMake Error") || lines[i].includes("sysbuild_extensions.cmake")) {
+      for (let j = i + 1; j < lines.length; j++) {
+        if (lines[j].startsWith("Call Stack") || lines[j].startsWith("-- ")) break;
+        if (lines[j]) { picked = lines[j]; break; }
+      }
+      if (picked) break;
+    }
+  }
+  if (!picked) {
+    picked = lines.find(ln => /error:|fatal error:|failed/i.test(ln) && !ln.startsWith("Call Stack")) || lines[0];
+  }
+  picked = picked.replace(/\s+/g, " ").trim();
+  return picked.length > 120 ? picked.slice(0, 117) + "..." : picked;
+}
+
 function renderTopBar() {
   const l = t();
   document.documentElement.lang = l.htmlLang;
@@ -1063,7 +1097,7 @@ function filterCases() {
   state.filtered = state.latest.cases.filter(c => {
     if (state.suite && c.suite !== state.suite) return false;
     if (state.status && c.status !== state.status) return false;
-    if (state.platform && c.platform !== state.platform) return false;
+    if (state.platform && !platformMatches(c.platform, state.platform)) return false;
     if (q) {
       const hay = `${c.name} ${c.suite} ${c.reason || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -1135,7 +1169,7 @@ function renderListView() {
   const l = t();
   const d = state.latest;
   const scopedCases = state.platform
-    ? d.cases.filter(c => c.platform === state.platform)
+    ? d.cases.filter(c => platformMatches(c.platform, state.platform))
     : d.cases;
   const stats = computeViewStats(scopedCases);
   const s = stats.summary;
@@ -1178,7 +1212,12 @@ function renderListView() {
   const suiteOpts = `<option value="">${esc(l.allSuites)}</option>` +
     suites.map(([k]) => `<option value="${esc(k)}"${state.suite === k ? " selected" : ""}>${esc(k)}</option>`).join("");
   const plats = Array.from(new Set(d.cases.map(c => c.platform).filter(Boolean))).sort();
+  const extraGroupOpts = [];
+  if (plats.some(p => p.startsWith("qemu"))) {
+    extraGroupOpts.push(`<option value="qemu"${state.platform === "qemu" ? " selected" : ""}>qemu (all)</option>`);
+  }
   const platOpts = `<option value="">${esc(l.allPlatforms)}</option>` +
+    extraGroupOpts.join("") +
     plats.map(p => `<option value="${esc(p)}"${state.platform === p ? " selected" : ""}>${esc(p)}</option>`).join("");
 
   const app = document.getElementById("app");
@@ -1361,7 +1400,7 @@ function renderCaseRows() {
         <td class="num">${sub}</td>
         <td class="num">${dur}</td>
         <td><span class="status-badge status-${esc(scls)}">${esc(c.status)}</span></td>
-        <td class="reason">${esc(c.reason || "")}</td>
+        <td class="reason" title="${esc(c.reason || "")}">${esc(formatReason(c.reason))}</td>
       </tr>`;
     }).join("");
 
@@ -2001,7 +2040,7 @@ function renderBenchCaseRows() {
         <td>${esc(c.platform)}</td>
         <td class="num">${dur}</td>
         <td><span class="status-badge status-${esc(scls)}">${esc(c.status)}</span></td>
-        <td class="reason">${esc(c.reason || "")}</td>
+        <td class="reason" title="${esc(c.reason || "")}">${esc(formatReason(c.reason))}</td>
       </tr>`;
     }).join("");
     tbody.querySelectorAll("tr").forEach(tr => {
@@ -2415,9 +2454,9 @@ async function init() {
   let hasInitialCaseFilter = false;
   try {
     const params = new URLSearchParams(window.location.search);
-    const paramPlat = params.get("platform");
-    if (paramPlat && state.latest.cases.some(c => c.platform === paramPlat)) {
-      state.platform = paramPlat;
+    const paramPlat = (params.get("platform") || params.get("target") || "").trim();
+    if (paramPlat && state.latest.cases.some(c => platformMatches(c.platform, paramPlat))) {
+      state.platform = paramPlat.toLowerCase() === "rock5b" ? "rock_5b_plus/rk3588/smp" : paramPlat;
     }
     const paramSuite = params.get("suite");
     if (paramSuite && state.latest.cases.some(c => c.suite === paramSuite)) {
@@ -2492,9 +2531,41 @@ def is_qemu_platform(plat: str) -> bool:
     return "qemu" in (plat or "").lower()
 
 
+def summarize_reason(raw: str, max_len: int = 160) -> str:
+    """Collapse multi-line CMake/build error traces into a concise single sentence."""
+    if not raw:
+        return ""
+    lines = [ln.strip() for ln in str(raw).splitlines() if ln.strip()]
+    if not lines:
+        return ""
+    picked = ""
+    for idx, ln in enumerate(lines):
+        if "CMake Error" in ln or "sysbuild_extensions.cmake" in ln:
+            for nxt in lines[idx + 1 :]:
+                if nxt.startswith("Call Stack") or nxt.startswith("-- "):
+                    break
+                if nxt:
+                    picked = nxt
+                    break
+            if picked:
+                break
+    if not picked:
+        for ln in lines:
+            low = ln.lower()
+            if any(tok in low for tok in ("error:", "fatal error:", "failed")) and not ln.startswith("Call Stack"):
+                picked = ln
+                break
+    if not picked:
+        picked = lines[0]
+    picked = " ".join(picked.split())
+    return picked if len(picked) <= max_len else picked[: max_len - 3] + "..."
+
+
 def normalize_case_record(case: dict) -> dict:
     norm = dict(case)
     norm["platform"] = normalize_platform(norm.get("platform", ""))
+    if norm.get("reason"):
+        norm["reason"] = summarize_reason(norm["reason"])
     name = norm.get("name", "")
     suite = norm.get("suite", "")
     if name.startswith("el1.benchmark.") and suite == "el2_benchmarks":
@@ -2563,7 +2634,7 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 "suite": suite,
                 "platform": plat,
                 "status": status,
-                "reason": ts.get("reason") or "",
+                "reason": summarize_reason(ts.get("reason") or ""),
                 "execution_time": ts.get("execution_time") or "0.00",
                 "build_time": ts.get("build_time") or "0.00",
                 "subtests_passed": sub_pass,

@@ -46,7 +46,7 @@ on:
         description: Merge into existing published ROCK 5B+ results instead of replacing the platform
         type: boolean
         required: false
-        default: true
+        default: false
       publish_pages:
         description: Update GitHub Pages with the new hardware results
         type: boolean

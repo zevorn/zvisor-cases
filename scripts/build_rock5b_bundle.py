@@ -803,6 +803,39 @@ def merge_bundles(bundle_dirs: list[Path], out_dir: Path, tar_out: Path | None) 
     )
 
 
+def summarize_build_reason(raw: str, max_len: int = 160) -> str:
+    """Extract a concise single-line summary from CMake/compiler build output."""
+    if not raw:
+        return "build error"
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    if not lines:
+        return "build error"
+
+    for idx, ln in enumerate(lines):
+        if ln.startswith("CMake Error"):
+            for nxt in lines[idx + 1 :]:
+                if nxt.startswith("Call Stack") or nxt.startswith("-- "):
+                    break
+                if nxt:
+                    summary = " ".join(nxt.split())
+                    return summary if len(summary) <= max_len else summary[: max_len - 3] + "..."
+            break
+
+    for ln in lines:
+        low = ln.lower()
+        if any(tok in low for tok in ("error:", "fatal error:", "undefined reference", "kconfig")):
+            summary = " ".join(ln.split())
+            return summary if len(summary) <= max_len else summary[: max_len - 3] + "..."
+
+    for ln in reversed(lines):
+        if not ln.startswith("Call Stack") and not ln.startswith("-- Configuring"):
+            summary = " ".join(ln.split())
+            return summary if len(summary) <= max_len else summary[: max_len - 3] + "..."
+
+    summary = " ".join(lines[-1].split())
+    return summary if len(summary) <= max_len else summary[: max_len - 3] + "..."
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Build a Radxa ROCK 5B+ ZVisor binary bundle for minilab hardware execution."
@@ -898,8 +931,8 @@ def main() -> None:
             print(f"  -> OK ({build_time:.2f}s, {bin_size_bytes} bytes)", flush=True)
         else:
             built_err += 1
-            first_line = reason.splitlines()[-1] if reason else "build error"
-            print(f"  -> ERROR ({build_time:.2f}s): {first_line}", flush=True)
+            reason_summary = summarize_build_reason(reason)
+            print(f"  -> ERROR ({build_time:.2f}s): {reason_summary}", flush=True)
 
         if not args.keep_build and bdir.exists():
             shutil.rmtree(bdir)
@@ -921,7 +954,7 @@ def main() -> None:
                 "dict_relpath": dict_relpath,
                 "build_status": "built" if ok else "error",
                 "build_time": f"{build_time:.2f}",
-                "build_reason": "" if ok else reason[-800:],
+                "build_reason": "" if ok else reason_summary,
             }
         )
 

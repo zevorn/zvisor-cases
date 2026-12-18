@@ -300,14 +300,11 @@ jobs:
           path: rock5b-results
           retention-days: 7
 
-  publish-pages:
-    name: Update GitHub Pages (QEMU + ROCK 5B+)
+  build-pages:
+    name: Build GitHub Pages (QEMU + ROCK 5B+)
     needs: [run-on-hardware]
     if: ${{ !cancelled() && (inputs.publish_artifact_run_id != '' || (needs.run-on-hardware.result == 'success' && inputs.publish_pages)) }}
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout zvisor-cases (main)
         uses: actions/checkout@v4
@@ -388,6 +385,15 @@ jobs:
         with:
           path: site
 
+  deploy-pages:
+    name: Deploy GitHub Pages (QEMU + ROCK 5B+)
+    needs: [build-pages]
+    if: ${{ !cancelled() && needs.build-pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

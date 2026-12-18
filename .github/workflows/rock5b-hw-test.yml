@@ -76,7 +76,7 @@ on:
         description: Repeated runs to execute and average for benchmark cases (non-benchmark cases always run once)
         type: string
         required: false
-        default: "3"
+        default: "1"
 
 permissions:
   actions: read
@@ -212,7 +212,7 @@ jobs:
           INPUT_TIMEOUT_MULT: ${{ inputs.timeout_multiplier || '1.0' }}
           INPUT_BOARD_ID: ${{ inputs.board_id || 'auto' }}
           INPUT_MAX_BOARDS: ${{ inputs.max_boards || '2' }}
-          INPUT_BENCH_RUNS: ${{ inputs.bench_runs || '3' }}
+          INPUT_BENCH_RUNS: ${{ inputs.bench_runs || '1' }}
         run: |
           set -euo pipefail
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"

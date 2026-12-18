@@ -783,8 +783,8 @@ def main() -> None:
     parser.add_argument(
         "--bench-runs",
         type=int,
-        default=3,
-        help="Number of repeated runs to average for benchmark cases (default: 3)",
+        default=1,
+        help="Number of repeated runs to average for benchmark cases (default: 1)",
     )
     parser.add_argument("--minilab-host", default=os.environ.get("ZVISOR_MINILAB_HOST", DEFAULT_MINILAB_HOST))
     parser.add_argument("--minilab-dir", default=os.environ.get("ZVISOR_MINILAB_DIR", DEFAULT_MINILAB_DIR))

@@ -114,7 +114,7 @@ just hw-all
 硬件测试宿主机接入了 3 块 RK3588 板卡（`radxa-rock-5b-plus-00`、`radxa-rock-5b-00`、`radxa-rock-5b-01`）。为避免独占公共硬件农场并保证对比基线一致：
 
 - **仅占 1 块空闲板卡（`board_id=auto`）**：按 `radxa-rock-5b-plus-00 → radxa-rock-5b-00 → radxa-rock-5b-01` 顺序自动挑选**第 1 块 `FREE` 板卡**执行，其余 2 块板卡保持空闲；执行结束后或收到 `Ctrl+C` 时仅释放本次占用的会话。
-- **Benchmark 自动多次执行取均值（默认 `bench_runs=3`）**：通过 `just` 执行任意命令时，脚本自动识别 Benchmark 用例，在该块空闲真机上连续运行 `N` 次并按算术平均值统计（记录 `min` / `max` / `stdev` 与单次原始日志）；非 Benchmark 用例仅运行 1 次。
+- **Benchmark 默认单次执行（默认 `bench_runs=1`，可按需传参多次取均值）**：通过 `just` 执行任意命令时，脚本自动识别 Benchmark 用例，默认在该块空闲真机上运行 1 次；指定 `runs=N`（或 `--bench-runs N`）时连续运行 `N` 次并按算术平均值统计（记录 `min` / `max` / `stdev` 与单次原始日志）；非 Benchmark 用例仅运行 1 次。
 - **同步在远端服务器跑 QEMU 模拟**：`just flow-bench` / `flow-case` / `flow-suite` 会通过 `scripts/run_bench_flow.py` **同时并发启动** 硬件宿主机单板真机测试与 `remote-qemu-host` 容器内 QEMU 模拟（QEMU 端第 2..N 轮自动复用 `--test-only` 避免重复编译），两端完成后自动输出真机 vs QEMU 均值汇总对比。
 
 ```bash

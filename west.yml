@@ -41,7 +41,7 @@ manifest:
     - name: zvisor-benchmark
       remote: zevorn
       repo-path: zvisor-benchmark.git
-      revision: 0b1148e
+      revision: main
       path: modules/benchmark/zvisor-benchmark
 
     - name: coremark

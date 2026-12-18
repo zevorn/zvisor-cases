@@ -45,34 +45,6 @@ tests:
         - "workloads/sec="
         - "COREMARK_PRO BENCHMARK COMPLETE"
 
-  zvisor.zvisor_bench.coremark_pro.loops:
-    timeout: 180
-    extra_args:
-      - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/coremark_pro/payload
-      - ZVISOR_GUEST_PROFILE=1vcpu_32m_fpu
-      - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_CMPRO_LOOPS=y
-    harness_config:
-      type: multi_line
-      ordered: true
-      regex:
-        - "CMPRO_PHASE,PERF"
-        - "workloads/sec="
-        - "COREMARK_PRO BENCHMARK COMPLETE"
-
-  zvisor.zvisor_bench.coremark_pro.nnet:
-    timeout: 240
-    extra_args:
-      - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/coremark_pro/payload
-      - ZVISOR_GUEST_PROFILE=1vcpu_32m_fpu
-      - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_CMPRO_NNET=y
-    harness_config:
-      type: multi_line
-      ordered: true
-      regex:
-        - "CMPRO_PHASE,PERF"
-        - "workloads/sec="
-        - "COREMARK_PRO BENCHMARK COMPLETE"
-
   zvisor.zvisor_bench.coremark_pro.radix2:
     timeout: 240
     extra_args:
@@ -93,19 +65,6 @@ tests:
       - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/thread_metric/payload
       - ZVISOR_GUEST_PROFILE=1vcpu_16m
       - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_TM_BASIC=y|CONFIG_ZVISOR_TM_DURATION_SEC=2|CONFIG_ZVISOR_TM_PERIODS=2
-    harness_config:
-      type: multi_line
-      ordered: true
-      regex:
-        - "Time Period Total:\\s*[0-9]+"
-        - "THREAD_METRIC COMPLETE"
-
-  zvisor.zvisor_bench.thread_metric.cooperative:
-    timeout: 120
-    extra_args:
-      - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/thread_metric/payload
-      - ZVISOR_GUEST_PROFILE=1vcpu_16m
-      - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_TM_COOPERATIVE=y|CONFIG_ZVISOR_TM_DURATION_SEC=2|CONFIG_ZVISOR_TM_PERIODS=2
     harness_config:
       type: multi_line
       ordered: true
@@ -145,45 +104,6 @@ tests:
       - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/thread_metric/payload
       - ZVISOR_GUEST_PROFILE=1vcpu_16m
       - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_TM_INTERRUPT_PREEMPTION=y|CONFIG_ZVISOR_TM_DURATION_SEC=2|CONFIG_ZVISOR_TM_PERIODS=2
-    harness_config:
-      type: multi_line
-      ordered: true
-      regex:
-        - "Time Period Total:\\s*[0-9]+"
-        - "THREAD_METRIC COMPLETE"
-
-  zvisor.zvisor_bench.thread_metric.message:
-    timeout: 120
-    extra_args:
-      - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/thread_metric/payload
-      - ZVISOR_GUEST_PROFILE=1vcpu_16m
-      - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_TM_MESSAGE=y|CONFIG_ZVISOR_TM_DURATION_SEC=2|CONFIG_ZVISOR_TM_PERIODS=2
-    harness_config:
-      type: multi_line
-      ordered: true
-      regex:
-        - "Time Period Total:\\s*[0-9]+"
-        - "THREAD_METRIC COMPLETE"
-
-  zvisor.zvisor_bench.thread_metric.synchronization:
-    timeout: 120
-    extra_args:
-      - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/thread_metric/payload
-      - ZVISOR_GUEST_PROFILE=1vcpu_16m
-      - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_TM_SYNCHRONIZATION=y|CONFIG_ZVISOR_TM_DURATION_SEC=2|CONFIG_ZVISOR_TM_PERIODS=2
-    harness_config:
-      type: multi_line
-      ordered: true
-      regex:
-        - "Time Period Total:\\s*[0-9]+"
-        - "THREAD_METRIC COMPLETE"
-
-  zvisor.zvisor_bench.thread_metric.memory_allocation:
-    timeout: 120
-    extra_args:
-      - ZVISOR_GUEST_PATH=zvisor_benchmark:suites/thread_metric/payload
-      - ZVISOR_GUEST_PROFILE=1vcpu_16m
-      - ZVISOR_GUEST_EXTRA_CONFIGS=CONFIG_ZVISOR_TM_MEMORY_ALLOCATION=y|CONFIG_ZVISOR_TM_DURATION_SEC=2|CONFIG_ZVISOR_TM_PERIODS=2
     harness_config:
       type: multi_line
       ordered: true

@@ -198,6 +198,16 @@ jobs:
           github-token: ${{ github.token }}
           path: .work-ci-bundle
 
+      - name: Reclaim stale github-owned ROCK 5B/5B+ sessions
+        run: |
+          for id in radxa-rock-5b-plus-00 radxa-rock-5b-00 radxa-rock-5b-01; do
+            status=$(board status "$id" 2>/dev/null || true)
+            if [[ "$(awk '$1 == "owner" {print $2}' <<< "$status")" == github ]]; then
+              echo "Reclaiming stale github session on $id"
+              board release "$id" || true
+            fi
+          done
+
       - name: Execute tests on ROCK 5B/5B+ minilab farm
         id: execute
         env:

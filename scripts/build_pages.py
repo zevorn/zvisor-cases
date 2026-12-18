@@ -256,6 +256,134 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     color: var(--text-muted);
   }
   .hv-summary-item strong { color: var(--text); }
+  .matrix-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .matrix-view-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .matrix-view-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 2px 9px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .matrix-view-btn.active {
+    background: var(--selected);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .matrix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .matrix-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .matrix-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .matrix-bar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 10px;
+  }
+  .matrix-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .matrix-card[data-name] { cursor: pointer; }
+  .matrix-card[data-name]:hover { border-color: var(--text-muted); }
+  .matrix-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .matrix-card-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .matrix-card-unit {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-left: 5px;
+    font-weight: 400;
+  }
+  .matrix-card-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: flex-end;
+    font-size: 11px;
+  }
+  .matrix-badge {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--bar-bg);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .mbar-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mbar-row {
+    display: grid;
+    grid-template-columns: 62px 1fr 92px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .mbar-lbl {
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .mbar-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bar-bg);
+    overflow: hidden;
+  }
+  .mbar-fill {
+    height: 100%;
+    border-radius: 4px;
+  }
+  .mbar-el1 { background: #64748b; }
+  .mbar-el2 { background: #818cf8; }
+  .mbar-zvisor { background: #3b82f6; }
+  .mbar-bao { background: #10b981; }
+  .mbar-xen { background: #f59e0b; }
+  .mbar-val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    white-space: nowrap;
+  }
   .ref-footnote {
     margin-top: 8px;
     font-size: 11.5px;
@@ -934,6 +1062,7 @@ const state = {
   benchSuiteGroup: "",
   benchQ: "",
   benchScope: "key",
+  benchMatrixView: "bars",
   benchTrendKey: "median_overhead_pct",
   benchCaseSuite: "",
   benchCaseStatus: "",
@@ -1901,7 +2030,13 @@ function renderBenchmarksView() {
     <div class="section" id="bench-matrix-section">
       <div class="section-head">
         <span>${l.benchMatrixTitle}</span>
-        <span class="section-meta" id="bench-matrix-count"></span>
+        <span class="matrix-head-right">
+          <span class="matrix-view-toggle" id="bench-matrix-toggle">
+            <button type="button" class="matrix-view-btn${state.benchMatrixView !== "table" ? " active" : ""}" data-view="bars">${state.lang === "zh" ? "柱状图" : "Bars"}</button>
+            <button type="button" class="matrix-view-btn${state.benchMatrixView === "table" ? " active" : ""}" data-view="table">${state.lang === "zh" ? "表格" : "Table"}</button>
+          </span>
+          <span class="section-meta" id="bench-matrix-count"></span>
+        </span>
       </div>
       <div class="hv-summary-bar" id="bench-hv-summary" hidden></div>
       <div class="table-wrap" id="bench-matrix-wrap"></div>
@@ -1939,6 +2074,15 @@ function renderBenchmarksView() {
   document.getElementById("bench-scope").addEventListener("change", e => {
     state.benchScope = e.target.value;
     renderBenchRows();
+  });
+  document.querySelectorAll("#bench-matrix-toggle .matrix-view-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.benchMatrixView = btn.getAttribute("data-view") || "bars";
+      document.querySelectorAll("#bench-matrix-toggle .matrix-view-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-view") === state.benchMatrixView);
+      });
+      renderBenchRows();
+    });
   });
   document.getElementById("bench-q").addEventListener("input", e => {
     state.benchQ = e.target.value;
@@ -2296,47 +2440,121 @@ function renderBenchMatrix(all, filtered, pdata) {
     }
   }
 
-  const ths = [
-    `<th>${esc(l.benchThMetric)}</th>`,
-    `<th>${esc(l.benchThUnit)}</th>`,
-    hasEl1 ? `<th class="num">${esc(l.benchThEl1)}</th>` : "",
-    hasEl2 ? `<th class="num">${esc(l.benchThEl2)}</th>` : "",
-    `<th class="num">${esc(l.benchThZvisor)}</th>`,
-    `<th class="num">${esc(l.benchThDelta)}</th>`,
-    hasBao ? `<th class="num">${esc(l.benchThBao)}</th>` : "",
-    hasXen ? `<th class="num">${esc(l.benchThXen)}</th>` : ""
-  ].filter(Boolean).join("");
-
-  const trs = filtered.map(m => {
-    const shortObj = BENCH_SHORT_LABELS[m.metric];
-    const dispName = shortObj ? (state.lang === "zh" ? shortObj.zh : shortObj.en) : m.metric;
-    const ohCls = `delta-${m.status || "info"}`;
-    const ohTxt = (m.overhead_pct != null && m.status !== "info") ? fmtDelta(m.overhead_pct) : "—";
-    const linkCase = (m.cases && (m.cases.zvisor || m.cases.el2 || m.cases.el1)) || null;
-    const dataAttrs = linkCase
-      ? `data-plat="${esc(linkCase.platform)}" data-name="${esc(linkCase.name)}"`
-      : "";
-    const tds = [
-      `<td title="${esc(m.metric)}"><strong>${esc(dispName)}</strong></td>`,
-      `<td class="muted">${esc(m.unit || "")}</td>`,
-      hasEl1 ? `<td class="num">${esc(fmtCell(m.el1, m.unit))}</td>` : "",
-      hasEl2 ? `<td class="num">${esc(fmtCell(m.el2, m.unit))}</td>` : "",
-      `<td class="num"><strong>${esc(fmtCell(m.zvisor, m.unit))}</strong></td>`,
-      `<td class="num ${ohCls}">${esc(ohTxt)}</td>`,
-      hasBao ? `<td class="num">${fmtRefCell(m, m.bao, "Bao")}</td>` : "",
-      hasXen ? `<td class="num">${fmtRefCell(m, m.xen, "Xen")}</td>` : ""
+  if (state.benchMatrixView !== "table") {
+    const legendItems = [
+      hasEl1 ? `<span class="matrix-legend-item"><i class="matrix-dot mbar-el1"></i>${esc(l.benchThEl1)}</span>` : "",
+      hasEl2 ? `<span class="matrix-legend-item"><i class="matrix-dot mbar-el2"></i>${esc(l.benchThEl2)}</span>` : "",
+      `<span class="matrix-legend-item"><i class="matrix-dot mbar-zvisor"></i>${esc(l.benchThZvisor)}</span>`,
+      hasBao ? `<span class="matrix-legend-item"><i class="matrix-dot mbar-bao"></i>${esc(l.benchThBao)}</span>` : "",
+      hasXen ? `<span class="matrix-legend-item"><i class="matrix-dot mbar-xen"></i>${esc(l.benchThXen)}</span>` : ""
     ].filter(Boolean).join("");
-    return `<tr ${dataAttrs}>${tds}</tr>`;
-  }).join("");
 
-  wrap.innerHTML = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
-  wrap.querySelectorAll("tbody tr[data-name]").forEach(tr => {
-    tr.addEventListener("click", () => {
-      const plat = tr.getAttribute("data-plat");
-      const name = tr.getAttribute("data-name");
-      window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
+    const cards = filtered.map(m => {
+      const shortObj = BENCH_SHORT_LABELS[m.metric];
+      const dispName = shortObj ? (state.lang === "zh" ? shortObj.zh : shortObj.en) : m.metric;
+      const lower = isLowerBetterMetric(m);
+      const dirHint = lower
+        ? (state.lang === "zh" ? "↓ 越低越好" : "↓ lower")
+        : (state.lang === "zh" ? "↑ 越高越好" : "↑ higher");
+      const series = [
+        hasEl1 && m.el1 != null ? { lbl: "Bare EL1", val: Number(m.el1), cls: "mbar-el1" } : null,
+        hasEl2 && m.el2 != null ? { lbl: "Bare EL2", val: Number(m.el2), cls: "mbar-el2" } : null,
+        m.zvisor != null ? { lbl: "ZVisor", val: Number(m.zvisor), cls: "mbar-zvisor" } : null,
+        hasBao && m.bao != null ? { lbl: "Bao", val: Number(m.bao), cls: "mbar-bao" } : null,
+        hasXen && m.xen != null ? { lbl: "Xen", val: Number(m.xen), cls: "mbar-xen" } : null
+      ].filter(it => it && Number.isFinite(it.val));
+      const maxVal = series.reduce((mx, it) => Math.max(mx, Math.abs(it.val)), 0);
+
+      const badges = [];
+      if (m.overhead_pct != null && m.status !== "info") {
+        badges.push(`<span class="matrix-badge delta-${esc(m.status || "info")}" title="ZVisor vs Bare">OH ${esc(fmtDelta(m.overhead_pct))}</span>`);
+      }
+      const dBao = computeHvDelta(m, m.bao);
+      if (dBao) {
+        const sgn = dBao.pct > 0 ? "+" : "";
+        badges.push(`<span class="matrix-badge ${dBao.cls}" title="ZVisor vs Bao">Bao ${esc(sgn + dBao.pct.toFixed(1) + "%")}</span>`);
+      }
+      const dXen = computeHvDelta(m, m.xen);
+      if (dXen) {
+        const sgn = dXen.pct > 0 ? "+" : "";
+        badges.push(`<span class="matrix-badge ${dXen.cls}" title="ZVisor vs Xen">Xen ${esc(sgn + dXen.pct.toFixed(1) + "%")}</span>`);
+      }
+
+      const barRows = series.map(it => {
+        const pct = maxVal > 0 ? Math.max(3, Math.min(100, (Math.abs(it.val) / maxVal) * 100)) : 0;
+        const valTxt = fmtBenchVal(it.val, m.unit);
+        return `<div class="mbar-row">
+          <span class="mbar-lbl">${esc(it.lbl)}</span>
+          <div class="mbar-track"><div class="mbar-fill ${it.cls}" style="width:${pct.toFixed(1)}%"></div></div>
+          <span class="mbar-val">${esc(valTxt)}</span>
+        </div>`;
+      }).join("");
+
+      const linkCase = (m.cases && (m.cases.zvisor || m.cases.el2 || m.cases.el1)) || null;
+      const dataAttrs = linkCase
+        ? `data-plat="${esc(linkCase.platform)}" data-name="${esc(linkCase.name)}"`
+        : "";
+
+      return `<div class="matrix-card" ${dataAttrs} title="${esc(m.metric)}">
+        <div class="matrix-card-head">
+          <div class="matrix-card-title">${esc(dispName)}<span class="matrix-card-unit">${esc(m.unit || "")} · ${esc(dirHint)}</span></div>
+          <div class="matrix-card-badges">${badges.join("")}</div>
+        </div>
+        <div class="mbar-rows">${barRows}</div>
+      </div>`;
+    }).join("");
+
+    wrap.innerHTML = `<div class="matrix-legend">${legendItems}</div><div class="matrix-bar-grid">${cards}</div>`;
+    wrap.querySelectorAll(".matrix-card[data-name]").forEach(card => {
+      card.addEventListener("click", () => {
+        const plat = card.getAttribute("data-plat");
+        const name = card.getAttribute("data-name");
+        window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
+      });
     });
-  });
+  } else {
+    const ths = [
+      `<th>${esc(l.benchThMetric)}</th>`,
+      `<th>${esc(l.benchThUnit)}</th>`,
+      hasEl1 ? `<th class="num">${esc(l.benchThEl1)}</th>` : "",
+      hasEl2 ? `<th class="num">${esc(l.benchThEl2)}</th>` : "",
+      `<th class="num">${esc(l.benchThZvisor)}</th>`,
+      `<th class="num">${esc(l.benchThDelta)}</th>`,
+      hasBao ? `<th class="num">${esc(l.benchThBao)}</th>` : "",
+      hasXen ? `<th class="num">${esc(l.benchThXen)}</th>` : ""
+    ].filter(Boolean).join("");
+
+    const trs = filtered.map(m => {
+      const shortObj = BENCH_SHORT_LABELS[m.metric];
+      const dispName = shortObj ? (state.lang === "zh" ? shortObj.zh : shortObj.en) : m.metric;
+      const ohCls = `delta-${m.status || "info"}`;
+      const ohTxt = (m.overhead_pct != null && m.status !== "info") ? fmtDelta(m.overhead_pct) : "—";
+      const linkCase = (m.cases && (m.cases.zvisor || m.cases.el2 || m.cases.el1)) || null;
+      const dataAttrs = linkCase
+        ? `data-plat="${esc(linkCase.platform)}" data-name="${esc(linkCase.name)}"`
+        : "";
+      const tds = [
+        `<td title="${esc(m.metric)}"><strong>${esc(dispName)}</strong></td>`,
+        `<td class="muted">${esc(m.unit || "")}</td>`,
+        hasEl1 ? `<td class="num">${esc(fmtCell(m.el1, m.unit))}</td>` : "",
+        hasEl2 ? `<td class="num">${esc(fmtCell(m.el2, m.unit))}</td>` : "",
+        `<td class="num"><strong>${esc(fmtCell(m.zvisor, m.unit))}</strong></td>`,
+        `<td class="num ${ohCls}">${esc(ohTxt)}</td>`,
+        hasBao ? `<td class="num">${fmtRefCell(m, m.bao, "Bao")}</td>` : "",
+        hasXen ? `<td class="num">${fmtRefCell(m, m.xen, "Xen")}</td>` : ""
+      ].filter(Boolean).join("");
+      return `<tr ${dataAttrs}>${tds}</tr>`;
+    }).join("");
+
+    wrap.innerHTML = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    wrap.querySelectorAll("tbody tr[data-name]").forEach(tr => {
+      tr.addEventListener("click", () => {
+        const plat = tr.getAttribute("data-plat");
+        const name = tr.getAttribute("data-name");
+        window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
+      });
+    });
+  }
 
   if (foot) {
     const hvRefs = pdata && pdata.hypervisor_refs;

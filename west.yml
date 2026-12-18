@@ -11,8 +11,6 @@ manifest:
       url-base: https://github.com/eembc
     - name: bao-project
       url-base: https://github.com/bao-project
-    - name: syswonder
-      url-base: https://github.com/syswonder
     - name: xen-project
       url-base: https://github.com/xen-project
 
@@ -61,14 +59,6 @@ manifest:
       repo-path: bao-hypervisor.git
       revision: 91925b824dcff91905cf3e7a5e366686eb90c20f
       path: modules/hypervisor/bao
-      groups:
-        - hypervisors
-
-    - name: hvisor
-      remote: syswonder
-      repo-path: hvisor.git
-      revision: ff2dcaa814c968b161a20b06221b36f7b93c444d
-      path: modules/hypervisor/hvisor
       groups:
         - hypervisors
 

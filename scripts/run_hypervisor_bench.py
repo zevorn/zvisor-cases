@@ -17,7 +17,6 @@ BAO_ADAPTER_DIR = REPO_ROOT / "cases" / "hypervisor_bench" / "bao"
 
 HYPERVISOR_PATHS = {
     "bao": WORKSPACE_ROOT / "modules" / "hypervisor" / "bao",
-    "hvisor": WORKSPACE_ROOT / "modules" / "hypervisor" / "hvisor",
     "xen": WORKSPACE_ROOT / "modules" / "hypervisor" / "xen",
 }
 
@@ -103,7 +102,7 @@ def build_comparison_rows(
 ) -> list[dict[str, Any]]:
     hvs = (hv_refs or {}).get("hypervisors") or {}
     ref_maps: dict[str, dict[str, float]] = {}
-    for hv_key in ("bao", "hvisor", "xen"):
+    for hv_key in ("bao", "xen"):
         plat_obj = ((hvs.get(hv_key) or {}).get("platforms") or {}).get(platform) or {}
         ref_maps[hv_key] = dict(plat_obj.get("metrics") or {})
 
@@ -123,7 +122,7 @@ def build_comparison_rows(
             "zvisor": zval,
             "refs": {},
         }
-        for hv_key in ("bao", "hvisor", "xen"):
+        for hv_key in ("bao", "xen"):
             rval = ref_maps[hv_key].get(metric)
             delta = (
                 compute_relative_delta(float(zval), float(rval), lower)
@@ -184,18 +183,17 @@ def cmd_compare(args: argparse.Namespace) -> int:
         ]
 
     print(f"Platform: {args.platform}")
-    header = f"{'Metric':40s} | {'EL1':>12s} | {'ZVisor':>12s} | {'Bao (ZVisor Δ%)':>26s} | {'hvisor (ZVisor Δ%)':>26s} | {'Xen (ZVisor Δ%)':>26s}"
+    header = f"{'Metric':40s} | {'EL1':>12s} | {'ZVisor':>12s} | {'Bao (ZVisor Δ%)':>26s} | {'Xen (ZVisor Δ%)':>26s}"
     print(header)
     print("-" * len(header))
     for r in rows:
         print(
             f"{r['metric']:40s} | {format_val(r['el1']):>12s} | {format_val(r['zvisor']):>12s} | "
             f"{format_ref_cell(r['refs']['bao']):>26s} | "
-            f"{format_ref_cell(r['refs']['hvisor']):>26s} | "
             f"{format_ref_cell(r['refs']['xen']):>26s}"
         )
 
-    for hv_key in ("bao", "hvisor", "xen"):
+    for hv_key in ("bao", "xen"):
         wins = sum(1 for r in rows if r["refs"][hv_key]["verdict"] == "better")
         ties = sum(1 for r in rows if r["refs"][hv_key]["verdict"] == "tie")
         losses = sum(1 for r in rows if r["refs"][hv_key]["verdict"] == "worse")
@@ -271,7 +269,7 @@ def cmd_build_bao(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Shared multi-hypervisor benchmark manager")
     parser.add_argument("--mode", choices=["list", "compare", "build"], default="compare")
-    parser.add_argument("--hypervisor", choices=["bao", "hvisor", "xen"], default="bao")
+    parser.add_argument("--hypervisor", choices=["bao", "xen"], default="bao")
     parser.add_argument("--platform", default="rock_5b_plus/rk3588/smp")
     parser.add_argument("--benchmarks-json", type=pathlib.Path, default=None)
     parser.add_argument("--cases", nargs="*", default=None)

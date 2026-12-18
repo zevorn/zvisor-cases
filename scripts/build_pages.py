@@ -773,7 +773,6 @@ const I18N = {
     benchThEl2: "Bare EL2",
     benchThZvisor: "ZVisor Guest",
     benchThBao: "Bao Ref",
-    benchThHvisor: "hvisor Ref",
     benchThXen: "Xen Ref",
     benchThDelta: "Overhead Δ%",
     benchThHostDelta: "EL2/EL1 Δ%",
@@ -885,7 +884,6 @@ const I18N = {
     benchThEl2: "Bare EL2",
     benchThZvisor: "ZVisor Guest",
     benchThBao: "Bao 参考",
-    benchThHvisor: "hvisor 参考",
     benchThXen: "Xen 参考",
     benchThDelta: "虚拟化开销 Δ%",
     benchThHostDelta: "EL2/EL1 Δ%",
@@ -2187,7 +2185,6 @@ function renderBenchMatrix(all, filtered, pdata) {
   const hasEl1 = all.some(m => m.el1 !== null && m.el1 !== undefined);
   const hasEl2 = all.some(m => m.el2 !== null && m.el2 !== undefined);
   const hasBao = all.some(m => m.bao !== null && m.bao !== undefined);
-  const hasHvisor = all.some(m => m.hvisor !== null && m.hvisor !== undefined);
   const hasXen = all.some(m => m.xen !== null && m.xen !== undefined);
 
   const fmtCell = (val, unit) =>
@@ -2234,7 +2231,6 @@ function renderBenchMatrix(all, filtered, pdata) {
   if (hvSummary) {
     const hvDefs = [
       ["bao", "Bao", hasBao],
-      ["hvisor", "hvisor", hasHvisor],
       ["xen", "Xen", hasXen]
     ];
     const items = [];
@@ -2269,7 +2265,6 @@ function renderBenchMatrix(all, filtered, pdata) {
     `<th class="num">${esc(l.benchThZvisor)}</th>`,
     `<th class="num">${esc(l.benchThDelta)}</th>`,
     hasBao ? `<th class="num">${esc(l.benchThBao)}</th>` : "",
-    hasHvisor ? `<th class="num">${esc(l.benchThHvisor)}</th>` : "",
     hasXen ? `<th class="num">${esc(l.benchThXen)}</th>` : ""
   ].filter(Boolean).join("");
 
@@ -2290,7 +2285,6 @@ function renderBenchMatrix(all, filtered, pdata) {
       `<td class="num"><strong>${esc(fmtCell(m.zvisor, m.unit))}</strong></td>`,
       `<td class="num ${ohCls}">${esc(ohTxt)}</td>`,
       hasBao ? `<td class="num">${fmtRefCell(m, m.bao, "Bao")}</td>` : "",
-      hasHvisor ? `<td class="num">${fmtRefCell(m, m.hvisor, "hvisor")}</td>` : "",
       hasXen ? `<td class="num">${fmtRefCell(m, m.xen, "Xen")}</td>` : ""
     ].filter(Boolean).join("");
     return `<tr ${dataAttrs}>${tds}</tr>`;

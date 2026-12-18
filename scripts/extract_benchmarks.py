@@ -1235,7 +1235,6 @@ def extract_benchmarks(
                     "el2": None,
                     "zvisor": None,
                     "bao": None,
-                    "hvisor": None,
                     "xen": None,
                     "stats": {},
                     "cases": {},
@@ -1272,13 +1271,12 @@ def extract_benchmarks(
             "el2": fp.get("el2"),
             "zvisor": fp.get("zvisor"),
             "bao": fp.get("bao"),
-            "hvisor": fp.get("hvisor"),
             "xen": fp.get("xen"),
             "stats": {},
             "cases": {},
         }
 
-    # Merge optional multi-hypervisor reference metrics (Bao, hvisor, Xen, etc.)
+    # Merge optional multi-hypervisor reference metrics (Bao, Xen, etc.)
     platform_hv_refs: dict[str, dict[str, Any]] = defaultdict(dict)
     excluded_hvs: dict[str, Any] = {}
     if isinstance(hypervisor_refs, dict):

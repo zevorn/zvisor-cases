@@ -71,38 +71,6 @@
         }
       }
     },
-    "hvisor": {
-      "label": "hvisor",
-      "platforms": {
-        "rock_5b_plus/rk3588/smp": {
-          "metadata": {
-            "hypervisor": "hvisor",
-            "commit": "ff2dcaa814c968b161a20b06221b36f7b93c444d",
-            "short_commit": "ff2dcaa814c9",
-            "board": "radxa-rock-5b-01 (RK3588, 16 GiB)",
-            "guest": "Zephyr root-zone payload (CRC32-identical to bare EL1) + EL1 micro-benchmark",
-            "timer_hz": 24000000,
-            "date": "2026-12-18",
-            "notes": "CoreMark, CoreMark-PRO, and Thread-Metric run CRC32-identical Zephyr binaries to bare EL1. vmexit.hvc.null_nosys measures HVC #0 x0=9 (HvGetEcamBase); vmexit.* values are p50 in ns; io.emulated_* throughput (ops/s) is derived from 1000-sample mean ticks at 24 MHz."
-          },
-          "metrics": {
-            "coremark.iterations_per_sec": 3023.7748,
-            "coremark_pro.linear_alg-mid-100x100-sp": 8.6568,
-            "coremark_pro.radix2-big-64k": 48.6646,
-            "io.emulated_gicd_read": 1121914.7345,
-            "io.emulated_uart_status_read": 3361344.5378,
-            "thread_metric.basic": 265806.5,
-            "thread_metric.interrupt": 7517356.5,
-            "thread_metric.interrupt_preemption": 3994670.0,
-            "thread_metric.preemptive": 6896025.0,
-            "vmexit.hvc.null_nosys": 291.6667,
-            "vmexit.mmio.gicd_typer_read": 875.0,
-            "vmexit.mmio.uart_status_read": 291.6667,
-            "vmexit.timer.cntvct_pair": 0.0
-          }
-        }
-      }
-    },
     "xen": {
       "label": "Xen",
       "platforms": {

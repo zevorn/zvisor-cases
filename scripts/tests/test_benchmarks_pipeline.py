@@ -16,6 +16,12 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import build_pages  # noqa: E402
 import extract_benchmarks as eb  # noqa: E402
+import run_rock5b_minilab as runner  # noqa: E402
+
+LAVA_DIR = SCRIPTS_DIR.parent / "lava"
+if str(LAVA_DIR) not in sys.path:
+    sys.path.insert(0, str(LAVA_DIR))
+import generate_lava_jobs as lava_gen  # noqa: E402
 
 
 class TestBenchmarkExtraction(unittest.TestCase):
@@ -471,6 +477,80 @@ IVSHMEM_IPC BENCHMARK COMPLETE
             html = (out_dir / "index.html").read_text(encoding="utf-8")
             for token in ("Bao Ref", "hvisor Ref", "Xen Ref", "Bao 参考", "hvisor 参考", "Xen 参考", "renderBenchMatrix"):
                 self.assertIn(token, html)
+
+    def test_console_early_stop_and_tiered_bench_runs(self) -> None:
+        exp, fail, _, to = runner.choose_boot_expect(
+            "console",
+            {"type": "multi_line", "ordered": True, "regex": ["(.*)Time Period Total:[ ]*[0-9]+(.*)"]},
+            case_name="zvisor.benchmark.thread_metric.cooperative",
+        )
+        self.assertEqual(exp, "Relative Time: 120")
+        self.assertEqual(fail, "ZEPHYR FATAL ERROR")
+        self.assertEqual(to, 150.0)
+
+        exp2, _, _, to2 = runner.choose_boot_expect(
+            "console",
+            {"type": "multi_line", "ordered": True, "regex": ["(.*)Maximum Wake Latency Cycles:[ ]*[0-9]+(.*)"]},
+            case_name="zvisor.benchmark.ipi_metric.idle.optimize",
+        )
+        self.assertEqual(exp2, "Elapsed Time: 20000 ms")
+        self.assertEqual(to2, 50.0)
+
+        exp3, _, _, to3 = runner.choose_boot_expect(
+            "console",
+            {"type": "multi_line", "ordered": True, "regex": ["(.*)Total Work:[ ]*[0-9]+(.*)"]},
+            case_name="zvisor.benchmark.ipi_metric.primitive.directed",
+        )
+        self.assertEqual(exp3, "Elapsed Time: 120")
+        self.assertEqual(to3, 150.0)
+
+        # Tiered repetition: core ZVisor micro-benchmarks repeat 3x; long multi-period suites run 1x
+        self.assertEqual(runner.effective_bench_runs("zvisor.zvisor_bench.vmexit", "zvisor_bench", 3, "tiered"), 3)
+        self.assertEqual(runner.effective_bench_runs("zvisor.zvisor_bench.coremark_pro.loops", "zvisor_bench", 3, "tiered"), 1)
+        self.assertEqual(runner.effective_bench_runs("zvisor.benchmark.thread_metric.cooperative", "benchmarks", 3, "tiered"), 1)
+        self.assertEqual(runner.effective_bench_runs("zvisor.benchmark.ipi_metric.idle.optimize", "benchmarks", 3, "uniform"), 3)
+        self.assertEqual(runner.effective_bench_runs("zvisor.smoke.boot", "smoke", 3, "tiered"), 1)
+
+    def test_host_interference_namespacing_and_hr_parser(self) -> None:
+        intrf_log = (
+            "BENCH_METRIC|category=vmexit_irq|suite=host_interference|metric=intrf.cpu_steal_ppm|unit=ppm|better=lower|paired=0|value=0\n"
+            "BENCH_METRIC|category=vmexit_irq|suite=host_interference|metric=intrf.vtimer_e2e_wakeup|unit=ns|better=lower|paired=0|value=722|p50=722|p99=1375|max=1833\n"
+            "HOST_INTERFERENCE BENCHMARK COMPLETE\n"
+        )
+        m_act = eb.parse_log_metrics(
+            intrf_log,
+            case_name="zvisor.zvisor_bench.host_interference.active_host",
+            canonical_case="zvisor_bench.host_interference.active_host",
+            platform_group="rock_5b_plus/rk3588/smp",
+        )
+        names = {m["metric"] for m in m_act}
+        self.assertIn("intrf.active_host.cpu_steal_ppm", names)
+        self.assertIn("intrf.active_host.vtimer_e2e_wakeup", names)
+
+        hr_log = (
+            "HR,reg.mutex_lock_unlock,30,1000,289.04,289.33,289.28,289.33,289.33\n"
+            "HOST_REGRESSION BENCHMARK COMPLETE\n"
+        )
+        m_hr = eb.parse_log_metrics(
+            hr_log,
+            case_name="zvisor.zvisor_bench.host_regression.zvisor_host_el2",
+            canonical_case="zvisor_bench.host_regression.zvisor_host_el2",
+            platform_group="rock_5b_plus/rk3588/smp",
+        )
+        self.assertEqual(len(m_hr), 1)
+        self.assertEqual(m_hr[0]["metric"], "reg.mutex_lock_unlock")
+        self.assertAlmostEqual(m_hr[0]["value"], 289.33, places=2)
+
+    def test_lava_job_generator(self) -> None:
+        plan = LAVA_DIR / "daily-plan-radxa-rock-5b-01.yaml"
+        self.assertTrue(plan.is_file())
+        with tempfile.TemporaryDirectory() as td:
+            files = lava_gen.generate_from_plan(plan, None, "file:///opt/zvisor-images/daily", Path(td))
+            self.assertGreaterEqual(len(files), 3)
+            txt = files[0].read_text(encoding="utf-8")
+            self.assertIn("radxa-rock-5b", txt)
+            self.assertIn("07:00-09:00", txt)
+            self.assertIn("to: flasher", txt)
 
 
 if __name__ == "__main__":

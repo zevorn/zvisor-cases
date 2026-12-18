@@ -2,8 +2,9 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 repo := env_var_or_default("ZVISOR_REPO", "zevorn/zvisor-cases")
 ref := env_var_or_default("ZVISOR_REF", "main")
-board_id := env_var_or_default("ZVISOR_BOARD_ID", "auto")
-bench_runs := env_var_or_default("ZVISOR_BENCH_RUNS", "1")
+board_id := env_var_or_default("ZVISOR_BOARD_ID", "radxa-rock-5b-01")
+bench_runs := env_var_or_default("ZVISOR_BENCH_RUNS", "3")
+bench_runs_mode := env_var_or_default("ZVISOR_BENCH_RUNS_MODE", "tiered")
 minilab_host := env_var_or_default("ZVISOR_MINILAB_HOST", "byx@wk1.sh1.lava.jcsmt.com")
 minilab_dir := env_var_or_default("ZVISOR_MINILAB_DIR", "~/zvisor-cases-flow")
 qemu_host := env_var_or_default("ZVISOR_QEMU_HOST", "devstation1")
@@ -14,58 +15,64 @@ qemu_image := env_var_or_default("ZVISOR_QEMU_IMAGE", "registry.jcsmt.com/infra/
 default:
     @just --list --unsorted
 
-# --- Dual-Target Flow: 1 Free Minilab Board (N-run avg) + Remote QEMU Server (N-run avg) ---
+# --- Silicon-Only Hardware Farm Flow (radxa-rock-5b-01, 07:00-09:00 CST Daily Slot) ---
 
 # Inspect minilab board pool availability & flash rules (read-only)
 [group('flow')]
 farm-status:
     ssh "{{minilab_host}}" 'echo "=== Board Pool ($(hostname)) ==="; board list; echo ""; echo "=== Flash Rules ==="; board flash --list-rules'
 
-# Run benchmarks concurrently on 1 FREE minilab board (N-run avg) + remote QEMU server (N-run avg)
+# Run the dedicated 2h daily silicon regression & benchmark profile on radxa-rock-5b-01
 [group('flow')]
-flow-bench suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs target_board=board_id:
+daily-bench suites="smoke arm64_el2 arm64_virt multi_vm all_cpus el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs target_board="radxa-rock-5b-01":
     python3 scripts/run_bench_flow.py \
+      --hw-only \
       --suites {{suites}} \
       --bench-runs "{{runs}}" \
       --board-id "{{target_board}}" \
       --minilab-host "{{minilab_host}}" \
-      --minilab-dir "{{minilab_dir}}" \
-      --qemu-host "{{qemu_host}}" \
-      --qemu-ws "{{qemu_ws}}" \
-      --qemu-image "{{qemu_image}}"
+      --minilab-dir "{{minilab_dir}}"
 
-# Run specific case(s) concurrently on 1 FREE minilab board + remote QEMU server (auto-averages if benchmark)
+# Run benchmarks on dedicated silicon board (silicon-only default; QEMU simulation deprecated for next release)
+[group('flow')]
+flow-bench suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs target_board=board_id:
+    python3 scripts/run_bench_flow.py \
+      --hw-only \
+      --suites {{suites}} \
+      --bench-runs "{{runs}}" \
+      --board-id "{{target_board}}" \
+      --minilab-host "{{minilab_host}}" \
+      --minilab-dir "{{minilab_dir}}"
+
+# Run specific case(s) on silicon board (auto-averages if benchmark; QEMU deprecated)
 [group('flow')]
 flow-case cases suites="zvisor_bench" runs=bench_runs target_board=board_id:
     set -f; \
     python3 scripts/run_bench_flow.py \
+      --hw-only \
       --suites {{suites}} \
       --cases {{cases}} \
       --bench-runs "{{runs}}" \
       --board-id "{{target_board}}" \
       --minilab-host "{{minilab_host}}" \
-      --minilab-dir "{{minilab_dir}}" \
-      --qemu-host "{{qemu_host}}" \
-      --qemu-ws "{{qemu_ws}}" \
-      --qemu-image "{{qemu_image}}"
+      --minilab-dir "{{minilab_dir}}"
 
-# Run suite(s) concurrently on 1 FREE minilab board + remote QEMU server (benchmarks auto-average)
+# Run suite(s) on silicon board (benchmarks auto-average; QEMU deprecated)
 [group('flow')]
 flow-suite suites runs=bench_runs target_board=board_id:
     python3 scripts/run_bench_flow.py \
+      --hw-only \
       --suites {{suites}} \
       --bench-runs "{{runs}}" \
       --board-id "{{target_board}}" \
       --minilab-host "{{minilab_host}}" \
-      --minilab-dir "{{minilab_dir}}" \
-      --qemu-host "{{qemu_host}}" \
-      --qemu-ws "{{qemu_ws}}" \
-      --qemu-image "{{qemu_image}}"
+      --minilab-dir "{{minilab_dir}}"
 
-# Run remote QEMU simulation only on devstation1 (benchmarks auto-repeat & average)
+# [DEPRECATED: planned for removal next release] Run remote QEMU simulation only on devstation1
 [group('flow')]
 flow-qemu suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=bench_runs cases="":
     set -f; \
+    echo "WARNING: QEMU benchmark simulation is deprecated and scheduled for removal in the next release." >&2; \
     args=(--qemu-only --suites {{suites}} --bench-runs "{{runs}}" --qemu-host "{{qemu_host}}" --qemu-ws "{{qemu_ws}}" --qemu-image "{{qemu_image}}"); \
     if [ -n "{{cases}}" ]; then args+=(--cases {{cases}}); fi; \
     python3 scripts/run_bench_flow.py "${args[@]}"

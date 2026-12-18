@@ -1576,6 +1576,10 @@ const BENCH_SHORT_LABELS = {
   "vmexit.hvc.psci_version": { zh: "HVC VMExit", en: "HVC VMExit" },
   "vmexit.mmio.gicd_typer_read": { zh: "GICD MMIO 陷入", en: "GICD MMIO Trap" },
   "irq.vtimer_e2e_wakeup": { zh: "vTimer 端到端唤醒", en: "vTimer E2E Wakeup" },
+  "intrf.active_host.vtimer_e2e_wakeup": { zh: "Host 满载 vTimer 唤醒", en: "Active-Host vTimer" },
+  "intrf.active_host.cpu_steal_ppm": { zh: "Host 满载 CPU 窃取", en: "Active-Host Steal" },
+  "intrf.idle_host.vtimer_e2e_wakeup": { zh: "Host 空闲 vTimer 唤醒", en: "Idle-Host vTimer" },
+  "intrf.cpu0_guest.vtimer_e2e_wakeup": { zh: "CPU0 Guest vTimer 唤醒", en: "CPU0-Guest vTimer" },
   "mem.stream_copy_2m": { zh: "STREAM 带宽 2M", en: "STREAM Copy 2M" },
   "mem.tlb_page_walk_8m": { zh: "Stage-2 TLB 遍历 8M", en: "Stage-2 TLB Walk 8M" },
   "mmu.tlbi_refill_32p": { zh: "TLBI 32页重填", en: "TLBI 32-Page Refill" },
@@ -1631,7 +1635,11 @@ function renderBenchmarksView() {
     return;
   }
 
-  const platKeys = Object.keys(b.platforms);
+  const platKeys = Object.keys(b.platforms).filter(pk => !pk.toLowerCase().includes("qemu"));
+  if (!platKeys.length) {
+    app.innerHTML = `<div class="empty">${l.benchEmpty}</div>${buildFooterHtml(state.latest)}`;
+    return;
+  }
   if (!state.benchPlat) {
     const hashQ = (window.location.hash || "").split("?")[1] || "";
     const hp = hashQ ? new URLSearchParams(hashQ).get("plat") : "";

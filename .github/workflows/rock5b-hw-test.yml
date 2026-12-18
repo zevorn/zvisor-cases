@@ -68,15 +68,32 @@ on:
         required: false
         default: "auto"
       max_boards:
-        description: Max RK3588 boards to acquire concurrently when board_id is "auto" (2 leaves 1 board free on a 3-board farm)
+        description: Max RK3588 boards to acquire concurrently when board_id is "auto" (2 leaves radxa-rock-5b-01 free for daily LAVA/bench)
         type: string
         required: false
         default: "2"
+      board_exclude:
+        description: Space-separated board IDs excluded from auto selection (reserves radxa-rock-5b-01 for 07:00-09:00 daily LAVA/benchmark slot)
+        type: string
+        required: false
+        default: "radxa-rock-5b-01"
+      exclude_benchmarks:
+        description: Exclude benchmark suites during functional nightly regression (benchmarks run in dedicated 07:00-09:00 workflow)
+        type: boolean
+        required: false
+        default: false
       bench_runs:
-        description: Repeated runs to execute and average for benchmark cases (non-benchmark cases always run once)
+        description: Repeated runs to execute and average for Tier-1 benchmark cases (non-benchmark cases always run once)
         type: string
         required: false
         default: "1"
+      bench_runs_mode:
+        description: Averaging policy ("tiered" = Nx core micro-bench / 1x long multi-period upstream; "uniform" = Nx all benchmarks)
+        type: choice
+        options:
+          - tiered
+          - uniform
+        default: tiered
 
 permissions:
   actions: read
@@ -212,12 +229,16 @@ jobs:
           INPUT_TIMEOUT_MULT: ${{ inputs.timeout_multiplier || '1.0' }}
           INPUT_BOARD_ID: ${{ inputs.board_id || 'auto' }}
           INPUT_MAX_BOARDS: ${{ inputs.max_boards || '2' }}
+          INPUT_BOARD_EXCLUDE: ${{ inputs.board_exclude || 'radxa-rock-5b-01' }}
+          INPUT_EXCLUDE_BENCHMARKS: ${{ inputs.exclude_benchmarks }}
           INPUT_BENCH_RUNS: ${{ inputs.bench_runs || '1' }}
+          INPUT_BENCH_MODE: ${{ inputs.bench_runs_mode || 'tiered' }}
         run: |
           set -euo pipefail
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           ARGS=(
             --bench-runs "${INPUT_BENCH_RUNS}"
+            --bench-runs-mode "${INPUT_BENCH_MODE}"
             --out-dir rock5b-results
             --work-dir .work-ci-run
             --sync-every 25
@@ -235,6 +256,10 @@ jobs:
             ARGS+=(--resume --resume-build-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BUILD_ID")
           else
             ARGS+=(--board-id "${INPUT_BOARD_ID}" --max-boards "${INPUT_MAX_BOARDS}")
+            if [ -n "${INPUT_BOARD_EXCLUDE}" ] && [[ "${INPUT_BOARD_ID}" == "auto" ]]; then
+              read -r -a EXCL_BOARDS <<< "${INPUT_BOARD_EXCLUDE}"
+              ARGS+=(--board-exclude "${EXCL_BOARDS[@]}")
+            fi
           fi
           if [[ "$RECOVERY" != pending ]]; then
             [[ -n "$RESUME_ID" ]]
@@ -256,6 +281,8 @@ jobs:
           if [ -n "${INPUT_SUITES}" ]; then
             read -r -a SUITE_LIST <<< "${INPUT_SUITES}"
             ARGS+=(--suites "${SUITE_LIST[@]}")
+          elif [[ "${INPUT_EXCLUDE_BENCHMARKS}" == "true" ]]; then
+            ARGS+=(--exclude-suites benchmarks el1_benchmarks el2_benchmarks zvisor_bench el1_zvisor_bench el2_zvisor_bench)
           fi
 
           if [ -n "${INPUT_CASES}" ]; then

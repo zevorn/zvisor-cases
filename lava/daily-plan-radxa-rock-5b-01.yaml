@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# Daily 2-hour LAVA silicon regression & benchmark plan for pm/poc/zvisor.
+
+meta:
+  target_repo: "gerrit.jcsmt.com:2222/oss/zephyr"
+  target_branch: "pm/poc/zvisor"
+  lava_server: "https://lava.jcsmt.com/"
+  lava_worker: "ulan-worker"
+  board_id: "radxa-rock-5b-01"
+  device_type: "radxa-rock-5b"
+  flash_rule: "rock5b-uboot-loady"
+  schedule_cst: "07:00-09:00"
+  cron_utc: "0 23 * * *"
+  budget_minutes: 120
+  qemu_supported: false
+  notes: >-
+    Dedicated daily 07:00-09:00 UTC+8 regression window on radxa-rock-5b-01.
+    GitHub Actions nightly functional runs exclude radxa-rock-5b-01 so LAVA
+    has exclusive board ownership with zero PDU/serial contention.
+
+layers:
+  - id: L1_zvisor_core
+    name: "ZVisor Core Virtualization & Arch"
+    runs: 1
+    estimated_minutes: 25
+    suites:
+      - smoke
+      - arm64_el2
+      - arm64_virt
+      - multi_vm
+      - all_cpus
+      - arch
+      - drivers
+      - ztest
+
+  - id: L2_kernel_core
+    name: "Selected Kernel Regression (SMP / Sched / Lock / Timer)"
+    runs: 1
+    estimated_minutes: 30
+    suites:
+      - kernel
+    exclude_globs:
+      - "*.timer.cycle64*"
+      - "*.timer.starve*"
+
+  - id: L3_silicon_benchmarks
+    name: "Silicon Virtualization Benchmarks (3x Tier-1 / 1x Tier-2)"
+    runs: 3
+    runs_mode: "tiered"
+    estimated_minutes: 45
+    suites:
+      - el1_zvisor_bench
+      - el2_zvisor_bench
+      - zvisor_bench
+    include_upstream_globs:
+      - "el1.benchmark.ipi_metric.idle.optimize"
+      - "zvisor.benchmark.ipi_metric.idle.optimize"
+      - "el1.benchmark.kernel.latency*"
+      - "zvisor.benchmark.kernel.latency*"

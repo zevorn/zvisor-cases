@@ -60,6 +60,8 @@ KEY_METRICS = (
     "vmexit.hvc.psci_version",
     "vmexit.mmio.gicd_typer_read",
     "irq.vtimer_e2e_wakeup",
+    "intrf.active_host.vtimer_e2e_wakeup",
+    "intrf.active_host.cpu_steal_ppm",
     "mem.stream_copy_2m",
     "mem.tlb_page_walk_8m",
     "mmu.tlbi_refill_32p",
@@ -385,12 +387,20 @@ def _parse_single_log_metrics(
         if "metric" in kv and ("value" in kv or "p50" in kv):
             try:
                 val = float(kv.get("value") or kv["p50"])
+                m_suite = kv.get("suite", canonical_case)
+                m_name = kv["metric"]
+                # Namespace host_interference scenarios (idle_host / active_host / cpu0_guest)
+                # so all RFC #129322 scenarios coexist cleanly without metric collisions.
+                if m_suite == "host_interference" and m_name.startswith("intrf."):
+                    scenario = canonical_case.split(".")[-1] if "." in canonical_case else ""
+                    if scenario and scenario != "host_interference" and not m_name.startswith(f"intrf.{scenario}."):
+                        m_name = f"intrf.{scenario}.{m_name[len('intrf.'):]}"
                 add(
                     _metric_rec(
                         category=kv.get("category", "rtos"),
-                        suite_group=kv.get("suite", canonical_case),
-                        metric=kv["metric"],
-                        label=kv.get("label", kv["metric"]),
+                        suite_group=m_suite,
+                        metric=m_name,
+                        label=kv.get("label", m_name),
                         unit=kv.get("unit", "ns"),
                         better=kv.get("better", "lower"),
                         value=val,
@@ -402,6 +412,35 @@ def _parse_single_log_metrics(
                 )
             except ValueError:
                 pass
+
+    # 0b. Batched host_regression lines: HR,<metric>,<samples>,<batch>,<min>,<p50>,<mean>,<p99>,<max>
+    if "HOST_REGRESSION BENCHMARK COMPLETE" in clean:
+        for raw in lines:
+            line = raw.strip()
+            if line.startswith("HR,"):
+                p = line.split(",")
+                if len(p) == 9:
+                    try:
+                        mname = p[1].strip()
+                        add(
+                            _metric_rec(
+                                category="rtos",
+                                suite_group="host_regression",
+                                metric=mname,
+                                label=f"Host Regression {mname}",
+                                unit="ns",
+                                better="lower",
+                                value=float(p[5]),
+                                min_val=float(p[4]),
+                                p50=float(p[5]),
+                                mean_val=float(p[6]),
+                                p99=float(p[7]),
+                                max_val=float(p[8]),
+                                paired_expected=True,
+                            )
+                        )
+                    except ValueError:
+                        pass
 
     # 1. CoreMark 1.0
     if "Correct operation validated." in clean:

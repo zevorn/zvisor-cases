@@ -84,6 +84,7 @@ ZVISOR_BENCH_HOST_DIRS = (
     ("suites/lifecycle_boot", "1vcpu_lifecycle"),
     ("suites/ivshmem_ipc", "dual_vm_ivshmem"),
     ("suites/multi_vm", "dual_vm_isolation"),
+    ("suites/host_interference", "1vcpu_interference"),
 )
 
 
@@ -411,11 +412,26 @@ def load_cases(
                         if not _matches_case_filter(cid, case_filter):
                             continue
                         spec = spec or {}
+                        plat_allow = spec.get("platform_allow") or common_cfg.get("platform_allow") or []
+                        if plat_allow and "rock_5b_plus/rk3588/smp" not in plat_allow:
+                            continue
                         host_extra_args: list[str] = []
                         if rel == "suites/multi_vm":
                             override_conf = (module_dir / "cases" / "zvisor_bench" / "multi_vm_host.conf").resolve()
                             if override_conf.is_file():
                                 host_extra_args.append(f"{hdir.name}_CONF_FILE={override_conf}")
+                        for raw_arg in _as_list(spec.get("extra_args")):
+                            if "=" not in raw_arg:
+                                continue
+                            k, v = raw_arg.split("=", 1)
+                            k = k.strip()
+                            v = v.strip().strip('"')
+                            if k in ("EXTRA_CONF_FILE", "CONF_FILE", "EXTRA_DTC_OVERLAY_FILE", "DTC_OVERLAY_FILE"):
+                                cand = (hdir / v).resolve()
+                                v_resolved = str(cand) if cand.is_file() else v
+                                host_extra_args.append(f"{hdir.name}_{k}={v_resolved}")
+                            else:
+                                host_extra_args.append(f"{k}={v}")
                         selected.append(
                             {
                                 "name": cid,

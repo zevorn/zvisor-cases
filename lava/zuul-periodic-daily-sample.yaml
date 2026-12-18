@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Reference Zuul periodic-daily pipeline + job snippet for internal
+# gerrit.jcsmt.com:2222/oss/zephyr (branch: pm/poc/zvisor) on LAVA.
+#
+# Schedule: Daily 07:00-09:00 UTC+8 (23:00-01:00 UTC) on radxa-rock-5b-01.
+
+# 1. Add to infra/zuul-config/zuul.d/pipelines.yaml:
+# - pipeline:
+#     name: periodic-daily
+#     description: Daily silicon regression pipeline for pm/poc/zvisor (07:00-09:00 CST).
+#     manager: independent
+#     precedence: low
+#     trigger:
+#       timer:
+#         - time: '0 23 * * *'
+
+# 2. Add to oss/zephyr (.zuul.yaml on pm/poc/zvisor):
+- job:
+    name: zvisor-lava-daily-rock5b01
+    parent: zephyr-base
+    description: >-
+      Build pm/poc/zvisor silicon bundle and execute 2-hour LAVA regression &
+      benchmark profile on radxa-rock-5b-01 (07:00-09:00 UTC+8).
+    timeout: 7200
+    vars:
+      lava_server: "https://lava.jcsmt.com/"
+      lava_worker: "ulan-worker"
+      lava_device_type: "radxa-rock-5b"
+      lava_board_id: "radxa-rock-5b-01"
+      lava_budget_minutes: 120
+      lava_bench_runs: 3
+      lava_bench_runs_mode: "tiered"
+
+- project:
+    name: oss/zephyr
+    periodic-daily:
+      jobs:
+        - zvisor-lava-daily-rock5b01:
+            branches: ^pm/poc/zvisor$

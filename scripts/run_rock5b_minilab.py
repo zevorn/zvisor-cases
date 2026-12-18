@@ -114,6 +114,38 @@ def is_benchmark_case(case_name: str, suite: str) -> bool:
     return False
 
 
+def effective_bench_runs(
+    case_name: str, suite: str, requested_runs: int, mode: str = "tiered"
+) -> int:
+    """Return repetition count for a case under 'tiered' or 'uniform' averaging.
+
+    In 'tiered' mode (default), high-sensitivity virtualization micro-benchmarks
+    and short ZVisor suites run `requested_runs` times across reboots for mean
+    stabilization, whereas long internally multi-period / steady-state suites
+    (upstream thread_metric, ipi_metric, coremark_pro, and upstream Zephyr
+    benchmarks) run once because each single boot already aggregates multiple
+    internal periods/iterations with sub-0.1% variance.
+    """
+    if not is_benchmark_case(case_name, suite):
+        return 1
+    runs = max(1, int(requested_runs))
+    if runs == 1 or mode == "uniform":
+        return runs
+    name = (case_name or "").strip()
+    s = (suite or "").strip()
+    # Core ZVisor out-of-tree micro/RT benchmarks repeat across reboots;
+    # CoreMark-PRO already runs 50 internal iterations (~100s, stdev ~0).
+    if ("zvisor_bench" in name or s in ("zvisor_bench", "el1_zvisor_bench", "el2_zvisor_bench")):
+        if "coremark_pro" in name:
+            return 1
+        return runs
+    # Upstream Zephyr benchmarks (thread_metric, ipi_metric, latency_measure,
+    # kernel.core, psa_crypto, etc.) already execute multi-period / batched loops
+    # inside one boot; external cold-reboot repetition adds hours without improving
+    # signal.
+    return 1
+
+
 def build_work_units(cases: list[dict]) -> list[tuple[bool, list[dict]]]:
     """Group paired benchmark cases by canonical ID so EL1/EL2/ZVisor share one physical board.
 
@@ -375,6 +407,16 @@ def choose_boot_expect(
                 return last, "", False, None
             if "IPI-Metric" in last and "Elapsed Time:" in last:
                 return "Elapsed Time:", "ZEPHYR FATAL ERROR", False, 60.0
+            # Upstream infinite-loop benchmarks print fixed periodic timestamps.
+            # Stopping on the (N+1)-th period header guarantees all N required
+            # report blocks have flushed completely instead of idling until the
+            # 300s harness timeout fires.
+            if "Time Period Total:" in last or ".thread_metric." in case_name:
+                return "Relative Time: 120", "ZEPHYR FATAL ERROR", False, 150.0
+            if ".ipi_metric.idle." in case_name or "Maximum Wake Latency Cycles:" in last:
+                return "Elapsed Time: 20000 ms", "ZEPHYR FATAL ERROR", False, 50.0
+            if ".ipi_metric." in case_name:
+                return "Elapsed Time: 120", "ZEPHYR FATAL ERROR", False, 150.0
         return "", "", False, None
     if mode == "shell_login":
         return "login:", "ZEPHYR FATAL ERROR", True, 35.0
@@ -1509,6 +1551,12 @@ def main() -> None:
         help="Glob pattern used with 'auto' board selection (default: radxa-rock-5b*)",
     )
     parser.add_argument(
+        "--board-exclude",
+        nargs="*",
+        default=None,
+        help="Board ID(s) to exclude when using 'auto' board discovery (e.g. radxa-rock-5b-01)",
+    )
+    parser.add_argument(
         "--bench-board-id",
         default="",
         help="Optional single board ID to pin benchmark work units while functional cases fan out across all boards",
@@ -1519,10 +1567,17 @@ def main() -> None:
         default=1,
         help="Number of repeated runs to execute and average for benchmark cases (non-benchmark cases always run once)",
     )
+    parser.add_argument(
+        "--bench-runs-mode",
+        choices=["tiered", "uniform"],
+        default="tiered",
+        help="tiered (default): repeat core micro-benchmarks N times and long multi-period upstream benchmarks 1x; uniform: repeat all benchmarks N times",
+    )
     parser.add_argument("--board-cmd", default="board")
     parser.add_argument("--out-dir", type=Path, default=repo_dir / "rock5b-results")
     parser.add_argument("--work-dir", type=Path, default=repo_dir / ".work-rock5b-run")
     parser.add_argument("--suites", nargs="*", default=None, help="Optional suite name filter (e.g. smoke arch kernel)")
+    parser.add_argument("--exclude-suites", nargs="*", default=None, help="Optional suite name(s) to exclude")
     parser.add_argument("--cases", nargs="*", default=None, help="Optional case name or glob filter")
     parser.add_argument("--resume", action="store_true", help="Skip cases already present in out-dir/twister.json")
     parser.add_argument("--resume-build-url", help="Require a full checkpoint matching this build URL")
@@ -1577,6 +1632,9 @@ def main() -> None:
     if args.suites:
         want_suites = set(args.suites)
         cases = [c for c in cases if c.get("suite") in want_suites]
+    if args.exclude_suites:
+        drop_suites = set(args.exclude_suites)
+        cases = [c for c in cases if c.get("suite") not in drop_suites]
     if args.cases:
         patterns = list(args.cases)
         cases = [
@@ -1619,22 +1677,38 @@ def main() -> None:
 
     # Resolve candidate board list and acquisition cap (default: 1 free board when using 'auto')
     max_boards = max(1, int(args.max_boards))
+    excluded_boards = {
+        tok
+        for item in (args.board_exclude or [])
+        for tok in item.replace(",", " ").split()
+        if tok
+    }
     if args.board_ids:
         raw_ids: list[str] = []
         for item in args.board_ids:
             raw_ids.extend(tok for tok in item.replace(",", " ").split() if tok)
         if len(raw_ids) == 1 and raw_ids[0].lower() == "auto":
-            target_boards = discover_free_boards(args.board_cmd, pattern=args.board_pattern)
+            target_boards = [
+                b for b in discover_free_boards(args.board_cmd, pattern=args.board_pattern)
+                if b not in excluded_boards
+            ]
             acquire_limit = max_boards
         else:
             target_boards = raw_ids
             acquire_limit = len(raw_ids)
     elif args.board_id.strip().lower() == "auto":
-        target_boards = discover_free_boards(args.board_cmd, pattern=args.board_pattern)
+        target_boards = [
+            b for b in discover_free_boards(args.board_cmd, pattern=args.board_pattern)
+            if b not in excluded_boards
+        ]
         acquire_limit = max_boards
     else:
         target_boards = [args.board_id]
         acquire_limit = 1
+    if not target_boards:
+        raise RuntimeError(
+            f"No eligible FREE boards remain after exclusions ({sorted(excluded_boards)})."
+        )
 
     primary_board_id = target_boards[0]
     active_boards: list[str] = []
@@ -1792,8 +1866,7 @@ def main() -> None:
             return
 
         serial_dev, baud = board_serial_map.get(board_id, ("", 1500000))
-        is_bench = is_benchmark_case(name, suite)
-        n_runs = bench_runs if is_bench else 1
+        n_runs = effective_bench_runs(name, suite, bench_runs, mode=args.bench_runs_mode)
         boot_log = logs_dir / f"{safe}.log"
 
         if n_runs > 1:

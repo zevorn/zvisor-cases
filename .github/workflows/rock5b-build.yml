@@ -253,4 +253,5 @@ jobs:
           [[ "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]]
           gh workflow run rock5b-hw-test.yml --repo "$GITHUB_REPOSITORY" --ref main \
             -f source=release -f build_run_id="$GITHUB_RUN_ID" -f bundle_sha256="$BUNDLE_SHA256" \
-            -f merge_results=false -f publish_pages=true -f timeout_multiplier=1.0 | tee -a "$GITHUB_STEP_SUMMARY"
+            -f merge_results=false -f publish_pages=true -f timeout_multiplier=1.0 \
+            -f exclude_benchmarks=true -f board_exclude=radxa-rock-5b-01 | tee -a "$GITHUB_STEP_SUMMARY"

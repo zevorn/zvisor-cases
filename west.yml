@@ -5,6 +5,8 @@ manifest:
   remotes:
     - name: processmission
       url-base: https://github.com/processmission
+    - name: zevorn
+      url-base: https://github.com/zevorn
     - name: xbyoo
       url-base: https://github.com/XBYoo
     - name: eembc
@@ -37,9 +39,9 @@ manifest:
           - zcbor
 
     - name: zvisor-benchmark
-      remote: xbyoo
+      remote: zevorn
       repo-path: zvisor-benchmark.git
-      revision: main
+      revision: 0b1148e
       path: modules/benchmark/zvisor-benchmark
 
     - name: coremark

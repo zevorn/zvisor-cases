@@ -233,10 +233,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     margin-right: 4px;
     vertical-align: middle;
   }
-  .delta-ok { color: var(--status-passed); font-weight: 600; }
+  .delta-ok, .delta-pass { color: var(--status-passed); font-weight: 600; }
   .delta-warn { color: var(--status-error); font-weight: 600; }
-  .delta-regress { color: var(--status-failed); font-weight: 700; }
+  .delta-regress, .delta-fail { color: var(--status-failed); font-weight: 700; }
   .delta-info, .delta-unpaired { color: var(--text-muted); }
+  .hv-delta {
+    font-size: 11px;
+    margin-left: 4px;
+    white-space: nowrap;
+  }
+  .hv-summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-subtle);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .hv-summary-item strong { color: var(--text); }
   .ref-footnote {
     margin-top: 8px;
     font-size: 11.5px;
@@ -761,6 +780,8 @@ const I18N = {
     benchThBuild: "Build",
     benchThStatus: "Status",
     benchMatrixTitle: "Bare vs ZVisor & Hypervisor Reference Matrix",
+    benchHvSummary: (lbl, faster, tied, slower) =>
+      `ZVisor vs ${lbl}: ${faster} faster · ${tied} tied · ${slower} slower`,
     benchRefExcluded: "Excluded",
     catAll: "All",
     catCpu: "CPU & FP",
@@ -871,6 +892,8 @@ const I18N = {
     benchThBuild: "编译版本",
     benchThStatus: "状态",
     benchMatrixTitle: "Bare / ZVisor 与其他 Hypervisor 性能对比矩阵",
+    benchHvSummary: (lbl, faster, tied, slower) =>
+      `ZVisor 对比 ${lbl}：${faster} 项更快 · ${tied} 项持平 · ${slower} 项较慢`,
     benchRefExcluded: "未纳入",
     catAll: "全部",
     catCpu: "CPU 与浮点",
@@ -1843,6 +1866,7 @@ function renderBenchmarksView() {
         <span>${l.benchMatrixTitle}</span>
         <span class="section-meta" id="bench-matrix-count"></span>
       </div>
+      <div class="hv-summary-bar" id="bench-hv-summary" hidden></div>
       <div class="table-wrap" id="bench-matrix-wrap"></div>
       <div class="ref-footnote" id="bench-ref-footnote"></div>
     </div>
@@ -2145,12 +2169,17 @@ function renderBenchMatrix(all, filtered, pdata) {
   const l = t();
   const wrap = document.getElementById("bench-matrix-wrap");
   const cntEl = document.getElementById("bench-matrix-count");
+  const hvSummary = document.getElementById("bench-hv-summary");
   const foot = document.getElementById("bench-ref-footnote");
   if (!wrap) return;
 
   if (cntEl) cntEl.textContent = `${filtered.length} / ${all.length}`;
   if (!filtered.length) {
     wrap.innerHTML = `<div class="empty">${l.emptyCases}</div>`;
+    if (hvSummary) {
+      hvSummary.innerHTML = "";
+      hvSummary.hidden = true;
+    }
     if (foot) foot.innerHTML = "";
     return;
   }
@@ -2165,6 +2194,72 @@ function renderBenchMatrix(all, filtered, pdata) {
     (val === null || val === undefined || Number.isNaN(Number(val)))
       ? "—"
       : fmtBenchVal(val, unit);
+
+  const isLowerBetterMetric = m => {
+    if (m.direction === "lower_is_better" || m.better === "lower") return true;
+    if (m.direction === "higher_is_better" || m.better === "higher") return false;
+    const name = m.metric || "";
+    return name.startsWith("vmexit.") || name.startsWith("irq.");
+  };
+
+  const computeHvDelta = (m, refVal) => {
+    if (m.zvisor === null || m.zvisor === undefined || refVal === null || refVal === undefined) {
+      return null;
+    }
+    const z = Number(m.zvisor);
+    const r = Number(refVal);
+    if (!Number.isFinite(z) || !Number.isFinite(r) || r === 0) return null;
+    const pct = ((z - r) / Math.abs(r)) * 100.0;
+    const lower = isLowerBetterMetric(m);
+    if (Math.abs(pct) <= 2.0) {
+      return { pct, verdict: "tie", cls: "delta-info" };
+    }
+    const better = lower ? (pct < 0) : (pct > 0);
+    return { pct, verdict: better ? "better" : "worse", cls: better ? "delta-pass" : "delta-fail" };
+  };
+
+  const fmtRefCell = (m, refVal, hvLabel) => {
+    if (refVal === null || refVal === undefined || Number.isNaN(Number(refVal))) {
+      return "—";
+    }
+    const base = esc(fmtBenchVal(refVal, m.unit));
+    const d = computeHvDelta(m, refVal);
+    if (!d) return base;
+    const sign = d.pct > 0 ? "+" : "";
+    const pctTxt = `${sign}${d.pct.toFixed(1)}%`;
+    const title = esc(`ZVisor vs ${hvLabel}: ${pctTxt}`);
+    return `${base} <span class="hv-delta ${d.cls}" title="${title}">(${esc(pctTxt)})</span>`;
+  };
+
+  if (hvSummary) {
+    const hvDefs = [
+      ["bao", "Bao", hasBao],
+      ["hvisor", "hvisor", hasHvisor],
+      ["xen", "Xen", hasXen]
+    ];
+    const items = [];
+    for (const [key, label, present] of hvDefs) {
+      if (!present) continue;
+      let faster = 0, tied = 0, slower = 0;
+      for (const m of filtered) {
+        const d = computeHvDelta(m, m[key]);
+        if (!d) continue;
+        if (d.verdict === "better") faster += 1;
+        else if (d.verdict === "worse") slower += 1;
+        else tied += 1;
+      }
+      if (faster + tied + slower > 0) {
+        items.push(`<span class="hv-summary-item">${esc(l.benchHvSummary(label, faster, tied, slower))}</span>`);
+      }
+    }
+    if (items.length) {
+      hvSummary.innerHTML = items.join("");
+      hvSummary.hidden = false;
+    } else {
+      hvSummary.innerHTML = "";
+      hvSummary.hidden = true;
+    }
+  }
 
   const ths = [
     `<th>${esc(l.benchThMetric)}</th>`,
@@ -2194,9 +2289,9 @@ function renderBenchMatrix(all, filtered, pdata) {
       hasEl2 ? `<td class="num">${esc(fmtCell(m.el2, m.unit))}</td>` : "",
       `<td class="num"><strong>${esc(fmtCell(m.zvisor, m.unit))}</strong></td>`,
       `<td class="num ${ohCls}">${esc(ohTxt)}</td>`,
-      hasBao ? `<td class="num">${esc(fmtCell(m.bao, m.unit))}</td>` : "",
-      hasHvisor ? `<td class="num">${esc(fmtCell(m.hvisor, m.unit))}</td>` : "",
-      hasXen ? `<td class="num">${esc(fmtCell(m.xen, m.unit))}</td>` : ""
+      hasBao ? `<td class="num">${fmtRefCell(m, m.bao, "Bao")}</td>` : "",
+      hasHvisor ? `<td class="num">${fmtRefCell(m, m.hvisor, "hvisor")}</td>` : "",
+      hasXen ? `<td class="num">${fmtRefCell(m, m.xen, "Xen")}</td>` : ""
     ].filter(Boolean).join("");
     return `<tr ${dataAttrs}>${tds}</tr>`;
   }).join("");

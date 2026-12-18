@@ -9,6 +9,12 @@ manifest:
       url-base: https://github.com/XBYoo
     - name: eembc
       url-base: https://github.com/eembc
+    - name: bao-project
+      url-base: https://github.com/bao-project
+    - name: syswonder
+      url-base: https://github.com/syswonder
+    - name: xen-project
+      url-base: https://github.com/xen-project
 
   projects:
     - name: zephyr
@@ -49,3 +55,27 @@ manifest:
       repo-path: coremark-pro.git
       revision: 4832cc67b0926c7a80a4b7ce0ce00f4640ea6bec
       path: modules/benchmark/coremark-pro
+
+    - name: bao-hypervisor
+      remote: bao-project
+      repo-path: bao-hypervisor.git
+      revision: 91925b824dcff91905cf3e7a5e366686eb90c20f
+      path: modules/hypervisor/bao
+      groups:
+        - hypervisors
+
+    - name: hvisor
+      remote: syswonder
+      repo-path: hvisor.git
+      revision: ff2dcaa814c968b161a20b06221b36f7b93c444d
+      path: modules/hypervisor/hvisor
+      groups:
+        - hypervisors
+
+    - name: xen
+      remote: xen-project
+      repo-path: xen.git
+      revision: 5ff7769ab68d14a87e2d8362d9ca803f1aafa0e1
+      path: modules/hypervisor/xen
+      groups:
+        - hypervisors

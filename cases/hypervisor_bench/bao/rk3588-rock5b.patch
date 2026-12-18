@@ -1,0 +1,85 @@
+diff --git a/src/arch/armv8/aarch64/boot.S b/src/arch/armv8/aarch64/boot.S
+index cfa10cb..71afc3e 100644
+--- a/src/arch/armv8/aarch64/boot.S
++++ b/src/arch/armv8/aarch64/boot.S
+@@ -23,6 +23,20 @@ _boot_barrier: .8byte 0
+  * _reset_handler in this section.
+  */
+  .section ".boot", "ax"
++#ifdef BAO_ARM64_IMAGE_HEADER
++.globl _image_header
++_image_header:
++	b	_el2_entry
++	.long	0
++	.quad	0
++	.quad	_bao_arm64_image_size
++	.quad	0xa
++	.quad	0
++	.quad	0
++	.quad	0
++	.ascii	"ARM\x64"
++	.long	0
++#endif
+ .globl _reset_handler
+ .globl _el2_entry
+ _el2_entry:
+@@ -148,6 +162,8 @@ _set_master_cpu:
+ 
+ 	mov x3, xzr
+ 	msr CPTR_EL2, x3
++	mov x3, #3
++	msr CNTHCTL_EL2, x3
+ 
+ 	/* set up cpu stack */
+ 	mov x3, SPSel_SP
+diff --git a/src/arch/armv8/aborts.c b/src/arch/armv8/aborts.c
+index cec67f6..cd54565 100644
+--- a/src/arch/armv8/aborts.c
++++ b/src/arch/armv8/aborts.c
+@@ -67,7 +67,7 @@ static long int standard_service_call(unsigned long _fn_num)
+     if (is_psci_fid(smc_fid)) {
+         ret = psci_smc_handler((uint32_t)smc_fid, x1, x2, x3);
+     } else {
+-        INFO("unknown smc_fid 0x%lx\n", smc_fid);
++        ret = SMCC_E_NOT_SUPPORTED;
+     }
+ 
+     return ret;
+diff --git a/src/linker.ld b/src/linker.ld
+index 5727aff..d504ca2 100644
+--- a/src/linker.ld
++++ b/src/linker.ld
+@@ -133,6 +133,7 @@ SECTIONS
+ 
+ 	. = ALIGN(PAGE_SIZE);
+ 	_dmem_beg = ABSOLUTE(.);
++	_bao_arm64_image_size = (_dmem_phys_beg - _image_start) + 0x100000;
+ 
+ #ifdef MEM_PROT_MMU
+ 	/* Global dynamic memory virtual address space here */
+diff --git a/src/platform/drivers/8250_uart/8250_uart.c b/src/platform/drivers/8250_uart/8250_uart.c
+index 6258df5..27273d0 100644
+--- a/src/platform/drivers/8250_uart/8250_uart.c
++++ b/src/platform/drivers/8250_uart/8250_uart.c
+@@ -7,6 +7,9 @@
+ 
+ void uart_init(volatile struct uart8250_hw* uart)
+ {
++    /* Wait until transmitter is idle before writing LCR on DesignWare 8250. */
++    while (!(uart->lsr & UART8250_LSR_TEMT)) { }
++
+     /* set baudrate */
+     uart->lcr |= UART8250_LCR_DLAB;
+     /**
+diff --git a/src/platform/drivers/8250_uart/inc/drivers/8250_uart.h b/src/platform/drivers/8250_uart/inc/drivers/8250_uart.h
+index e2b1779..6a92a18 100644
+--- a/src/platform/drivers/8250_uart/inc/drivers/8250_uart.h
++++ b/src/platform/drivers/8250_uart/inc/drivers/8250_uart.h
+@@ -10,6 +10,7 @@
+ #include <plat/platform.h>
+ 
+ #define UART8250_LSR_THRE (1U << 5)
++#define UART8250_LSR_TEMT (1U << 6)
+ 
+ #ifndef UART8250_REG_WIDTH
+ #error "uart8259 reg width " UART8250_REG_WIDTH "not defined"

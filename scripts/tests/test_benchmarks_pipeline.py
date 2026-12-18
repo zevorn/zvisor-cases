@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -16,6 +18,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import build_pages  # noqa: E402
 import extract_benchmarks as eb  # noqa: E402
+import run_hypervisor_bench as rhb  # noqa: E402
 
 
 class TestBenchmarkExtraction(unittest.TestCase):
@@ -467,10 +470,159 @@ IVSHMEM_IPC BENCHMARK COMPLETE
             self.assertIn("jailhouse", hv_meta["excluded"])
             self.assertIn("acrn", hv_meta["excluded"])
 
-            # HTML dashboard renders EN/ZH reference columns and matrix
+            # HTML dashboard renders EN/ZH reference columns, side-by-side deltas, and summary bar
             html = (out_dir / "index.html").read_text(encoding="utf-8")
-            for token in ("Bao Ref", "hvisor Ref", "Xen Ref", "Bao 参考", "hvisor 参考", "Xen 参考", "renderBenchMatrix"):
+            for token in (
+                "Bao Ref",
+                "hvisor Ref",
+                "Xen Ref",
+                "Bao 参考",
+                "hvisor 参考",
+                "Xen 参考",
+                "renderBenchMatrix",
+                "computeHvDelta",
+                "fmtRefCell",
+                "bench-hv-summary",
+                "benchHvSummary",
+                "delta-pass",
+                "delta-fail",
+                "delta-info",
+            ):
                 self.assertIn(token, html)
+
+
+class TestMultiHypervisorBench(unittest.TestCase):
+    def test_load_shared_bench_cases(self) -> None:
+        all_cases = rhb.load_shared_bench_cases()
+        self.assertGreater(len(all_cases), 0)
+        by_id = {c["id"]: c for c in all_cases}
+        self.assertIn("zvisor.zvisor_bench.coremark", by_id)
+        self.assertTrue(by_id["zvisor.zvisor_bench.coremark"]["guest_path"])
+        self.assertTrue(by_id["zvisor.zvisor_bench.coremark"]["profile"])
+
+        filtered = rhb.load_shared_bench_cases(["*coremark*"])
+        self.assertGreater(len(filtered), 0)
+        self.assertTrue(all("coremark" in c["id"] for c in filtered))
+
+    def test_build_comparison_rows_direction_aware(self) -> None:
+        plat = "rock_5b_plus/rk3588/smp"
+        zvisor_metrics = {
+            "vmexit.hvc.null_nosys": {
+                "metric": "vmexit.hvc.null_nosys",
+                "unit": "ns",
+                "el1": None,
+                "zvisor": 250.0,
+            },
+            "coremark.iterations_per_sec": {
+                "metric": "coremark.iterations_per_sec",
+                "unit": "iter/s",
+                "el1": 3100.0,
+                "zvisor": 3000.0,
+            },
+        }
+        hv_refs = {
+            "hypervisors": {
+                "bao": {
+                    "platforms": {
+                        plat: {
+                            "metrics": {
+                                "vmexit.hvc.null_nosys": 300.0,
+                                "coremark.iterations_per_sec": 3030.0,
+                            }
+                        }
+                    }
+                },
+                "hvisor": {
+                    "platforms": {
+                        plat: {
+                            "metrics": {
+                                "vmexit.hvc.null_nosys": 200.0,
+                                "coremark.iterations_per_sec": 2800.0,
+                            }
+                        }
+                    }
+                },
+                "xen": {
+                    "platforms": {
+                        plat: {
+                            "metrics": {
+                                "vmexit.hvc.null_nosys": 252.0,
+                                "coremark.iterations_per_sec": 3200.0,
+                            }
+                        }
+                    }
+                },
+            }
+        }
+        rows = {r["metric"]: r for r in rhb.build_comparison_rows(zvisor_metrics, hv_refs, plat)}
+
+        # Latency (lower_is_better=True)
+        vmexit = rows["vmexit.hvc.null_nosys"]
+        self.assertTrue(vmexit["lower_is_better"])
+        self.assertLess(vmexit["refs"]["bao"]["delta_pct"], -2.0)
+        self.assertEqual(vmexit["refs"]["bao"]["verdict"], "better")
+        self.assertGreater(vmexit["refs"]["hvisor"]["delta_pct"], 2.0)
+        self.assertEqual(vmexit["refs"]["hvisor"]["verdict"], "worse")
+        self.assertEqual(vmexit["refs"]["xen"]["verdict"], "tie")
+
+        # Throughput (lower_is_better=False)
+        cm = rows["coremark.iterations_per_sec"]
+        self.assertFalse(cm["lower_is_better"])
+        self.assertEqual(cm["refs"]["bao"]["verdict"], "tie")
+        self.assertGreater(cm["refs"]["hvisor"]["delta_pct"], 2.0)
+        self.assertEqual(cm["refs"]["hvisor"]["verdict"], "better")
+        self.assertLess(cm["refs"]["xen"]["delta_pct"], -2.0)
+        self.assertEqual(cm["refs"]["xen"]["verdict"], "worse")
+
+    def test_cmd_compare_outputs_table_and_summary(self) -> None:
+        plat = "rock_5b_plus/rk3588/smp"
+        with tempfile.TemporaryDirectory() as td:
+            bench_json = Path(td) / "benchmarks_latest.json"
+            bench_json.write_text(
+                json.dumps(
+                    {
+                        "platforms": {
+                            plat: {
+                                "metrics": [
+                                    {
+                                        "metric": "coremark.iterations_per_sec",
+                                        "unit": "iter/s",
+                                        "el1": 3100.0,
+                                        "zvisor": 3030.28,
+                                    },
+                                    {
+                                        "metric": "vmexit.hvc.null_nosys",
+                                        "unit": "ns",
+                                        "el1": None,
+                                        "zvisor": 250.0,
+                                    },
+                                ]
+                            }
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = rhb.main(
+                    [
+                        "--mode",
+                        "compare",
+                        "--platform",
+                        plat,
+                        "--benchmarks-json",
+                        str(bench_json),
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            out = buf.getvalue()
+            self.assertIn(f"Platform: {plat}", out)
+            self.assertIn("coremark.iterations_per_sec", out)
+            self.assertIn("vmexit.hvc.null_nosys", out)
+            self.assertIn("Summary ZVisor vs bao:", out)
+            self.assertIn("Summary ZVisor vs hvisor:", out)
+            self.assertIn("Summary ZVisor vs xen:", out)
 
 
 if __name__ == "__main__":

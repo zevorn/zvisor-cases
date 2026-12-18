@@ -279,3 +279,23 @@ local-hw-bench suites="el1_zvisor_bench el2_zvisor_bench zvisor_bench" runs=benc
       --max-boards 1 \
       --bench-runs "{{runs}}" \
       --suites {{suites}}
+
+# List shared benchmark cases and west-managed hypervisor repositories
+[group('local')]
+hv-list:
+    python3 scripts/run_hypervisor_bench.py --mode list
+
+# Compare ZVisor benchmark results against Bao, hvisor, and Xen references
+[group('local')]
+hv-compare benchmarks_json="" platform="rock_5b_plus/rk3588/smp":
+    args=(--mode compare --platform "{{platform}}"); \
+    if [ -n "{{benchmarks_json}}" ]; then args+=(--benchmarks-json "{{benchmarks_json}}"); fi; \
+    python3 scripts/run_hypervisor_bench.py "${args[@]}"
+
+# Build shared benchmark guests for a west-managed hypervisor (bao, hvisor, xen)
+[group('local')]
+hv-build hypervisor="bao" cases="":
+    set -f; \
+    args=(--mode build --hypervisor "{{hypervisor}}"); \
+    if [ -n "{{cases}}" ]; then args+=(--cases {{cases}}); fi; \
+    python3 scripts/run_hypervisor_bench.py "${args[@]}"

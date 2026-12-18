@@ -315,6 +315,163 @@ IVSHMEM_IPC BENCHMARK COMPLETE
             self.assertEqual(len(metrics), 1)
             self.assertAlmostEqual(metrics[0]["zvisor"], 458.0, places=1)
 
+    def test_build_pages_embeds_rk3588_hypervisor_references_with_unit_consistency(self) -> None:
+        repo_root = SCRIPTS_DIR.parent
+        hv_refs_path = repo_root / "data" / "hypervisor_references.json"
+        xen_ref_path = repo_root / "data" / "xen_reference.json"
+        hv_refs = json.loads(hv_refs_path.read_text(encoding="utf-8"))
+        xen_ref = json.loads(xen_ref_path.read_text(encoding="utf-8"))
+
+        # Existing QEMU Xen 4.20 reference preserved alongside new RK3588 Xen dom0less reference
+        self.assertIn("qemu_cortex_a53", xen_ref)
+        self.assertIn("rock_5b_plus/rk3588/smp", xen_ref)
+        self.assertAlmostEqual(xen_ref["rock_5b_plus/rk3588/smp"]["coremark.iterations_per_sec"], 3064.8243, places=4)
+        self.assertIn("jailhouse", hv_refs["excluded_hypervisors"])
+        self.assertIn("acrn", hv_refs["excluded_hypervisors"])
+
+        plat = "rock_5b_plus/rk3588/smp"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            twister_json = root / "twister.json"
+            logs_dir = root / "logs"
+            out_dir = root / "site"
+            logs_dir.mkdir()
+
+            twister_cases = [
+                ("zvisor.zvisor_bench.coremark", "cases/zvisor_bench/coremark"),
+                ("zvisor.zvisor_bench.vmexit", "cases/zvisor_bench/vmexit"),
+                ("zvisor.zvisor_bench.irq_latency", "cases/zvisor_bench/irq_latency"),
+                ("zvisor.zvisor_bench.mem_io", "cases/zvisor_bench/mem_io"),
+                ("zvisor.zvisor_bench.smp_guest", "cases/zvisor_bench/smp_guest"),
+            ]
+            twister_json.write_text(
+                json.dumps(
+                    {
+                        "testsuites": [
+                            {
+                                "name": cname,
+                                "path": cpath,
+                                "platform": plat,
+                                "status": "passed",
+                            }
+                            for cname, cpath in twister_cases
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (logs_dir / "zvisor.zvisor_bench.coremark.log").write_text(
+                "B,1,24000000,1,1,40000,2000,1\n"
+                "Total ticks      : 316802423\n"
+                "Iterations       : 40000\n"
+                "Iterations/Sec   : 3030.28\n"
+                "Correct operation validated.\n"
+                "COREMARK BENCHMARK COMPLETE\n",
+                encoding="utf-8",
+            )
+            (logs_dir / "zvisor.zvisor_bench.vmexit.log").write_text(
+                "B,1,24000000,1,1,500,1,1\n"
+                "V,hvc.null_nosys,500,180,196,196.43,210,240\n"
+                "V,mmio.gicd_typer_read,500,240,260,260.84,280,310\n"
+                "VMEXIT BENCHMARK COMPLETE\n",
+                encoding="utf-8",
+            )
+            (logs_dir / "zvisor.zvisor_bench.irq_latency.log").write_text(
+                "B,1,24000000,1,1,500,2,1\n"
+                "IRQ,irq.vtimer_e2e_wakeup,500,14,15,15.5,18,20\n"
+                "IRQ_LATENCY BENCHMARK COMPLETE\n",
+                encoding="utf-8",
+            )
+            (logs_dir / "zvisor.zvisor_bench.mem_io.log").write_text(
+                "B,1,24000000,1,1,1,1,1\n"
+                "M,mem.stream_copy_2m,bytes,467271,134217728\n"
+                "M,io.emulated_gicd_read,ops,17927,2000\n"
+                "MEM_IO BENCHMARK COMPLETE\n",
+                encoding="utf-8",
+            )
+            (logs_dir / "zvisor.zvisor_bench.smp_guest.log").write_text(
+                "B,1,24000000,1,1,1,1,2\n"
+                "SMP,smp.cross_cpu_ipi_pingpong,ops,348152,4000\n"
+                "SMP_GUEST BENCHMARK COMPLETE\n",
+                encoding="utf-8",
+            )
+
+            argv_saved = sys.argv
+            try:
+                sys.argv = [
+                    "build_pages.py",
+                    "--hw-twister-json",
+                    str(twister_json),
+                    "--hw-logs-dir",
+                    str(logs_dir),
+                    "--out-dir",
+                    str(out_dir),
+                ]
+                build_pages.main()
+            finally:
+                sys.argv = argv_saved
+
+            bench = json.loads((out_dir / "data" / "benchmarks_latest.json").read_text(encoding="utf-8"))
+            pdata = bench["platforms"][plat]
+            by_m = {m["metric"]: m for m in pdata["metrics"]}
+
+            # CoreMark (iter/s): all 3 reference hypervisors present
+            cm = by_m["coremark.iterations_per_sec"]
+            self.assertEqual(cm["unit"], "iter/s")
+            self.assertAlmostEqual(cm["bao"], 3029.497, places=3)
+            self.assertAlmostEqual(cm["hvisor"], 3023.7748, places=4)
+            self.assertAlmostEqual(cm["xen"], 3064.8243, places=4)
+
+            # VMExit (p50 in ns): Bao + hvisor present, Xen absent
+            hvc = by_m["vmexit.hvc.null_nosys"]
+            self.assertEqual(hvc["unit"], "ns")
+            self.assertAlmostEqual(hvc["bao"], 291.6667, places=4)
+            self.assertAlmostEqual(hvc["hvisor"], 291.6667, places=4)
+            self.assertIsNone(hvc["xen"])
+
+            gicd = by_m["vmexit.mmio.gicd_typer_read"]
+            self.assertEqual(gicd["unit"], "ns")
+            self.assertAlmostEqual(gicd["bao"], 291.6667, places=4)
+            self.assertAlmostEqual(gicd["hvisor"], 875.0, places=4)
+            self.assertIsNone(gicd["xen"])
+
+            # IRQ latency (p50 in ns): Bao present, hvisor/Xen absent
+            vtimer = by_m["irq.vtimer_e2e_wakeup"]
+            self.assertEqual(vtimer["unit"], "ns")
+            self.assertAlmostEqual(vtimer["bao"], 625.0, places=4)
+            self.assertIsNone(vtimer["hvisor"])
+            self.assertIsNone(vtimer["xen"])
+
+            # Memory & I/O (MiB/s and ops/s): exact unit match with extract_benchmarks.py
+            stream2m = by_m["mem.stream_copy_2m"]
+            self.assertEqual(stream2m["unit"], "MiB/s")
+            self.assertAlmostEqual(stream2m["bao"], stream2m["zvisor"], places=4)
+            self.assertIsNone(stream2m["hvisor"])
+
+            io_gicd = by_m["io.emulated_gicd_read"]
+            self.assertEqual(io_gicd["unit"], "ops/s")
+            self.assertAlmostEqual(io_gicd["bao"], io_gicd["zvisor"], places=4)
+            self.assertAlmostEqual(io_gicd["hvisor"], 1121914.7345, places=4)
+
+            # SMP IPI pingpong (ops/s): exact unit match with extract_benchmarks.py
+            ipi = by_m["smp.cross_cpu_ipi_pingpong"]
+            self.assertEqual(ipi["unit"], "ops/s")
+            self.assertAlmostEqual(ipi["bao"], ipi["zvisor"], places=4)
+            self.assertIsNone(ipi["hvisor"])
+
+            # Platform provenance metadata embedded
+            hv_meta = pdata["hypervisor_refs"]
+            self.assertEqual(set(hv_meta["hypervisors"].keys()), {"bao", "hvisor", "xen"})
+            self.assertEqual(hv_meta["hypervisors"]["bao"]["metadata"]["short_commit"], "91925b8")
+            self.assertEqual(hv_meta["hypervisors"]["hvisor"]["metadata"]["short_commit"], "ff2dcaa814c9")
+            self.assertIn("jailhouse", hv_meta["excluded"])
+            self.assertIn("acrn", hv_meta["excluded"])
+
+            # HTML dashboard renders EN/ZH reference columns and matrix
+            html = (out_dir / "index.html").read_text(encoding="utf-8")
+            for token in ("Bao Ref", "hvisor Ref", "Xen Ref", "Bao 参考", "hvisor 参考", "Xen 参考", "renderBenchMatrix"):
+                self.assertIn(token, html)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -237,6 +237,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .delta-warn { color: var(--status-error); font-weight: 600; }
   .delta-regress { color: var(--status-failed); font-weight: 700; }
   .delta-info, .delta-unpaired { color: var(--text-muted); }
+  .ref-footnote {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .ref-footnote code {
+    font-size: 11px;
+    background: var(--code-bg);
+    padding: 0 4px;
+    border-radius: 2px;
+  }
   .title-actions {
     display: flex;
     align-items: center;
@@ -741,11 +753,15 @@ const I18N = {
     benchThEl1: "Bare EL1",
     benchThEl2: "Bare EL2",
     benchThZvisor: "ZVisor Guest",
-    benchThXen: "Xen 4.20 Ref",
+    benchThBao: "Bao Ref",
+    benchThHvisor: "hvisor Ref",
+    benchThXen: "Xen Ref",
     benchThDelta: "Overhead Δ%",
     benchThHostDelta: "EL2/EL1 Δ%",
     benchThBuild: "Build",
     benchThStatus: "Status",
+    benchMatrixTitle: "Bare vs ZVisor & Hypervisor Reference Matrix",
+    benchRefExcluded: "Excluded",
     catAll: "All",
     catCpu: "CPU & FP",
     catRtos: "RTOS & Kernel",
@@ -847,11 +863,15 @@ const I18N = {
     benchThEl1: "Bare EL1",
     benchThEl2: "Bare EL2",
     benchThZvisor: "ZVisor Guest",
-    benchThXen: "Xen 4.20 参考",
+    benchThBao: "Bao 参考",
+    benchThHvisor: "hvisor 参考",
+    benchThXen: "Xen 参考",
     benchThDelta: "虚拟化开销 Δ%",
     benchThHostDelta: "EL2/EL1 Δ%",
     benchThBuild: "编译版本",
     benchThStatus: "状态",
+    benchMatrixTitle: "Bare / ZVisor 与其他 Hypervisor 性能对比矩阵",
+    benchRefExcluded: "未纳入",
     catAll: "全部",
     catCpu: "CPU 与浮点",
     catRtos: "RTOS 与内核",
@@ -1818,6 +1838,15 @@ function renderBenchmarksView() {
       <div class="hbar-list" id="bench-bars"></div>
     </div>
 
+    <div class="section" id="bench-matrix-section">
+      <div class="section-head">
+        <span>${l.benchMatrixTitle}</span>
+        <span class="section-meta" id="bench-matrix-count"></span>
+      </div>
+      <div class="table-wrap" id="bench-matrix-wrap"></div>
+      <div class="ref-footnote" id="bench-ref-footnote"></div>
+    </div>
+
     ${benchCasesSectionHtml}
 
     ${buildFooterHtml(b.summary ? b : state.latest)}
@@ -2010,6 +2039,7 @@ function renderBenchRows() {
   const host = document.getElementById("bench-bars");
   if (!filtered.length) {
     host.innerHTML = `<div class="empty">${l.emptyCases}</div>`;
+    renderBenchMatrix(all, filtered, pdata);
     return;
   }
 
@@ -2107,6 +2137,104 @@ function renderBenchRows() {
       window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
     });
   });
+
+  renderBenchMatrix(all, filtered, pdata);
+}
+
+function renderBenchMatrix(all, filtered, pdata) {
+  const l = t();
+  const wrap = document.getElementById("bench-matrix-wrap");
+  const cntEl = document.getElementById("bench-matrix-count");
+  const foot = document.getElementById("bench-ref-footnote");
+  if (!wrap) return;
+
+  if (cntEl) cntEl.textContent = `${filtered.length} / ${all.length}`;
+  if (!filtered.length) {
+    wrap.innerHTML = `<div class="empty">${l.emptyCases}</div>`;
+    if (foot) foot.innerHTML = "";
+    return;
+  }
+
+  const hasEl1 = all.some(m => m.el1 !== null && m.el1 !== undefined);
+  const hasEl2 = all.some(m => m.el2 !== null && m.el2 !== undefined);
+  const hasBao = all.some(m => m.bao !== null && m.bao !== undefined);
+  const hasHvisor = all.some(m => m.hvisor !== null && m.hvisor !== undefined);
+  const hasXen = all.some(m => m.xen !== null && m.xen !== undefined);
+
+  const fmtCell = (val, unit) =>
+    (val === null || val === undefined || Number.isNaN(Number(val)))
+      ? "—"
+      : fmtBenchVal(val, unit);
+
+  const ths = [
+    `<th>${esc(l.benchThMetric)}</th>`,
+    `<th>${esc(l.benchThUnit)}</th>`,
+    hasEl1 ? `<th class="num">${esc(l.benchThEl1)}</th>` : "",
+    hasEl2 ? `<th class="num">${esc(l.benchThEl2)}</th>` : "",
+    `<th class="num">${esc(l.benchThZvisor)}</th>`,
+    `<th class="num">${esc(l.benchThDelta)}</th>`,
+    hasBao ? `<th class="num">${esc(l.benchThBao)}</th>` : "",
+    hasHvisor ? `<th class="num">${esc(l.benchThHvisor)}</th>` : "",
+    hasXen ? `<th class="num">${esc(l.benchThXen)}</th>` : ""
+  ].filter(Boolean).join("");
+
+  const trs = filtered.map(m => {
+    const shortObj = BENCH_SHORT_LABELS[m.metric];
+    const dispName = shortObj ? (state.lang === "zh" ? shortObj.zh : shortObj.en) : m.metric;
+    const ohCls = `delta-${m.status || "info"}`;
+    const ohTxt = (m.overhead_pct != null && m.status !== "info") ? fmtDelta(m.overhead_pct) : "—";
+    const linkCase = (m.cases && (m.cases.zvisor || m.cases.el2 || m.cases.el1)) || null;
+    const dataAttrs = linkCase
+      ? `data-plat="${esc(linkCase.platform)}" data-name="${esc(linkCase.name)}"`
+      : "";
+    const tds = [
+      `<td title="${esc(m.metric)}"><strong>${esc(dispName)}</strong></td>`,
+      `<td class="muted">${esc(m.unit || "")}</td>`,
+      hasEl1 ? `<td class="num">${esc(fmtCell(m.el1, m.unit))}</td>` : "",
+      hasEl2 ? `<td class="num">${esc(fmtCell(m.el2, m.unit))}</td>` : "",
+      `<td class="num"><strong>${esc(fmtCell(m.zvisor, m.unit))}</strong></td>`,
+      `<td class="num ${ohCls}">${esc(ohTxt)}</td>`,
+      hasBao ? `<td class="num">${esc(fmtCell(m.bao, m.unit))}</td>` : "",
+      hasHvisor ? `<td class="num">${esc(fmtCell(m.hvisor, m.unit))}</td>` : "",
+      hasXen ? `<td class="num">${esc(fmtCell(m.xen, m.unit))}</td>` : ""
+    ].filter(Boolean).join("");
+    return `<tr ${dataAttrs}>${tds}</tr>`;
+  }).join("");
+
+  wrap.innerHTML = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+  wrap.querySelectorAll("tbody tr[data-name]").forEach(tr => {
+    tr.addEventListener("click", () => {
+      const plat = tr.getAttribute("data-plat");
+      const name = tr.getAttribute("data-name");
+      window.location.hash = `#/case/${encodeURIComponent(plat)}/${encodeURIComponent(name)}`;
+    });
+  });
+
+  if (foot) {
+    const hvRefs = pdata && pdata.hypervisor_refs;
+    const parts = [];
+    if (hvRefs && hvRefs.hypervisors) {
+      for (const [key, info] of Object.entries(hvRefs.hypervisors)) {
+        const md = (info && info.metadata) || {};
+        const lbl = (info && info.label) || key;
+        const details = [
+          md.short_commit ? `<code>${esc(md.short_commit)}</code>` : "",
+          md.board ? esc(md.board) : "",
+          md.date ? esc(md.date) : ""
+        ].filter(Boolean).join(" · ");
+        parts.push(`<span><strong>${esc(lbl)}</strong>${details ? `: ${details}` : ""}</span>`);
+      }
+    }
+    if (hvRefs && hvRefs.excluded && Object.keys(hvRefs.excluded).length) {
+      const exList = Object.values(hvRefs.excluded).map(ex => {
+        const nm = ex && ex.name ? ex.name : "";
+        const rs = ex && ex.reason ? ex.reason : "";
+        return `<strong>${esc(nm)}</strong> (${esc(rs)})`;
+      }).join("; ");
+      parts.push(`<span>${esc(l.benchRefExcluded)}: ${exList}</span>`);
+    }
+    foot.innerHTML = parts.join(" &nbsp;|&nbsp; ");
+  }
 }
 
 function route() {
@@ -2569,6 +2697,7 @@ def main() -> None:
     parser.add_argument("--hw-history-in", type=Path, default=None)
     parser.add_argument("--bench-history-in", type=Path, default=None)
     parser.add_argument("--xen-ref", type=Path, default=None)
+    parser.add_argument("--hypervisor-refs", type=Path, default=None)
     parser.add_argument("--footprint-json", type=Path, default=None)
     parser.add_argument("--host-regression-json", type=Path, default=None)
     parser.add_argument("--el2-breakdown-json", type=Path, default=None)
@@ -2729,6 +2858,13 @@ def main() -> None:
     default_xen_ref = Path(__file__).resolve().parent.parent / "data" / "xen_reference.json"
     xen_ref_path = args.xen_ref if args.xen_ref is not None else (default_xen_ref if default_xen_ref.is_file() else None)
     xen_ref = load_optional_json(xen_ref_path)
+    default_hv_refs = Path(__file__).resolve().parent.parent / "data" / "hypervisor_references.json"
+    hv_refs_path = (
+        args.hypervisor_refs
+        if args.hypervisor_refs is not None
+        else (default_hv_refs if default_hv_refs.is_file() else None)
+    )
+    hv_refs = load_optional_json(hv_refs_path)
     fp_data = load_optional_json(args.footprint_json)
     default_hr = Path(__file__).resolve().parent.parent / "data" / "host_regression.json"
     hr_path = args.host_regression_json if args.host_regression_json is not None else (default_hr if default_hr.is_file() else None)
@@ -2751,6 +2887,7 @@ def main() -> None:
         repo_sha=bench_meta["repo_sha"],
         run_url=bench_meta["run_url"],
         xen_ref=xen_ref,
+        hypervisor_refs=hv_refs if isinstance(hv_refs, dict) else None,
         footprint_data=fp_data if isinstance(fp_data, list) else None,
         host_regression_data=hr_data if isinstance(hr_data, dict) else None,
         el2_breakdown_data=bd_data if isinstance(bd_data, dict) else None,

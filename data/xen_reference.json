@@ -72,5 +72,8 @@
     "vmexit.sysreg.id_aa64mmfr0_read": 9168.0,
     "vmexit.sysreg.id_aa64pfr0_read": 9136.0,
     "vmexit.timer.cntvct_pair": 320.0
+  },
+  "rock_5b_plus/rk3588/smp": {
+    "coremark.iterations_per_sec": 3064.8243
   }
 }

@@ -1171,6 +1171,7 @@ def extract_benchmarks(
     repo_sha: str = "unknown",
     run_url: str = "",
     xen_ref: dict[str, Any] | None = None,
+    hypervisor_refs: dict[str, Any] | None = None,
     footprint_data: list[dict[str, Any]] | None = None,
     host_regression_data: dict[str, Any] | None = None,
     el2_breakdown_data: dict[str, Any] | None = None,
@@ -1233,6 +1234,8 @@ def extract_benchmarks(
                     "el1": None,
                     "el2": None,
                     "zvisor": None,
+                    "bao": None,
+                    "hvisor": None,
                     "xen": None,
                     "stats": {},
                     "cases": {},
@@ -1268,19 +1271,62 @@ def extract_benchmarks(
             "el1": fp.get("el1"),
             "el2": fp.get("el2"),
             "zvisor": fp.get("zvisor"),
+            "bao": fp.get("bao"),
+            "hvisor": fp.get("hvisor"),
             "xen": fp.get("xen"),
             "stats": {},
             "cases": {},
         }
+
+    # Merge optional multi-hypervisor reference metrics (Bao, hvisor, Xen, etc.)
+    platform_hv_refs: dict[str, dict[str, Any]] = defaultdict(dict)
+    excluded_hvs: dict[str, Any] = {}
+    if isinstance(hypervisor_refs, dict):
+        if isinstance(hypervisor_refs.get("excluded_hypervisors"), dict):
+            excluded_hvs = hypervisor_refs["excluded_hypervisors"]
+        hv_map = hypervisor_refs.get("hypervisors")
+        if isinstance(hv_map, dict):
+            for hv_key, hv_entry in hv_map.items():
+                if not isinstance(hv_entry, dict):
+                    continue
+                hv_label = hv_entry.get("label", hv_key)
+                hv_plats = hv_entry.get("platforms")
+                if not isinstance(hv_plats, dict):
+                    continue
+                for pgroup, p_entry in hv_plats.items():
+                    if not isinstance(p_entry, dict):
+                        continue
+                    hv_metrics = p_entry.get("metrics")
+                    if not isinstance(hv_metrics, dict):
+                        continue
+                    matched = 0
+                    for mkey, row in grouped.get(pgroup, {}).items():
+                        if row["metric"] in hv_metrics:
+                            row[hv_key] = hv_metrics[row["metric"]]
+                            matched += 1
+                    if matched > 0:
+                        platform_hv_refs[pgroup][hv_key] = {
+                            "label": hv_label,
+                            "matched_metrics": matched,
+                            "metadata": p_entry.get("metadata") or {},
+                        }
 
     # Merge optional Xen reference metrics (keyed by platform_group -> metric -> value)
     if isinstance(xen_ref, dict):
         for pgroup, xen_map in xen_ref.items():
             if not isinstance(xen_map, dict):
                 continue
+            matched_xen = 0
             for mkey, row in grouped.get(pgroup, {}).items():
                 if row["metric"] in xen_map:
                     row["xen"] = xen_map[row["metric"]]
+                    matched_xen += 1
+            if matched_xen > 0 and "xen" not in platform_hv_refs[pgroup]:
+                platform_hv_refs[pgroup]["xen"] = {
+                    "label": "Xen",
+                    "matched_metrics": matched_xen,
+                    "metadata": {},
+                }
 
     platforms_out: dict[str, Any] = {}
     for pgroup in sorted(
@@ -1386,6 +1432,12 @@ def extract_benchmarks(
             "build_sources": sources_list,
             "host_regression": (host_regression_data or {}).get(pgroup),
             "el2_breakdown": (el2_breakdown_data or {}).get(pgroup),
+            "hypervisor_refs": {
+                "hypervisors": platform_hv_refs.get(pgroup, {}),
+                "excluded": excluded_hvs,
+            }
+            if platform_hv_refs.get(pgroup)
+            else None,
         }
 
     return {
@@ -1464,11 +1516,13 @@ def main() -> None:
     parser.add_argument("--history-in", type=Path, default=None)
     parser.add_argument("--history-out", type=Path, default=None)
     parser.add_argument("--xen-ref", type=Path, default=None)
+    parser.add_argument("--hypervisor-refs", type=Path, default=None)
     parser.add_argument("--footprint-json", type=Path, default=None)
     args = parser.parse_args()
 
     latest = json.loads(args.latest_json.read_text(encoding="utf-8"))
     xen_ref = load_optional_json(args.xen_ref)
+    hv_refs = load_optional_json(args.hypervisor_refs)
     fp_data = load_optional_json(args.footprint_json)
 
     bench = extract_benchmarks(
@@ -1481,6 +1535,7 @@ def main() -> None:
         repo_sha=latest.get("repo_sha", "unknown"),
         run_url=latest.get("run_url", ""),
         xen_ref=xen_ref,
+        hypervisor_refs=hv_refs,
         footprint_data=fp_data if isinstance(fp_data, list) else None,
     )
 

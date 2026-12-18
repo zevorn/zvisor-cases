@@ -338,7 +338,7 @@ def load_cases(
 
         if suite in ("el1_zvisor_bench", "el2_zvisor_bench"):
             el_mode = "el1" if suite == "el1_zvisor_bench" else "el2"
-            bench_mod = zephyr_dir.parent / "modules" / "benchmark" / "zvisor-benchmark"
+            bench_mod = module_dir / "benchmarks"
             if bench_mod.is_dir():
                 for rel, is_smp in ZVISOR_BENCH_BARE_DIRS:
                     selected.extend(
@@ -398,7 +398,7 @@ def load_cases(
                             "testcases": list(spec.get("testcases") or []),
                         }
                     )
-            bench_mod = zephyr_dir.parent / "modules" / "benchmark" / "zvisor-benchmark"
+            bench_mod = module_dir / "benchmarks"
             if bench_mod.is_dir():
                 for rel, prof in ZVISOR_BENCH_HOST_DIRS:
                     hdir = bench_mod / rel
@@ -422,7 +422,7 @@ def load_cases(
                                 "suite": "zvisor_bench",
                                 "app_dir": hdir,
                                 "app_name": hdir.name,
-                                "rel_app_path": f"modules/benchmark/zvisor-benchmark/{rel}",
+                                "rel_app_path": f"benchmarks/{rel}",
                                 "profile": prof,
                                 "guest_path": "",
                                 "extra_args": host_extra_args,
@@ -896,9 +896,6 @@ def main() -> None:
     built_err = 0
 
     extra_mods = [module_dir]
-    bench_mod_dir = ws_dir / "modules" / "benchmark" / "zvisor-benchmark"
-    if bench_mod_dir.is_dir() and bench_mod_dir.resolve() != module_dir.resolve():
-        extra_mods.append(bench_mod_dir.resolve())
 
     for idx, case in enumerate(cases, start=1):
         safe = sanitize_filename(case["name"])

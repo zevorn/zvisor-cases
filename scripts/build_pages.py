@@ -1589,7 +1589,7 @@ function renderCaseDetail(plat, name) {
           : c.suite === "zvisor_bench"
             ? "zvisor_cases/cases/zvisor_bench"
             : (c.suite === "el1_zvisor_bench" || c.suite === "el2_zvisor_bench")
-              ? "modules/benchmark/zvisor-benchmark/suites"
+              ? "zvisor_cases/benchmarks/suites"
               : `zvisor_cases/suites/${c.suite}`;
   if (c.platform.startsWith("rock_5b_plus")) {
     const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
@@ -2834,7 +2834,7 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 suite = "all_cpus"
             elif raw_path.startswith("cases/zvisor_bench") or raw_name.startswith("zvisor.zvisor_bench."):
                 suite = "zvisor_bench"
-            elif "zvisor-benchmark" in raw_path or raw_name.startswith(("zvisor_bench.", "el1.zvisor_bench.", "el2.zvisor_bench.")):
+            elif "zvisor-benchmark" in raw_path or "benchmarks/suites" in raw_path or raw_name.startswith(("zvisor_bench.", "el1.zvisor_bench.", "el2.zvisor_bench.")):
                 suite = "el1_zvisor_bench" if raw_name.startswith("el1.") else "el2_zvisor_bench"
             elif raw_path.startswith("tests/benchmarks/"):
                 suite = "el1_benchmarks" if raw_name.startswith("el1.") else "el2_benchmarks"

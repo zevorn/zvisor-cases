@@ -6,3 +6,5 @@
 if(CONFIG_ZVISOR_CASES_GUEST_ROCK5B)
   zephyr_compile_options(-mcpu=cortex-a76.cortex-a55)
 endif()
+
+add_subdirectory(benchmarks)

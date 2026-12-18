@@ -72,7 +72,7 @@ def load_shared_bench_cases(case_patterns: list[str] | None = None) -> list[dict
 def resolve_guest_source(guest_path: str) -> pathlib.Path:
     if guest_path.startswith("zvisor_benchmark:"):
         rel = guest_path.split(":", 1)[1]
-        return WORKSPACE_ROOT / "modules" / "benchmark" / "zvisor-benchmark" / rel
+        return REPO_ROOT / "benchmarks" / rel
     return WORKSPACE_ROOT / "zephyr" / guest_path
 
 

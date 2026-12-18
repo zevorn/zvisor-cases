@@ -32,3 +32,5 @@ config NUM_IRQS
 	int "Number of IRQs for ROCK 5B+ ZVisor Guest"
 
 endif
+
+rsource "benchmarks/Kconfig"

@@ -5,10 +5,6 @@ manifest:
   remotes:
     - name: processmission
       url-base: https://github.com/processmission
-    - name: zevorn
-      url-base: https://github.com/zevorn
-    - name: xbyoo
-      url-base: https://github.com/XBYoo
     - name: eembc
       url-base: https://github.com/eembc
     - name: bao-project
@@ -37,12 +33,6 @@ manifest:
           - tf-psa-crypto
           - tf-psa-crypto-drivers
           - zcbor
-
-    - name: zvisor-benchmark
-      remote: zevorn
-      repo-path: zvisor-benchmark.git
-      revision: main
-      path: modules/benchmark/zvisor-benchmark
 
     - name: coremark
       remote: eembc

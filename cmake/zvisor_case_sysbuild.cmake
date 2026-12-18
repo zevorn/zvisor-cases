@@ -24,19 +24,19 @@ function(_zvisor_case_resolve_guest_src raw_path out_var)
     set(_bench_root "")
     foreach(_cand
       "${ZVISOR_BENCHMARK_DIR}"
+      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../benchmarks"
       "${ZEPHYR_ZVISOR_BENCHMARK_MODULE_DIR}"
       "${ZEPHYR_BASE}/../modules/benchmark/zvisor-benchmark"
-      "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../modules/benchmark/zvisor-benchmark"
     )
-      if(_cand AND EXISTS "${_cand}/zephyr/module.yml")
+      if(_cand AND EXISTS "${_cand}/suites")
         get_filename_component(_bench_root "${_cand}" ABSOLUTE)
         break()
       endif()
     endforeach()
     if(NOT _bench_root)
       message(FATAL_ERROR
-        "zvisor_case_sysbuild: cannot locate west module 'zvisor-benchmark' "
-        "(expected at <ws>/modules/benchmark/zvisor-benchmark or -DZVISOR_BENCHMARK_DIR=...)"
+        "zvisor_case_sysbuild: cannot locate benchmarks root "
+        "(expected at zvisor_cases/benchmarks or -DZVISOR_BENCHMARK_DIR=...)"
       )
     endif()
     set(${out_var} "${_bench_root}/${_rel}" PARENT_SCOPE)

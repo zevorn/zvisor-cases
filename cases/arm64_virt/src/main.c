@@ -95,12 +95,13 @@ static uint32_t send_cmd_wait(enum verify_cmd cmd)
 }
 #endif
 
-static void collect_vm(const struct zvisor_vm *vm, void *unused)
+static int collect_vm(const struct zvisor_vm *vm, void *unused)
 {
 	ARG_UNUSED(unused);
 	if (target_vm == NULL) {
 		target_vm = vm;
 	}
+	return 0;
 }
 
 static void *verify_setup(void)

@@ -601,5 +601,44 @@ class TestMultiHypervisorBench(unittest.TestCase):
             self.assertIn("Summary ZVisor vs xen:", out)
 
 
+class TestArm64El2Dashboard(unittest.TestCase):
+    def test_html_template_includes_decoupled_el2_tab_and_views(self) -> None:
+        html = build_pages.HTML_TEMPLATE
+        for token in (
+            'id="tab-el2" href="#/el2"',
+            "function renderEl2View()",
+            "function renderEl2HostRegTable(hr)",
+            "function renderEl2BenchRows(all)",
+            'hash.startsWith("#/el2")',
+            "bench-crosslink",
+        ):
+            self.assertIn(token, html)
+
+    def test_load_twister_cases_classifies_standalone_arm64_el2_suite(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            jp = Path(td) / "twister.json"
+            jp.write_text(
+                json.dumps(
+                    {
+                        "testsuites": [
+                            {
+                                "name": "zvisor_cases.arm64.el2_runtime.smp",
+                                "path": "cases/arm64_el2",
+                                "platform": "qemu_cortex_a53/qemu_cortex_a53/smp_el2",
+                                "status": "passed",
+                                "execution_time": "1.25",
+                                "testcases": [{"status": "passed"}],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            loaded = build_pages.load_twister_cases([jp])
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded[0]["suite"], "arm64_el2")
+            self.assertEqual(loaded[0]["platform"], "qemu_cortex_a53/smp_el2")
+
+
 if __name__ == "__main__":
     unittest.main()

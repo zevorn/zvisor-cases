@@ -332,6 +332,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     color: var(--text-muted);
     margin-left: 5px;
     font-weight: 400;
+    display: inline-block;
+    white-space: nowrap;
   }
   .matrix-card-badges {
     display: inline-flex;
@@ -777,6 +779,83 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     padding: 24px;
     color: var(--text-muted);
   }
+  .el2-banner {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid #818cf8;
+    border-radius: 4px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 14px;
+    font-size: 12px;
+  }
+  .el2-banner-text {
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .el2-banner-text strong { color: var(--text); }
+  .el2-banner-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .el2-tag {
+    background: var(--code-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .el2-note {
+    margin-top: 8px;
+    padding: 7px 10px;
+    background: var(--code-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .el2-note code {
+    font-size: 11px;
+    background: var(--card-bg);
+    padding: 0 4px;
+    border-radius: 2px;
+  }
+  .el2-toggle-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .bench-crosslink {
+    margin-bottom: 12px;
+    padding: 7px 11px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .bench-crosslink a {
+    font-weight: 600;
+    white-space: nowrap;
+  }
   @media (max-width: 700px) {
     .title-links { display: none; }
     .kbd-hint { display: none; }
@@ -789,6 +868,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <h1 id="site-title">ZVisor Cases</h1>
       <nav class="nav-tabs" aria-label="View">
         <a id="tab-tests" href="#/">Tests</a>
+        <a id="tab-el2" href="#/el2">ARM64 EL2</a>
         <a id="tab-bench" href="#/benchmarks">Benchmarks</a>
       </nav>
     </div>
@@ -875,8 +955,39 @@ const I18N = {
     kbdOpen: "open",
     kbdBack: "back",
     tabTests: "Tests",
+    tabEl2: "ARM64 EL2",
     tabBench: "Benchmarks",
     linkBenchJson: "Bench JSON",
+    benchCrosslinkText: "This page tracks ZVisor virtualization overhead (Guest EL1 vs Bare EL1/EL2 & Bao). For standalone ARM64 EL2 kernel results with ZVisor disabled:",
+    benchCrosslinkCta: "View Decoupled ARM64 EL2 Dashboard →",
+    el2BannerTitle: "Standalone ARM64 non-VHE EL2 Scope (Decoupled from ZVisor)",
+    el2BannerDesc: "All functional checks and performance metrics on this page run pure Zephyr at EL2 with virtualization disabled (no Stage-2, vGIC, vCPU, or VMExit). EL2/EL1 Δ% compares Bare EL2 directly against Bare EL1; positive Δ% means EL2 is slower, negative means faster.",
+    el2KpiFunc: "EL2 Functional",
+    el2KpiBenchCases: "EL2 Bench Cases",
+    el2KpiMedian: "EL2/EL1 Median Δ%",
+    el2KpiWithin2: "EL2 Within <=2%",
+    el2KpiCoreMark: "CoreMark (EL2)",
+    el2KpiZeroReg: "Upstream EL1 Zero-Reg",
+    el2FuncTitle: "Standalone EL2 Functional Tests (arm64_el2)",
+    el2FuncPlatTitle: "By Platform",
+    el2HostRegTitle: "Upstream EL1 Zero-Regression Baseline (host_regression)",
+    el2HostRegShowZvisor: "Compare ZVisor Host EL2 (ZVISOR=y)",
+    el2HostRegEmpty: "No host_regression baseline data available.",
+    el2HostRegThMetric: "Kernel Path",
+    el2HostRegThVanilla: "Vanilla EL1",
+    el2HostRegThOffEl1: "Patchset EL1 (ZVisor=n)",
+    el2HostRegThOffEl2: "Standalone EL2 (ZVisor=n)",
+    el2HostRegThHostEl2: "ZVisor Host EL2 (ZVisor=y)",
+    el2PerfTitle: "Standalone EL2 vs Native EL1 Benchmarks (CONFIG_ZVISOR=n)",
+    el2BenchCasesTitle: "Bare-Metal EL2 / EL1 Benchmark Cases",
+    el2ScopeKey: "Key EL2 Metrics",
+    el2ScopeAll: "All EL2 vs EL1",
+    el2ScopeOk: "Within <=2%",
+    el2ScopeWarn: "Slower (2%-5%)",
+    el2ScopeSlow: "Slower (>5%)",
+    el2ScopeFaster: "EL2 Faster (<-2%)",
+    el2RuntimeMissingNote: "Note: Current CI data contains upstream Zephyr arm64_el2 suites. The 5 extended standalone runtime profiles (zvisor_cases.arm64.el2_runtime, .split_eoi, .fpu_sharing, .smp, .fpu_sharing_smp) on branch feat/arm64-el2-coverage will appear here automatically once merged.",
+    el2TimerQuantNote: "Note: RK3588 generic counter ticks at 24 MHz (41.67 ns resolution); sub-tick ISR latency (e.g. irq.vtimer_isr_latency EL2 p50 = 0 ns, mean = 35.4 ns) reflects timer quantization rather than zero hardware latency.",
     benchEmpty: "No structured benchmark metrics extracted yet.",
     benchPlatSilicon: "Silicon (Ground Truth)",
     benchPlatQemu: "QEMU TCG (CI Regression)",
@@ -986,8 +1097,39 @@ const I18N = {
     kbdOpen: "打开",
     kbdBack: "返回",
     tabTests: "测试总览",
+    tabEl2: "ARM64 EL2 专项",
     tabBench: "性能看板",
     linkBenchJson: "性能 JSON",
+    benchCrosslinkText: "本页展示 ZVisor 虚拟化开销（Guest EL1 对比原生 EL1/EL2 及 Bao）。查看与 ZVisor 彻底解耦的纯 ARM64 EL2 内核结果：",
+    benchCrosslinkCta: "前往 ARM64 EL2 解耦专项看板 →",
+    el2BannerTitle: "独立 ARM64 non-VHE EL2 专项看板（与 ZVisor 彻底解耦）",
+    el2BannerDesc: "本页全部功能测试与性能指标均在关闭 ZVisor（无 Stage-2、无 vGIC、无 vCPU、无 VMExit）的纯 EL2 内核下测得。EL2/EL1 Δ% 仅对比 Bare EL2 与 Bare EL1：正值表示 EL2 偏慢，负值表示 EL2 更快。",
+    el2KpiFunc: "EL2 功能通过",
+    el2KpiBenchCases: "EL2 性能用例",
+    el2KpiMedian: "EL2/EL1 中位数 Δ%",
+    el2KpiWithin2: "EL2 达标 (<=2%)",
+    el2KpiCoreMark: "CoreMark (EL2)",
+    el2KpiZeroReg: "上游 EL1 零回归",
+    el2FuncTitle: "独立 EL2 功能性测试（arm64_el2）",
+    el2FuncPlatTitle: "按平台汇总",
+    el2HostRegTitle: "上游 EL1 零回归对照（host_regression）",
+    el2HostRegShowZvisor: "附加显示 ZVisor Host EL2 对照（ZVISOR=y）",
+    el2HostRegEmpty: "暂无 host_regression 零回归基线数据。",
+    el2HostRegThMetric: "内核关键路径",
+    el2HostRegThVanilla: "上游 Vanilla EL1",
+    el2HostRegThOffEl1: "补丁集 EL1 (ZVisor=n)",
+    el2HostRegThOffEl2: "独立 EL2 (ZVisor=n)",
+    el2HostRegThHostEl2: "ZVisor Host EL2 (ZVisor=y)",
+    el2PerfTitle: "独立 EL2 vs 原生 EL1 全量性能对照（CONFIG_ZVISOR=n）",
+    el2BenchCasesTitle: "裸机 EL2 / EL1 性能用例明细",
+    el2ScopeKey: "核心 EL2 指标",
+    el2ScopeAll: "全部 EL2 vs EL1",
+    el2ScopeOk: "达标 (<=2%)",
+    el2ScopeWarn: "轻微偏慢 (2%–5%)",
+    el2ScopeSlow: "偏慢 (>5%)",
+    el2ScopeFaster: "EL2 更快 (<-2%)",
+    el2RuntimeMissingNote: "提示：当前 CI 汇总包含上游 Zephyr arm64_el2 套件；本地分支 feat/arm64-el2-coverage 新增的 5 组独立运行时套件（zvisor_cases.arm64.el2_runtime、.split_eoi、.fpu_sharing、.smp、.fpu_sharing_smp）合入 CI 后将自动在此展示。",
+    el2TimerQuantNote: "注：RK3588 通用计时器频率为 24 MHz（单步 41.67 ns），小于 1 tick 的 ISR 延迟（如 irq.vtimer_isr_latency 的 EL2 中位 0 ns、均值 35.4 ns）属于计时分辨率量化现象。",
     benchEmpty: "暂无提取的性能基准指标。",
     benchPlatSilicon: "真机实测 (真实性能)",
     benchPlatQemu: "QEMU TCG (CI 回归)",
@@ -1068,6 +1210,21 @@ const state = {
   benchCaseStatus: "",
   benchCaseQ: "",
   benchCasePage: 1,
+  lastListHash: "#/",
+  el2FuncPlat: "",
+  el2FuncStatus: "",
+  el2FuncQ: "",
+  el2BenchPlat: "",
+  el2BenchCat: "",
+  el2BenchSg: "",
+  el2BenchScope: "key",
+  el2BenchQ: "",
+  el2BenchView: "bars",
+  el2ShowZvisorHost: false,
+  el2CaseSuite: "el2_all",
+  el2CaseStatus: "",
+  el2CaseQ: "",
+  el2CasePage: 1,
   page: 1,
   selectedIdx: -1,
   filtered: []
@@ -1126,11 +1283,17 @@ function renderTopBar() {
 
   const hash = window.location.hash || "";
   const isBench = hash.startsWith("#/benchmarks");
+  const isEl2 = hash.startsWith("#/el2");
   const tabTests = document.getElementById("tab-tests");
+  const tabEl2 = document.getElementById("tab-el2");
   const tabBench = document.getElementById("tab-bench");
   if (tabTests) {
     tabTests.textContent = l.tabTests;
-    tabTests.classList.toggle("active", !isBench);
+    tabTests.classList.toggle("active", !isBench && !isEl2);
+  }
+  if (tabEl2) {
+    tabEl2.textContent = l.tabEl2;
+    tabEl2.classList.toggle("active", isEl2);
   }
   if (tabBench) {
     tabBench.textContent = l.tabBench;
@@ -1295,6 +1458,7 @@ function updateStatCardStates() {
 }
 
 function renderListView() {
+  state.lastListHash = "#/";
   const l = t();
   const d = state.latest;
   const scopedCases = state.platform
@@ -1564,7 +1728,7 @@ function renderCaseDetail(plat, name) {
     c = state.bench.cases.find(item => item.platform === plat && item.name === name);
     if (c) fromBench = true;
   }
-  const backHash = fromBench ? "#/benchmarks" : "#/";
+  const backHash = state.lastListHash || (fromBench ? "#/benchmarks" : "#/");
   const app = document.getElementById("app");
   if (!c) {
     app.innerHTML = `
@@ -1578,24 +1742,29 @@ function renderCaseDetail(plat, name) {
   const dur = c.execution_time ? `${Number(c.execution_time).toFixed(2)}s` : "-";
   const bdur = c.build_time ? `${Number(c.build_time).toFixed(2)}s` : "-";
   let repro = "";
-  const targetDir = c.suite === "smoke"
-    ? "zvisor_cases/cases/smoke/hello_world"
-    : c.suite === "arm64_virt"
-      ? "zvisor_cases/cases/arm64_virt"
-      : c.suite === "multi_vm"
-        ? "zvisor_cases/cases/multi_vm"
-        : c.suite === "all_cpus"
-          ? "zvisor_cases/cases/all_cpus"
-          : c.suite === "zvisor_bench"
-            ? "zvisor_cases/cases/zvisor_bench"
-            : (c.suite === "el1_zvisor_bench" || c.suite === "el2_zvisor_bench")
-              ? "zvisor_cases/benchmarks/suites"
-              : `zvisor_cases/suites/${c.suite}`;
+  let targetDir = `zvisor_cases/suites/${c.suite}`;
+  if (c.suite === "smoke") {
+    targetDir = "zvisor_cases/cases/smoke/hello_world";
+  } else if (c.suite === "arm64_el2" && !c.name.includes("zvisor_cases.")) {
+    targetDir = c.name.includes("gic_v3_virt")
+      ? "zephyr/tests/drivers/interrupt_controller/gic_v3_virt"
+      : "zephyr/tests/arch/arm64";
+  } else if (["arm64_el2", "arm64_virt", "multi_vm", "all_cpus", "zvisor_bench"].includes(c.suite)) {
+    targetDir = `zvisor_cases/cases/${c.suite}`;
+  } else if (c.suite === "el1_zvisor_bench" || c.suite === "el2_zvisor_bench") {
+    targetDir = "zvisor_cases/benchmarks/suites";
+  } else if (c.suite === "el1_benchmarks" || c.suite === "el2_benchmarks") {
+    targetDir = "zephyr/tests/benchmarks";
+  }
   if (c.platform.startsWith("rock_5b_plus")) {
     const extraD = (c.extra_args || []).map(a => `-D${a}`).join(" ");
     const boardId = c.board_id || "radxa-rock-5b-plus-00";
-    const appName = targetDir.split("/").pop();
-    repro = `west build -b rock_5b_plus/rk3588/smp --sysbuild ${targetDir}${extraD ? " -- " + extraD : ""} && board flash ${boardId} build/${appName}/zephyr/zephyr.bin`;
+    if (["arm64_el2", "arm64_virt", "el1_benchmarks", "el2_benchmarks", "el1_zvisor_bench", "el2_zvisor_bench"].includes(c.suite)) {
+      repro = `python3 zvisor_cases/scripts/build_rock5b_bundle.py --zephyr-dir zephyr --module-dir zvisor_cases --suites ${c.suite} --cases ${c.name} --out-dir build/rock5b && board flash ${boardId} build/rock5b/bins/${c.name}.bin`;
+    } else {
+      const appName = targetDir.split("/").pop();
+      repro = `west build -b rock_5b_plus/rk3588/smp --sysbuild ${targetDir}${extraD ? " -- " + extraD : ""} && board flash ${boardId} build/${appName}/zephyr/zephyr.bin`;
+    }
   } else {
     const fullQemuPlat = c.platform.startsWith("qemu_cortex_a53/")
       ? `qemu_cortex_a53/${c.platform}`
@@ -1812,6 +1981,7 @@ function getYesterdaySnap(pgroup) {
 }
 
 function renderBenchmarksView() {
+  state.lastListHash = "#/benchmarks";
   const l = t();
   const app = document.getElementById("app");
   const b = state.bench;
@@ -2001,6 +2171,10 @@ function renderBenchmarksView() {
   </span>`;
 
   app.innerHTML = `
+    <div class="bench-crosslink">
+      <span>${esc(l.benchCrosslinkText)}</span>
+      <a href="#/el2">${esc(l.benchCrosslinkCta)}</a>
+    </div>
     <div class="stat-card-grid">${kpiHtml}</div>
 
     <div class="section">
@@ -2583,6 +2757,799 @@ function renderBenchMatrix(all, filtered, pdata) {
   }
 }
 
+const EL2_KEY_METRICS = new Set([
+  "coremark.iterations_per_sec",
+  "coremark_pro.linear_alg-mid-100x100-sp",
+  "coremark_pro.nnet_test",
+  "coremark_pro.radix2-big-64k",
+  "thread_metric.preemptive",
+  "thread_metric.cooperative",
+  "thread_metric.interrupt_preemption",
+  "thread_metric.synchronization",
+  "mem.stream_copy_2m",
+  "mem.tlb_page_walk_8m",
+  "mmu.tlbi_refill_32p",
+  "irq.vtimer_e2e_wakeup",
+  "irq.vtimer_isr_to_thread",
+  "smp.alu_2vcpu",
+  "smp.mem_copy_2vcpu",
+  "smp.cross_cpu_ipi_pingpong",
+  "smp.spinlock_2cpu",
+  "ipi.primitive.directed.ipis_issued",
+  "psa.sha256",
+  "psa.aes_256_ecb"
+]);
+
+const EL2_SHORT_LABELS = {
+  "coremark.iterations_per_sec": { zh: "CoreMark 1.0 (整型)", en: "CoreMark 1.0 (Int)" },
+  "coremark_pro.linear_alg-mid-100x100-sp": { zh: "CoreMark-PRO LinearAlg (FP)", en: "CoreMark-PRO LinearAlg (FP)" },
+  "coremark_pro.nnet_test": { zh: "CoreMark-PRO NNet (FP/SIMD)", en: "CoreMark-PRO NNet (FP/SIMD)" },
+  "coremark_pro.radix2-big-64k": { zh: "CoreMark-PRO Radix2 FFT", en: "CoreMark-PRO Radix2 FFT" },
+  "thread_metric.preemptive": { zh: "Thread-Metric 抢占调度", en: "Thread-Metric Preemptive" },
+  "thread_metric.cooperative": { zh: "Thread-Metric 协作调度", en: "Thread-Metric Cooperative" },
+  "thread_metric.interrupt_preemption": { zh: "Thread-Metric 中断抢占", en: "Thread-Metric Int-Preempt" },
+  "thread_metric.synchronization": { zh: "Thread-Metric 信号量同步", en: "Thread-Metric Sync" },
+  "mem.stream_copy_2m": { zh: "STREAM 内存拷贝 2M", en: "STREAM Copy 2M" },
+  "mem.tlb_page_walk_8m": { zh: "Stage-1 TLB 遍历 8M", en: "Stage-1 TLB Walk 8M" },
+  "mmu.tlbi_refill_32p": { zh: "Stage-1 TLBI 32 页重填", en: "Stage-1 TLBI 32-Page Refill" },
+  "irq.vtimer_e2e_wakeup": { zh: "物理定时器端到端唤醒", en: "Arch Timer E2E Wakeup" },
+  "irq.vtimer_isr_to_thread": { zh: "定时器 ISR 到线程切换", en: "Timer ISR to Thread" },
+  "irq.vtimer_isr_latency": { zh: "定时器 ISR 进入延迟", en: "Timer ISR Entry Latency" },
+  "smp.alu_2vcpu": { zh: "SMP 2 核 ALU 吞吐", en: "SMP 2-Core ALU" },
+  "smp.mem_copy_2vcpu": { zh: "SMP 2 核内存带宽", en: "SMP 2-Core Mem Copy" },
+  "smp.cross_cpu_ipi_pingpong": { zh: "跨核 IPI 乒乓", en: "Cross-CPU IPI Ping-Pong" },
+  "smp.spinlock_2cpu": { zh: "SMP 2 核自旋锁", en: "SMP 2-Core Spinlock" },
+  "ipi.primitive.directed.ipis_issued": { zh: "定向 IPI 发送吞吐", en: "Directed IPI Throughput" },
+  "psa.sha256": { zh: "PSA Crypto SHA-256", en: "PSA Crypto SHA-256" },
+  "psa.aes_256_ecb": { zh: "PSA Crypto AES-256-ECB", en: "PSA Crypto AES-256-ECB" }
+};
+
+function getEl2DeltaPct(m) {
+  if (m.host_delta_pct !== null && m.host_delta_pct !== undefined && Number.isFinite(Number(m.host_delta_pct))) {
+    return Number(m.host_delta_pct);
+  }
+  if (m.el1 === null || m.el1 === undefined || m.el2 === null || m.el2 === undefined) return null;
+  const e1 = Number(m.el1);
+  const e2 = Number(m.el2);
+  if (!Number.isFinite(e1) || !Number.isFinite(e2) || e1 === 0) return null;
+  const raw = ((e2 - e1) / Math.abs(e1)) * 100.0;
+  return m.better === "higher" ? -raw : raw;
+}
+
+function el2DeltaStatus(delta) {
+  if (delta === null || delta === undefined || !Number.isFinite(delta)) return "info";
+  if (delta <= 2.0) return "ok";
+  if (delta <= 5.0) return "warn";
+  return "regress";
+}
+
+function computeMedian(nums) {
+  if (!nums.length) return null;
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function renderEl2View() {
+  state.lastListHash = "#/el2";
+  const l = t();
+  const app = document.getElementById("app");
+  const d = state.latest || { cases: [] };
+  const b = state.bench;
+
+  // 1. Standalone EL2 functional cases (suite === "arm64_el2")
+  const el2FuncAll = (d.cases || []).filter(c => c.suite === "arm64_el2");
+  const funcStats = computeViewStats(el2FuncAll);
+  const fs = funcStats.summary;
+  const funcRate = fs.total ? (100 * fs.passed / fs.total).toFixed(1) : "0.0";
+  const hasEl2Runtime = el2FuncAll.some(c => c.name.includes("el2_runtime"));
+
+  // Platform breakdown for functional tests
+  const funcByPlat = {};
+  for (const c of el2FuncAll) {
+    if (!funcByPlat[c.platform]) {
+      funcByPlat[c.platform] = { total: 0, passed: 0, failed: 0, error: 0, not_run: 0, subPass: 0, subTot: 0 };
+    }
+    const st = funcByPlat[c.platform];
+    st.total += 1;
+    if (c.status === "passed") st.passed += 1;
+    else if (c.status === "failed") st.failed += 1;
+    else if (c.status === "error") st.error += 1;
+    else st.not_run += 1;
+    st.subPass += Number(c.subtests_passed || 0);
+    st.subTot += Number(c.subtests_total || 0);
+  }
+  const funcPlatList = Object.keys(funcByPlat).sort();
+
+  // 2. Standalone EL2 vs EL1 benchmark data (strictly CONFIG_ZVISOR=n)
+  const platKeys = (b && b.platforms) ? Object.keys(b.platforms) : [];
+  if (!state.el2BenchPlat || !platKeys.includes(state.el2BenchPlat)) {
+    state.el2BenchPlat = platKeys[0] || "";
+  }
+  const pdata = (b && b.platforms && state.el2BenchPlat) ? b.platforms[state.el2BenchPlat] : null;
+  const pairedEl2Metrics = pdata
+    ? (pdata.metrics || []).filter(m => m.el1 !== null && m.el1 !== undefined && m.el2 !== null && m.el2 !== undefined)
+    : [];
+  const deltas = pairedEl2Metrics.map(getEl2DeltaPct).filter(v => v !== null);
+  const medDelta = computeMedian(deltas);
+  const okCount = deltas.filter(v => v <= 2.0).length;
+  const cmMetric = pairedEl2Metrics.find(m => m.metric === "coremark.iterations_per_sec");
+  const cmVal = cmMetric ? Number(cmMetric.el2) : null;
+  const cmDelta = cmMetric ? getEl2DeltaPct(cmMetric) : null;
+
+  const bareEl2BenchCases = (b && Array.isArray(b.cases))
+    ? b.cases.filter(c => c.suite === "el2_benchmarks" || c.suite === "el2_zvisor_bench")
+    : [];
+  const bareEl2BenchPass = bareEl2BenchCases.filter(c => c.status === "passed").length;
+
+  // 3. Upstream EL1 zero-regression baseline (host_regression)
+  const hr = pdata && pdata.host_regression && Array.isArray(pdata.host_regression.rows)
+    ? pdata.host_regression
+    : null;
+  const hrEl2Deltas = hr
+    ? hr.rows.map(r => Number(r.el2_vs_vanilla_pct)).filter(v => Number.isFinite(v))
+    : [];
+  const hrMed = computeMedian(hrEl2Deltas);
+  const hrMaxPos = hrEl2Deltas.length ? Math.max(...hrEl2Deltas) : null;
+
+  const deltaCls = v => v === null || v === undefined ? "" : (v <= 2.0 ? "c-passed" : (v <= 5.0 ? "c-error" : "c-failed"));
+
+  // Strictly 6 concise KPI cards on ONE row (matching Tests & Benchmarks)
+  const kpiCards = [
+    {
+      label: l.el2KpiFunc,
+      val: `${fs.passed}/${fs.total} (${funcRate}%)`,
+      cls: fs.failed === 0 && fs.error === 0 && fs.total > 0 ? "c-passed" : "c-failed"
+    },
+    {
+      label: l.el2KpiBenchCases,
+      val: bareEl2BenchCases.length ? `${bareEl2BenchPass}/${bareEl2BenchCases.length}` : "-",
+      cls: bareEl2BenchCases.length && bareEl2BenchPass === bareEl2BenchCases.length ? "c-passed" : ""
+    },
+    {
+      label: l.el2KpiMedian,
+      val: medDelta !== null ? fmtDelta(medDelta) : "-",
+      cls: deltaCls(medDelta)
+    },
+    {
+      label: l.el2KpiWithin2,
+      val: deltas.length ? `${okCount}/${deltas.length}` : "-",
+      cls: deltas.length && okCount / deltas.length >= 0.9 ? "c-passed" : ""
+    },
+    {
+      label: l.el2KpiCoreMark,
+      val: cmVal !== null ? `${Math.round(cmVal).toLocaleString()} (${fmtDelta(cmDelta)})` : "-",
+      cls: deltaCls(cmDelta),
+      title: cmVal !== null ? `Bare EL2: ${cmVal.toFixed(2)} vs Bare EL1: ${Number(cmMetric.el1).toFixed(2)}` : ""
+    },
+    {
+      label: l.el2KpiZeroReg,
+      val: hrMed !== null ? fmtDelta(hrMed) : "-",
+      cls: deltaCls(hrMaxPos),
+      title: hrMed !== null && hrMaxPos !== null ? `Median ${fmtDelta(hrMed)} · Max +${hrMaxPos.toFixed(2)}%` : ""
+    }
+  ];
+  const kpiHtml = kpiCards.map(c =>
+    `<div class="stat-card"${c.title ? ` title="${esc(c.title)}"` : ""}><div class="label">${esc(c.label)}</div><div class="value ${c.cls}">${esc(c.val)}</div></div>`
+  ).join("");
+
+  // Platform summary rows for EL2 functional tests
+  const funcPlatRows = funcPlatList.map(p => {
+    const st = funcByPlat[p];
+    const pr = st.total ? (100 * st.passed / st.total).toFixed(1) : "0.0";
+    const wp = st.total ? (100 * st.passed / st.total) : 0;
+    const wf = st.total ? (100 * st.failed / st.total) : 0;
+    const we = st.total ? (100 * st.error / st.total) : 0;
+    const selCls = state.el2FuncPlat === p ? "selected" : "";
+    return `<tr class="${selCls}" data-el2-fplat="${esc(p)}">
+      <td><strong>${esc(p)}</strong></td>
+      <td class="num">${st.total}</td>
+      <td class="num c-passed">${st.passed}</td>
+      <td class="num ${st.failed ? "c-failed" : ""}">${st.failed}</td>
+      <td class="num">${st.subPass}/${st.subTot}</td>
+      <td class="num">${pr}%</td>
+      <td><div class="bar"><div class="bar-p" style="width:${wp}%"></div><div class="bar-f" style="width:${wf}%"></div><div class="bar-e" style="width:${we}%"></div></div></td>
+    </tr>`;
+  }).join("");
+
+  const funcPlatOpts = `<option value="">${esc(l.allPlatforms)}</option>` +
+    funcPlatList.map(p => `<option value="${esc(p)}"${state.el2FuncPlat === p ? " selected" : ""}>${esc(p)}</option>`).join("");
+
+  // Category & Suite Group selectors for EL2 vs EL1 benchmarks
+  const catMeta = [
+    ["", l.catAll],
+    ["cpu", l.catCpu],
+    ["rtos", l.catRtos],
+    ["mem_io", l.catMem],
+    ["multi_vm_smp", l.catMulti],
+    ["vmexit_irq", state.lang === "zh" ? "中断与定时器" : "IRQ & Timer"],
+    ["crypto", l.catCrypto]
+  ];
+  const catCounts = {};
+  const sgCounts = {};
+  for (const m of pairedEl2Metrics) {
+    catCounts[m.category] = (catCounts[m.category] || 0) + 1;
+    if (m.suite_group) sgCounts[m.suite_group] = (sgCounts[m.suite_group] || 0) + 1;
+  }
+  const el2PlatOpts = platKeys.map(pk =>
+    `<option value="${esc(pk)}"${state.el2BenchPlat === pk ? " selected" : ""}>${esc(pk)}</option>`
+  ).join("");
+  const el2CatOpts = catMeta
+    .filter(([cid]) => cid === "" || (catCounts[cid] || 0) > 0)
+    .map(([cid, clbl]) => `<option value="${esc(cid)}"${state.el2BenchCat === cid ? " selected" : ""}>${esc(clbl)}${cid ? ` (${catCounts[cid]})` : ""}</option>`)
+    .join("");
+  const el2SgOpts = `<option value="">${esc(l.allSuites)}</option>` +
+    Object.keys(sgCounts).sort().map(sg =>
+      `<option value="${esc(sg)}"${state.el2BenchSg === sg ? " selected" : ""}>${esc(sg)} (${sgCounts[sg]})</option>`
+    ).join("");
+  const el2ScopeOpts = [
+    ["key", l.el2ScopeKey],
+    ["all", `${l.el2ScopeAll} (${pairedEl2Metrics.length})`],
+    ["ok", l.el2ScopeOk],
+    ["warn", l.el2ScopeWarn],
+    ["slow", l.el2ScopeSlow],
+    ["faster", l.el2ScopeFaster]
+  ].map(([sv, sl]) => `<option value="${esc(sv)}"${state.el2BenchScope === sv ? " selected" : ""}>${esc(sl)}</option>`).join("");
+
+  // Bare-metal benchmark suite summary (el2_benchmarks, el2_zvisor_bench, el1_benchmarks, el1_zvisor_bench)
+  const bareBenchAll = (b && Array.isArray(b.cases))
+    ? b.cases.filter(c => ["el2_benchmarks", "el2_zvisor_bench", "el1_benchmarks", "el1_zvisor_bench"].includes(c.suite))
+    : [];
+  const bareBenchSuiteOpts = [
+    ["el2_all", state.lang === "zh" ? `仅 EL2 性能套件 (${bareEl2BenchCases.length})` : `EL2 Bench Suites Only (${bareEl2BenchCases.length})`],
+    ["el2_benchmarks", "el2_benchmarks"],
+    ["el2_zvisor_bench", "el2_zvisor_bench"],
+    ["all", state.lang === "zh" ? `全部裸机 EL2 + EL1 (${bareBenchAll.length})` : `All Bare EL2 + EL1 (${bareBenchAll.length})`],
+    ["el1_benchmarks", "el1_benchmarks"],
+    ["el1_zvisor_bench", "el1_zvisor_bench"]
+  ].map(([sv, sl]) => `<option value="${esc(sv)}"${state.el2CaseSuite === sv ? " selected" : ""}>${esc(sl)}</option>`).join("");
+
+  const hrMetaParts = hr ? [
+    hr.vanilla_sha ? `vanilla <code>${esc(hr.vanilla_sha)}</code>` : "",
+    hr.zvisor_sha ? `branch <code>${esc(hr.zvisor_sha)}</code>` : "",
+    hr.board_id ? esc(hr.board_id) : "",
+    hr.date ? esc(hr.date) : ""
+  ].filter(Boolean).join(" · ") : "";
+
+  app.innerHTML = `
+    <div class="el2-banner">
+      <div class="el2-banner-text">
+        <strong>${esc(l.el2BannerTitle)}</strong><br/>
+        <span>${esc(l.el2BannerDesc)}</span>
+      </div>
+      <div class="el2-banner-tags">
+        <span class="el2-tag">CONFIG_ARM64_KERNEL_EL2=y</span>
+        <span class="el2-tag">CONFIG_ZVISOR=n</span>
+        <span class="el2-tag">HCR_EL2.E2H=0 · VM=0</span>
+      </div>
+    </div>
+
+    <div class="stat-card-grid">${kpiHtml}</div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>${esc(l.el2FuncTitle)}</span>
+        <span class="section-meta" id="el2-func-count"></span>
+      </div>
+      ${funcPlatList.length ? `
+      <div class="table-wrap" style="margin-bottom:10px">
+        <table>
+          <thead>
+            <tr>
+              <th>${l.thPlatform}</th>
+              <th class="num">${l.thTotal}</th>
+              <th class="num">${l.thPassed}</th>
+              <th class="num">${l.thFailed}</th>
+              <th class="num">${l.thSubtests}</th>
+              <th class="num">${l.thRate}</th>
+              <th>${l.thDist}</th>
+            </tr>
+          </thead>
+          <tbody id="el2-fplat-tbody">${funcPlatRows}</tbody>
+        </table>
+      </div>` : ""}
+      <div class="controls">
+        <select id="el2-f-plat">${funcPlatOpts}</select>
+        <select id="el2-f-status">
+          <option value="">${esc(l.allStatuses)}</option>
+          <option value="passed"${state.el2FuncStatus === "passed" ? " selected" : ""}>passed</option>
+          <option value="failed"${state.el2FuncStatus === "failed" ? " selected" : ""}>failed</option>
+          <option value="error"${state.el2FuncStatus === "error" ? " selected" : ""}>error</option>
+          <option value="not run"${state.el2FuncStatus === "not run" ? " selected" : ""}>not run</option>
+        </select>
+        <input id="el2-f-q" type="search" placeholder="${esc(l.searchPlaceholder)}" value="${esc(state.el2FuncQ)}" />
+        <button id="el2-f-clear" type="button">${l.clearBtn}</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${l.thCase}</th>
+              <th>${l.thPlatform}</th>
+              <th class="num">${l.thSubtests}</th>
+              <th class="num">${l.thTime}</th>
+              <th>${l.thStatus}</th>
+              <th>${l.thReason}</th>
+            </tr>
+          </thead>
+          <tbody id="el2-func-tbody"></tbody>
+        </table>
+      </div>
+      ${!hasEl2Runtime ? `<div class="el2-note">${esc(l.el2RuntimeMissingNote)}</div>` : ""}
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>${esc(l.el2HostRegTitle)}</span>
+        <span class="matrix-head-right">
+          ${hr ? `<label class="el2-toggle-lbl"><input id="el2-hr-zvisor" type="checkbox"${state.el2ShowZvisorHost ? " checked" : ""} />${esc(l.el2HostRegShowZvisor)}</label>` : ""}
+          ${hrMetaParts ? `<span class="section-meta">${hrMetaParts}</span>` : ""}
+        </span>
+      </div>
+      <div class="table-wrap" id="el2-hr-wrap"></div>
+      ${hr && hr.notes ? `<div class="el2-note">${esc(hr.notes)}</div>` : ""}
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span>${esc(l.el2PerfTitle)}</span>
+        <span class="matrix-head-right">
+          <span class="matrix-view-toggle" id="el2-bench-toggle">
+            <button type="button" class="matrix-view-btn${state.el2BenchView !== "table" ? " active" : ""}" data-view="bars">${state.lang === "zh" ? "柱状图" : "Bars"}</button>
+            <button type="button" class="matrix-view-btn${state.el2BenchView === "table" ? " active" : ""}" data-view="table">${state.lang === "zh" ? "表格" : "Table"}</button>
+          </span>
+          <span class="section-meta" id="el2-bench-count"></span>
+        </span>
+      </div>
+      <div class="controls">
+        <input id="el2-b-q" type="search" placeholder="${esc(l.benchSearchPlaceholder)}" value="${esc(state.el2BenchQ)}" />
+        ${platKeys.length > 1 ? `<select id="el2-b-plat">${el2PlatOpts}</select>` : ""}
+        <select id="el2-b-cat">${el2CatOpts}</select>
+        <select id="el2-b-sg">${el2SgOpts}</select>
+        <select id="el2-b-scope">${el2ScopeOpts}</select>
+        <button id="el2-b-clear" type="button">${l.clearBtn}</button>
+      </div>
+      <div class="table-wrap" id="el2-bench-wrap"></div>
+      <div class="el2-note">${esc(l.el2TimerQuantNote)}</div>
+    </div>
+
+    ${bareBenchAll.length ? `
+    <div class="section">
+      <div class="section-head">
+        <span>${esc(l.el2BenchCasesTitle)}</span>
+        <span class="section-meta" id="el2-bc-count"></span>
+      </div>
+      <div class="controls">
+        <select id="el2-bc-suite">${bareBenchSuiteOpts}</select>
+        <select id="el2-bc-status">
+          <option value="">${esc(l.allStatuses)}</option>
+          <option value="passed"${state.el2CaseStatus === "passed" ? " selected" : ""}>passed</option>
+          <option value="failed"${state.el2CaseStatus === "failed" ? " selected" : ""}>failed</option>
+          <option value="error"${state.el2CaseStatus === "error" ? " selected" : ""}>error</option>
+        </select>
+        <input id="el2-bc-q" type="search" placeholder="${esc(l.searchPlaceholder)}" value="${esc(state.el2CaseQ)}" />
+        <button id="el2-bc-clear" type="button">${l.clearBtn}</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${l.thCase}</th>
+              <th>${l.thSuite}</th>
+              <th>${l.thPlatform}</th>
+              <th class="num">${l.thTime}</th>
+              <th>${l.thStatus}</th>
+              <th>${l.thReason}</th>
+            </tr>
+          </thead>
+          <tbody id="el2-bc-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="el2-bc-pag"></div>
+    </div>` : ""}
+
+    ${buildFooterHtml(state.latest)}
+  `;
+
+  // Wire functional filters
+  const fplatTbody = document.getElementById("el2-fplat-tbody");
+  if (fplatTbody) {
+    fplatTbody.querySelectorAll("tr").forEach(tr => {
+      tr.addEventListener("click", () => {
+        const clicked = tr.getAttribute("data-el2-fplat");
+        state.el2FuncPlat = state.el2FuncPlat === clicked ? "" : clicked;
+        document.getElementById("el2-f-plat").value = state.el2FuncPlat;
+        fplatTbody.querySelectorAll("tr").forEach(r => {
+          r.classList.toggle("selected", r.getAttribute("data-el2-fplat") === state.el2FuncPlat);
+        });
+        renderEl2FuncRows(el2FuncAll);
+      });
+    });
+  }
+  document.getElementById("el2-f-plat").addEventListener("change", e => {
+    state.el2FuncPlat = e.target.value;
+    if (fplatTbody) {
+      fplatTbody.querySelectorAll("tr").forEach(r => {
+        r.classList.toggle("selected", r.getAttribute("data-el2-fplat") === state.el2FuncPlat);
+      });
+    }
+    renderEl2FuncRows(el2FuncAll);
+  });
+  document.getElementById("el2-f-status").addEventListener("change", e => {
+    state.el2FuncStatus = e.target.value;
+    renderEl2FuncRows(el2FuncAll);
+  });
+  document.getElementById("el2-f-q").addEventListener("input", e => {
+    state.el2FuncQ = e.target.value;
+    renderEl2FuncRows(el2FuncAll);
+  });
+  document.getElementById("el2-f-clear").addEventListener("click", () => {
+    state.el2FuncPlat = "";
+    state.el2FuncStatus = "";
+    state.el2FuncQ = "";
+    document.getElementById("el2-f-plat").value = "";
+    document.getElementById("el2-f-status").value = "";
+    document.getElementById("el2-f-q").value = "";
+    if (fplatTbody) fplatTbody.querySelectorAll("tr").forEach(r => r.classList.remove("selected"));
+    renderEl2FuncRows(el2FuncAll);
+  });
+
+  // Wire host_regression toggle
+  const hrChk = document.getElementById("el2-hr-zvisor");
+  if (hrChk) {
+    hrChk.addEventListener("change", e => {
+      state.el2ShowZvisorHost = e.target.checked;
+      renderEl2HostRegTable(hr);
+    });
+  }
+
+  // Wire EL2 vs EL1 benchmark filters
+  const bPlatEl = document.getElementById("el2-b-plat");
+  if (bPlatEl) {
+    bPlatEl.addEventListener("change", e => {
+      state.el2BenchPlat = e.target.value;
+      state.el2BenchCat = "";
+      state.el2BenchSg = "";
+      renderEl2View();
+    });
+  }
+  document.getElementById("el2-b-cat").addEventListener("change", e => {
+    state.el2BenchCat = e.target.value;
+    if (state.el2BenchCat && state.el2BenchScope === "key") {
+      state.el2BenchScope = "all";
+      document.getElementById("el2-b-scope").value = "all";
+    }
+    renderEl2BenchRows(pairedEl2Metrics);
+  });
+  document.getElementById("el2-b-sg").addEventListener("change", e => {
+    state.el2BenchSg = e.target.value;
+    if (state.el2BenchSg && state.el2BenchScope === "key") {
+      state.el2BenchScope = "all";
+      document.getElementById("el2-b-scope").value = "all";
+    }
+    renderEl2BenchRows(pairedEl2Metrics);
+  });
+  document.getElementById("el2-b-scope").addEventListener("change", e => {
+    state.el2BenchScope = e.target.value;
+    renderEl2BenchRows(pairedEl2Metrics);
+  });
+  document.getElementById("el2-b-q").addEventListener("input", e => {
+    state.el2BenchQ = e.target.value;
+    renderEl2BenchRows(pairedEl2Metrics);
+  });
+  document.getElementById("el2-b-clear").addEventListener("click", () => {
+    state.el2BenchCat = "";
+    state.el2BenchSg = "";
+    state.el2BenchScope = "key";
+    state.el2BenchQ = "";
+    document.getElementById("el2-b-cat").value = "";
+    document.getElementById("el2-b-sg").value = "";
+    document.getElementById("el2-b-scope").value = "key";
+    document.getElementById("el2-b-q").value = "";
+    renderEl2BenchRows(pairedEl2Metrics);
+  });
+  document.querySelectorAll("#el2-bench-toggle .matrix-view-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.el2BenchView = btn.getAttribute("data-view") || "bars";
+      document.querySelectorAll("#el2-bench-toggle .matrix-view-btn").forEach(b2 => {
+        b2.classList.toggle("active", b2.getAttribute("data-view") === state.el2BenchView);
+      });
+      renderEl2BenchRows(pairedEl2Metrics);
+    });
+  });
+
+  // Wire bare benchmark cases
+  if (bareBenchAll.length) {
+    document.getElementById("el2-bc-suite").addEventListener("change", e => {
+      state.el2CaseSuite = e.target.value;
+      state.el2CasePage = 1;
+      renderEl2BenchCaseRows(bareBenchAll);
+    });
+    document.getElementById("el2-bc-status").addEventListener("change", e => {
+      state.el2CaseStatus = e.target.value;
+      state.el2CasePage = 1;
+      renderEl2BenchCaseRows(bareBenchAll);
+    });
+    document.getElementById("el2-bc-q").addEventListener("input", e => {
+      state.el2CaseQ = e.target.value;
+      state.el2CasePage = 1;
+      renderEl2BenchCaseRows(bareBenchAll);
+    });
+    document.getElementById("el2-bc-clear").addEventListener("click", () => {
+      state.el2CaseSuite = "el2_all";
+      state.el2CaseStatus = "";
+      state.el2CaseQ = "";
+      state.el2CasePage = 1;
+      document.getElementById("el2-bc-suite").value = "el2_all";
+      document.getElementById("el2-bc-status").value = "";
+      document.getElementById("el2-bc-q").value = "";
+      renderEl2BenchCaseRows(bareBenchAll);
+    });
+    renderEl2BenchCaseRows(bareBenchAll);
+  }
+
+  renderEl2FuncRows(el2FuncAll);
+  renderEl2HostRegTable(hr);
+  renderEl2BenchRows(pairedEl2Metrics);
+}
+
+function renderEl2FuncRows(all) {
+  const l = t();
+  const q = state.el2FuncQ.trim().toLowerCase();
+  const filtered = all.filter(c => {
+    if (state.el2FuncPlat && c.platform !== state.el2FuncPlat) return false;
+    if (state.el2FuncStatus && c.status !== state.el2FuncStatus) return false;
+    if (q && !`${c.name} ${c.platform} ${c.reason || ""}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const cntEl = document.getElementById("el2-func-count");
+  if (cntEl) cntEl.textContent = `${filtered.length} / ${all.length}`;
+  const tbody = document.getElementById("el2-func-tbody");
+  if (!tbody) return;
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${l.emptyCases}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(c => {
+    const scls = c.status.replace(/\s+/g, "_");
+    const sub = c.subtests_total ? `${c.subtests_passed}/${c.subtests_total}` : "-";
+    const dur = c.execution_time ? Number(c.execution_time).toFixed(2) : "-";
+    return `<tr data-plat="${esc(c.platform)}" data-name="${esc(c.name)}">
+      <td class="case-name">${esc(c.name)}</td>
+      <td>${esc(c.platform)}</td>
+      <td class="num">${sub}</td>
+      <td class="num">${dur}</td>
+      <td><span class="status-badge status-${esc(scls)}">${esc(c.status)}</span></td>
+      <td class="reason" title="${esc(c.reason || "")}">${esc(formatReason(c.reason))}</td>
+    </tr>`;
+  }).join("");
+  tbody.querySelectorAll("tr").forEach(tr => {
+    tr.addEventListener("click", () => {
+      window.location.hash = `#/case/${encodeURIComponent(tr.getAttribute("data-plat"))}/${encodeURIComponent(tr.getAttribute("data-name"))}`;
+    });
+  });
+}
+
+function renderEl2HostRegTable(hr) {
+  const l = t();
+  const wrap = document.getElementById("el2-hr-wrap");
+  if (!wrap) return;
+  if (!hr || !Array.isArray(hr.rows) || !hr.rows.length) {
+    wrap.innerHTML = `<div class="empty">${esc(l.el2HostRegEmpty)}</div>`;
+    return;
+  }
+  const showZv = Boolean(state.el2ShowZvisorHost);
+  const fmtPctSpan = raw => {
+    const v = Number(raw);
+    if (!Number.isFinite(v)) return "-";
+    const cls = `delta-${el2DeltaStatus(v)}`;
+    return `<span class="${cls}">${esc(fmtDelta(v))}</span>`;
+  };
+  const ths = [
+    `<th>${esc(l.el2HostRegThMetric)}</th>`,
+    `<th class="num">${esc(l.el2HostRegThVanilla)} (ns)</th>`,
+    `<th class="num">${esc(l.el2HostRegThOffEl1)} (ns)</th>`,
+    `<th class="num">EL1 Δ%</th>`,
+    `<th class="num">${esc(l.el2HostRegThOffEl2)} (ns)</th>`,
+    `<th class="num">EL2 Δ%</th>`,
+    showZv ? `<th class="num">${esc(l.el2HostRegThHostEl2)} (ns)</th>` : "",
+    showZv ? `<th class="num">Host Δ%</th>` : ""
+  ].filter(Boolean).join("");
+  const trs = hr.rows.map(r => {
+    const tds = [
+      `<td><strong>${esc(r.metric)}</strong></td>`,
+      `<td class="num">${esc(fmtBenchVal(r.vanilla_el1_ns, "ns"))}</td>`,
+      `<td class="num">${esc(fmtBenchVal(r.zvisor_off_el1_ns, "ns"))}</td>`,
+      `<td class="num">${fmtPctSpan(r.zvisor_off_vs_vanilla_pct)}</td>`,
+      `<td class="num"><strong>${esc(fmtBenchVal(r.zvisor_off_el2_ns, "ns"))}</strong></td>`,
+      `<td class="num">${fmtPctSpan(r.el2_vs_vanilla_pct)}</td>`,
+      showZv ? `<td class="num muted">${esc(fmtBenchVal(r.zvisor_host_el2_ns, "ns"))}</td>` : "",
+      showZv ? `<td class="num">${fmtPctSpan(r.host_vs_vanilla_pct)}</td>` : ""
+    ].filter(Boolean).join("");
+    return `<tr style="cursor:default">${tds}</tr>`;
+  }).join("");
+  wrap.innerHTML = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+}
+
+function renderEl2BenchRows(all) {
+  const l = t();
+  const wrap = document.getElementById("el2-bench-wrap");
+  const cntEl = document.getElementById("el2-bench-count");
+  if (!wrap) return;
+  const q = state.el2BenchQ.trim().toLowerCase();
+
+  let filtered = all.filter(m => {
+    const d = getEl2DeltaPct(m);
+    if (state.el2BenchScope === "key" && !EL2_KEY_METRICS.has(m.metric)) return false;
+    if (state.el2BenchScope === "ok" && (d === null || d > 2.0)) return false;
+    if (state.el2BenchScope === "warn" && (d === null || d <= 2.0 || d > 5.0)) return false;
+    if (state.el2BenchScope === "slow" && (d === null || d <= 5.0)) return false;
+    if (state.el2BenchScope === "faster" && (d === null || d >= -2.0)) return false;
+    if (state.el2BenchCat && m.category !== state.el2BenchCat) return false;
+    if (state.el2BenchSg && m.suite_group !== state.el2BenchSg) return false;
+    if (q) {
+      const sl = EL2_SHORT_LABELS[m.metric] || BENCH_SHORT_LABELS[m.metric];
+      const hay = `${m.metric} ${m.label || ""} ${sl ? sl.zh + " " + sl.en : ""} ${m.suite_group || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length && state.el2BenchScope === "key" && !q) {
+    filtered = all.slice(0, 16);
+  }
+  if (cntEl) cntEl.textContent = `${filtered.length} / ${all.length}`;
+  if (!filtered.length) {
+    wrap.innerHTML = `<div class="empty">${l.emptyCases}</div>`;
+    return;
+  }
+
+  const getDisp = m => {
+    const obj = EL2_SHORT_LABELS[m.metric] || BENCH_SHORT_LABELS[m.metric];
+    return obj ? (state.lang === "zh" ? obj.zh : obj.en) : m.metric;
+  };
+  const getLink = m => (m.cases && (m.cases.el2 || m.cases.el1)) || null;
+
+  if (state.el2BenchView !== "table") {
+    const legend = `<div class="matrix-legend">
+      <span class="matrix-legend-item"><i class="matrix-dot mbar-el1"></i>${esc(l.benchThEl1)}</span>
+      <span class="matrix-legend-item"><i class="matrix-dot mbar-el2"></i>${esc(l.benchThEl2)}</span>
+    </div>`;
+    const cards = filtered.map(m => {
+      const e1 = Number(m.el1);
+      const e2 = Number(m.el2);
+      const maxVal = Math.max(e1, e2, 1e-9);
+      const w1 = e1 === 0 ? 4 : Math.max(4, Math.min(100, (e1 / maxVal) * 100));
+      const w2 = e2 === 0 ? 4 : Math.max(4, Math.min(100, (e2 / maxVal) * 100));
+      const d = getEl2DeltaPct(m);
+      const dCls = `delta-${el2DeltaStatus(d)}`;
+      const dirHint = m.better === "lower"
+        ? (state.lang === "zh" ? "↓ 越低越好" : "↓ lower")
+        : (state.lang === "zh" ? "↑ 越高越好" : "↑ higher");
+      const lc = getLink(m);
+      const attrs = lc ? `data-plat="${esc(lc.platform)}" data-name="${esc(lc.name)}"` : "";
+      const bv = m.build_version && m.build_version.zephyr_sha ? m.build_version.zephyr_sha.slice(0, 8) : "";
+      return `<div class="matrix-card" ${attrs} title="${esc(m.metric)}${bv ? ` (${bv})` : ""}">
+        <div class="matrix-card-head">
+          <div class="matrix-card-title">${esc(getDisp(m))}<span class="matrix-card-unit">${esc(m.unit || "")} · ${esc(dirHint)}</span></div>
+          <div class="matrix-card-badges">
+            <span class="matrix-badge ${dCls}">${d !== null ? esc(fmtDelta(d)) : "-"}</span>
+          </div>
+        </div>
+        <div class="mbar-rows">
+          <div class="mbar-row">
+            <span class="mbar-lbl">Bare EL1</span>
+            <div class="mbar-track"><div class="mbar-fill mbar-el1" style="width:${w1.toFixed(1)}%"></div></div>
+            <span class="mbar-val">${esc(fmtBenchVal(e1, m.unit))}</span>
+          </div>
+          <div class="mbar-row">
+            <span class="mbar-lbl">Bare EL2</span>
+            <div class="mbar-track"><div class="mbar-fill mbar-el2" style="width:${w2.toFixed(1)}%"></div></div>
+            <span class="mbar-val"><strong>${esc(fmtBenchVal(e2, m.unit))}</strong></span>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+    wrap.innerHTML = `<div style="padding:10px">${legend}<div class="matrix-bar-grid">${cards}</div></div>`;
+    wrap.querySelectorAll(".matrix-card[data-name]").forEach(card => {
+      card.addEventListener("click", () => {
+        window.location.hash = `#/case/${encodeURIComponent(card.getAttribute("data-plat"))}/${encodeURIComponent(card.getAttribute("data-name"))}`;
+      });
+    });
+  } else {
+    const ths = [
+      `<th>${esc(l.benchThMetric)}</th>`,
+      `<th>${esc(l.benchThSuite)}</th>`,
+      `<th>${esc(l.benchThUnit)}</th>`,
+      `<th class="num">${esc(l.benchThEl1)}</th>`,
+      `<th class="num">${esc(l.benchThEl2)}</th>`,
+      `<th class="num">${esc(l.benchThHostDelta)}</th>`,
+      `<th>${esc(l.benchThBuild)}</th>`
+    ].join("");
+    const trs = filtered.map(m => {
+      const d = getEl2DeltaPct(m);
+      const dCls = `delta-${el2DeltaStatus(d)}`;
+      const lc = getLink(m);
+      const attrs = lc ? `data-plat="${esc(lc.platform)}" data-name="${esc(lc.name)}"` : "";
+      const bv = m.build_version && m.build_version.zephyr_sha
+        ? `${m.build_version.zephyr_sha.slice(0, 8)} (${(m.build_version.date || "").slice(5)})`
+        : "-";
+      return `<tr ${attrs} title="${esc(m.metric)}">
+        <td><strong>${esc(getDisp(m))}</strong></td>
+        <td class="muted">${esc(m.suite_group || "")}</td>
+        <td class="muted">${esc(m.unit || "")}</td>
+        <td class="num">${esc(fmtBenchVal(m.el1, m.unit))}</td>
+        <td class="num"><strong>${esc(fmtBenchVal(m.el2, m.unit))}</strong></td>
+        <td class="num ${dCls}">${d !== null ? esc(fmtDelta(d)) : "-"}</td>
+        <td class="muted">${esc(bv)}</td>
+      </tr>`;
+    }).join("");
+    wrap.innerHTML = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    wrap.querySelectorAll("tbody tr[data-name]").forEach(tr => {
+      tr.addEventListener("click", () => {
+        window.location.hash = `#/case/${encodeURIComponent(tr.getAttribute("data-plat"))}/${encodeURIComponent(tr.getAttribute("data-name"))}`;
+      });
+    });
+  }
+}
+
+function renderEl2BenchCaseRows(all) {
+  const l = t();
+  const q = state.el2CaseQ.trim().toLowerCase();
+  const filtered = all.filter(c => {
+    if (state.el2CaseSuite === "el2_all" && !["el2_benchmarks", "el2_zvisor_bench"].includes(c.suite)) return false;
+    if (state.el2CaseSuite && !["el2_all", "all"].includes(state.el2CaseSuite) && c.suite !== state.el2CaseSuite) return false;
+    if (state.el2CaseStatus && c.status !== state.el2CaseStatus) return false;
+    if (q && !`${c.name} ${c.suite} ${c.reason || ""}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  state.el2CasePage = Math.min(Math.max(1, state.el2CasePage), pages);
+  const start = (state.el2CasePage - 1) * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+
+  const cntEl = document.getElementById("el2-bc-count");
+  if (cntEl) cntEl.textContent = `${total} / ${all.length}`;
+  const tbody = document.getElementById("el2-bc-tbody");
+  if (!tbody) return;
+  if (!slice.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${l.emptyCases}</td></tr>`;
+  } else {
+    tbody.innerHTML = slice.map(c => {
+      const scls = c.status.replace(/\s+/g, "_");
+      const dur = c.execution_time ? Number(c.execution_time).toFixed(2) : "-";
+      return `<tr data-plat="${esc(c.platform)}" data-name="${esc(c.name)}">
+        <td class="case-name">${esc(c.name)}</td>
+        <td>${esc(c.suite)}</td>
+        <td>${esc(c.platform)}</td>
+        <td class="num">${dur}</td>
+        <td><span class="status-badge status-${esc(scls)}">${esc(c.status)}</span></td>
+        <td class="reason" title="${esc(c.reason || "")}">${esc(formatReason(c.reason))}</td>
+      </tr>`;
+    }).join("");
+    tbody.querySelectorAll("tr").forEach(tr => {
+      tr.addEventListener("click", () => {
+        window.location.hash = `#/case/${encodeURIComponent(tr.getAttribute("data-plat"))}/${encodeURIComponent(tr.getAttribute("data-name"))}`;
+      });
+    });
+  }
+  const pag = document.getElementById("el2-bc-pag");
+  if (pag) {
+    pag.innerHTML = `
+      <button id="el2-pg-first" type="button" ${state.el2CasePage <= 1 ? "disabled" : ""}>${l.first}</button>
+      <button id="el2-pg-prev" type="button" ${state.el2CasePage <= 1 ? "disabled" : ""}>${l.prev}</button>
+      <span>${l.pageOf(state.el2CasePage, pages, total)}</span>
+      <button id="el2-pg-next" type="button" ${state.el2CasePage >= pages ? "disabled" : ""}>${l.next}</button>
+      <button id="el2-pg-last" type="button" ${state.el2CasePage >= pages ? "disabled" : ""}>${l.last}</button>
+    `;
+    document.getElementById("el2-pg-first").addEventListener("click", () => { state.el2CasePage = 1; renderEl2BenchCaseRows(all); });
+    document.getElementById("el2-pg-prev").addEventListener("click", () => { state.el2CasePage--; renderEl2BenchCaseRows(all); });
+    document.getElementById("el2-pg-next").addEventListener("click", () => { state.el2CasePage++; renderEl2BenchCaseRows(all); });
+    document.getElementById("el2-pg-last").addEventListener("click", () => { state.el2CasePage = pages; renderEl2BenchCaseRows(all); });
+  }
+}
+
 function route() {
   if (!state.latest) return;
   renderTopBar();
@@ -2590,6 +3557,8 @@ function route() {
   const m = hash.match(/^#\/case\/([^/]+)\/(.+)$/);
   if (m) {
     renderCaseDetail(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+  } else if (hash.startsWith("#/el2")) {
+    renderEl2View();
   } else if (hash.startsWith("#/benchmarks")) {
     renderBenchmarksView();
   } else {
@@ -2613,7 +3582,7 @@ document.addEventListener("keydown", e => {
   if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
 
   if (e.key === "/") {
-    const q = document.getElementById("q") || document.getElementById("bench-q");
+    const q = document.getElementById("q") || document.getElementById("el2-b-q") || document.getElementById("bench-q");
     if (q) {
       e.preventDefault();
       q.focus();
@@ -2826,6 +3795,8 @@ def load_twister_cases(json_paths: list[Path], extra_case_meta: dict | None = No
                 suite = explicit_suite
             elif raw_path.startswith("cases/smoke"):
                 suite = "smoke"
+            elif raw_path.startswith("cases/arm64_el2"):
+                suite = "arm64_el2"
             elif raw_path.startswith("cases/arm64_virt"):
                 suite = "arm64_virt"
             elif raw_path.startswith("cases/multi_vm"):

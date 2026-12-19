@@ -46,7 +46,7 @@ flowchart LR
 
 - **Zero upstream test patches**: Consumes upstream Zephyr `tests/`, `samples/`, and `benchmarks/` directly via parametric Sysbuild macros in [`cmake/zvisor_case_sysbuild.cmake`](cmake/zvisor_case_sysbuild.cmake).
 - **Dynamic West manifest**: [`west.yml`](west.yml) tracks `processmission/zephyr@zvisor` and imports pure-software modules through `name-allowlist` with no pinned commit SHAs.
-- **Static CPU assignment**. The Host uses Zephyr SMP with `CONFIG_SCHED_CPU_MASK_PIN_ONLY=y`. The Host-driven suites keep CPU0 for test control. In `zvisor_cases.multi_vm.independent_restart`, the Host stops and restarts each VM while its peer continues to run.
+- **Static CPU assignment**. The Host uses Zephyr SMP with `CONFIG_SCHED_CPU_MASK_PIN_ONLY=y`. Most suites reserve CPU0 for test control. `host_cpu0_handoff` and `host_service_conflict` assign CPU0 to the Guest. In `zvisor_cases.multi_vm.independent_restart`, the Host stops and restarts each VM while its peer continues to run.
 - **All CPUs assigned to Guests**. The `all_cpus` suite runs two VMs without a Host shell or an observer thread. VM0 computes on CPU0 and checks that VM1 wakes, reboots through PSCI and wakes again. VM0 reports `ALL_CPUS_PASS` through its UART. `vm_isolation_reset` enables native WFI for VM1. `trapped_wfi_reset` uses the EL2 wait path.
 - **Board coverage**. QEMU assigns one CPU to each VM. ROCK 5B+ gives VM0 four Cortex-A55 and three Cortex-A76 CPUs, and VM1 the last Cortex-A76. VM0 checks each secondary vCPU's identity and progress during the reset.
 - **Fast CI with layered caching**: 17 balanced matrix shards backed by static `ccache 4.14.4` (per-shard compiler cache), cached Python virtualenv, cached `west` modules, and cached Zephyr SDK `1.0.1`.
@@ -85,7 +85,8 @@ flowchart LR
 | [`dts/common/`](dts/common/) | Host and Guest devicetree overlays (1/2/4 vCPU, 16 MiB RAM, PL011 passthrough, simulated flash) |
 | [`host/`](host/) | Minimal ZVisor Host application and base Kconfig files |
 | [`cases/smoke/hello_world/`](cases/smoke/hello_world/) | Standalone smoke test wrapping `samples/hello_world` |
-| [`cases/arm64_virt/`](cases/arm64_virt/) | Host-controlled ZTest suite for EL2 MMU W^X, vGIC SPI routing, and PSCI reset/poweroff (Host on CPU0, 2-vCPU VM on secondary CPUs) |
+| [`cases/arm64_el2/`](cases/arm64_el2/) | Standalone EL2 kernel tests for per-CPU boot, timers, exceptions, TLB invalidation and FP/SIMD migration · [Matrix and reproduction](docs/arm64-el2.md) |
+| [`cases/arm64_virt/`](cases/arm64_virt/) | Guest waits, register and memory isolation, PSCI, vGIC and Host thread affinity conflicts · [Matrix and reproduction](docs/arm64-el2.md) |
 | [`cases/multi_vm/`](cases/multi_vm/) | Host-controlled dual-VM ZTest suite for ivshmem doorbell IPC, Stage-2 isolation/timer jitter, and independent VM restart (Host on CPU0, VMs on secondary CPUs) |
 | [`cases/all_cpus/`](cases/all_cpus/) | All-CPUs-assigned dual-VM regression (QEMU 1+1 CPUs, ROCK 5B+ 7+1 CPUs): VM0 busy-computes on CPU0 while VM1 wakes via virtual timer and runs PSCI `SYSTEM_RESET` on its own CPU |
 | [`suites/`](suites/) | Generated domain test suites (1,072 configurations across 9 domains) |
@@ -135,7 +136,7 @@ python3 zephyr/scripts/twister -j "$(nproc)" \
 
 ## CI & GitHub Pages
 
-- **PR Verification ([`pr-ci.yml`](.github/workflows/pr-ci.yml))**: Runs `cases/smoke/hello_world`, `cases/arm64_virt`, `cases/multi_vm`, and `cases/all_cpus` first, then fans out across 17 parallel suite shards sharing `ccache` namespaces with the daily pipeline, and renders a Markdown summary.
+- **PR Verification ([`pr-ci.yml`](.github/workflows/pr-ci.yml))**: Runs `cases/smoke/hello_world`, `cases/arm64_el2`, `cases/arm64_virt`, `cases/multi_vm`, and `cases/all_cpus` first, then fans out across 17 parallel suite shards sharing `ccache` namespaces with the daily pipeline, and renders a Markdown summary.
 - [Nightly regression](.github/workflows/nightly.yml) selects the current `processmission/zephyr@zvisor` commit for both builds. [QEMU regression](.github/workflows/daily-pages.yml) aggregates the Twister reports and publishes GitHub Pages. To run QEMU separately, use the following commands.
 
 ```bash

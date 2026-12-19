@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+
+common:
+  tags:
+    - arm64
+    - el2
+    - timer
+  ignore_faults: true
+  timeout: 30
+
+tests:
+  zvisor_cases.arm64.el2_runtime:
+    platform_allow:
+      - qemu_cortex_a53/qemu_cortex_a53/el2
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+      - rock_5b_plus/rk3588/smp
+    integration_platforms:
+      - qemu_cortex_a53/qemu_cortex_a53/el2
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+  zvisor_cases.arm64.el2_runtime.split_eoi:
+    tags:
+      - gic
+    platform_allow:
+      - qemu_cortex_a53/qemu_cortex_a53/el2
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+      - rock_5b_plus/rk3588/smp
+    integration_platforms:
+      - qemu_cortex_a53/qemu_cortex_a53/el2
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    extra_configs:
+      - CONFIG_GIC_V3_EOI_MODE=y
+  zvisor_cases.arm64.el2_runtime.fpu_sharing:
+    tags:
+      - fpu
+    platform_allow:
+      - qemu_cortex_a53/qemu_cortex_a53/el2
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+      - rock_5b_plus/rk3588/smp
+    integration_platforms:
+      - qemu_cortex_a53/qemu_cortex_a53/el2
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    extra_configs:
+      - CONFIG_FPU=y
+      - CONFIG_FPU_SHARING=y
+  zvisor_cases.arm64.el2_runtime.smp:
+    tags:
+      - gic
+      - smp
+    platform_allow:
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+      - rock_5b_plus/rk3588/smp
+    integration_platforms:
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    extra_configs:
+      - CONFIG_SMP=y
+      - CONFIG_SCHED_SIMPLE=y
+      - CONFIG_SCHED_CPU_MASK=y
+      - CONFIG_SCHED_CPU_MASK_PIN_ONLY=y
+      - CONFIG_GIC_V3_EOI_MODE=y
+  zvisor_cases.arm64.el2_runtime.fpu_sharing_smp:
+    tags:
+      - fpu
+      - gic
+      - smp
+    platform_allow:
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+      - rock_5b_plus/rk3588/smp
+    integration_platforms:
+      - qemu_cortex_a53/qemu_cortex_a53/smp_el2
+    extra_configs:
+      - CONFIG_SMP=y
+      - CONFIG_SCHED_SIMPLE=y
+      - CONFIG_SCHED_CPU_MASK=y
+      - CONFIG_SCHED_CPU_MASK_PIN_ONLY=y
+      - CONFIG_GIC_V3_EOI_MODE=y
+      - CONFIG_FPU=y
+      - CONFIG_FPU_SHARING=y

@@ -44,3 +44,82 @@ tests:
       - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
       - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
       - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=y
+  zvisor_cases.arm64.guest_context_native_wfi:
+    tags:
+      - arm64
+      - fpu
+      - timer
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+      - CONFIG_ZVISOR_CASE_GUEST_CONTEXT=y
+      - CONFIG_ZVISOR_ARM64_NATIVE_WFI=y
+  zvisor_cases.arm64.guest_context_trapped_wfi:
+    tags:
+      - arm64
+      - fpu
+      - timer
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+      - CONFIG_ZVISOR_CASE_GUEST_CONTEXT=y
+      - CONFIG_ZVISOR_ARM64_NATIVE_WFI=n
+  zvisor_cases.arm64.sysreg_isolation:
+    tags:
+      - arm64
+      - isolation
+      - sysreg
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+      - CONFIG_ZVISOR_CASE_SYSREG_ISOLATION=y
+  zvisor_cases.arm64.stage2_psci_bounds:
+    tags:
+      - arm64
+      - isolation
+      - psci
+      - stage2
+      - zvisor
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+      - CONFIG_ZVISOR_CASE_STAGE2_PSCI_BOUNDS=y
+  zvisor_cases.arm64.host_cpu0_handoff:
+    tags:
+      - arm64
+      - isolation
+      - smp
+      - timer
+      - zvisor
+    extra_args:
+      - ZVISOR_CASE_GUEST_ON_CPU0=1
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+      - CONFIG_ZVISOR_CASE_HOST_CPU0_HANDOFF=y
+      - CONFIG_ZVISOR_ARM64_NATIVE_WFI=y
+  zvisor_cases.arm64.host_service_allowed:
+    tags: [arm64, isolation, smp, zvisor]
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+      - CONFIG_ZVISOR_CASE_HOST_ADMISSION=y
+  zvisor_cases.arm64.host_service_conflict:
+    tags: [arm64, isolation, smp, zvisor]
+    extra_args:
+      - ZVISOR_CASE_GUEST_ON_CPU0=1
+    extra_configs:
+      - CONFIG_ZVISOR_CASE_EL2_MMU_WX=n
+      - CONFIG_ZVISOR_CASE_VGIC_SPI_ROUTING=n
+      - CONFIG_ZVISOR_CASE_PSCI_SYSTEM_POWER=n
+      - CONFIG_ZVISOR_CASE_HOST_ADMISSION=y
+      - CONFIG_ZVISOR_CASE_HOST_CONFLICT=y

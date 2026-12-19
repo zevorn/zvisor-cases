@@ -13,3 +13,22 @@ config ZVISOR_CASE_VGIC_SPI_ROUTING
 config ZVISOR_CASE_PSCI_SYSTEM_POWER
 	bool "Run PSCI SYSTEM_RESET and SYSTEM_OFF end-to-end test"
 	default y
+
+config ZVISOR_CASE_GUEST_CONTEXT
+	bool "Check Guest waits, CPU ownership and register isolation across exits"
+
+config ZVISOR_CASE_SYSREG_ISOLATION
+	bool "Check Guest ID/debug/PMU/CNTP system register trapping and recovery"
+
+config ZVISOR_CASE_STAGE2_PSCI_BOUNDS
+	bool "Check Stage-2 fault isolation, PSCI parameter bounds and VM lifecycle API"
+
+config ZVISOR_CASE_HOST_CPU0_HANDOFF
+	bool "Check Host migration off CPU0 when CPU0 is assigned to a Guest"
+
+config ZVISOR_CASE_HOST_ADMISSION
+	bool "Check VM publication with a pre-existing Host service on CPU0"
+
+config ZVISOR_CASE_HOST_CONFLICT
+	bool "Expect the CPU0 service to block Guest publication"
+	depends on ZVISOR_CASE_HOST_ADMISSION

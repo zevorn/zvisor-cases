@@ -12,4 +12,8 @@ target_include_directories(app PRIVATE
   ${ZEPHYR_BASE}/kernel/include
   ${ZEPHYR_BASE}/arch/${ARCH}/include
 )
-target_sources(app PRIVATE src/main.c)
+if(CONFIG_ZVISOR_CASE_HOST_ADMISSION)
+  target_sources(app PRIVATE src/host_admission.c)
+else()
+  target_sources(app PRIVATE src/main.c)
+endif()

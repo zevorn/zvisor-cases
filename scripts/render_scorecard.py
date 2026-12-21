@@ -67,6 +67,15 @@ PLATFORM_ORDER = {
     "rock_5b_plus/rk3588/smp": 2,
 }
 
+BENCH_SCORECARD_METRICS = (
+    ("coremark.iterations_per_sec", "CoreMark", "iter/s", "higher"),
+    ("thread_metric.preemptive", "Thread-Metric Preempt", "ops", "higher"),
+    ("irq.vtimer_e2e_wakeup", "vTimer E2E Wakeup (p50)", "ns", "lower"),
+    ("mem.stream_copy_2m", "Memory Stream Copy 2M", "MiB/s", "higher"),
+    ("smp.alu_2vcpu", "SMP 2-vCPU ALU", "ops/s", "higher"),
+    ("vmexit.hvc.psci_version", "HVC Trap (p50)", "ns", "lower"),
+)
+
 
 def _esc(value: object) -> str:
     return html.escape(str(value if value is not None else ""), quote=True)
@@ -432,11 +441,135 @@ def _render_sparkline(
     return parts
 
 
+def _fmt_bench_num(value: float, unit: str, include_unit: bool = True) -> str:
+    if unit in ("ops", "ops/s"):
+        if value >= 100_000_000:
+            num = f"{value / 1_000_000:.1f}M"
+        elif value >= 1_000_000:
+            num = f"{value / 1_000_000:.2f}M"
+        elif value >= 10_000:
+            num = f"{value / 1_000:.1f}k"
+        else:
+            num = f"{value:,.0f}"
+        return f"{num} {unit}" if include_unit else num
+    if unit == "ns":
+        num = f"{value:.1f}" if value < 10.0 else f"{value:,.0f}"
+        return f"{num} ns" if include_unit else f"{num} ns"
+    if unit in ("MiB/s", "iter/s"):
+        num = f"{value:,.0f}" if value >= 100.0 else f"{value:.1f}"
+        return f"{num} {unit}" if include_unit else num
+    num = f"{value:,.1f}"
+    return f"{num} {unit}".strip() if include_unit else num
+
+
+def _bench_delta(
+    zvisor: float,
+    ref: float | None,
+    better: str,
+    palette: dict[str, str],
+) -> tuple[str, str] | None:
+    if ref is None or ref == 0:
+        return None
+    pct = (zvisor - ref) / ref * 100.0
+    if better == "lower" and (zvisor / ref) >= 1.5:
+        ratio = zvisor / ref
+        color = palette["red"] if ratio >= 4.0 else palette["amber"]
+        return f"{ratio:.1f}x", color
+    if abs(pct) < 0.05:
+        label = "0.0%"
+    else:
+        label = f"{pct:+.1f}%"
+    if better == "lower":
+        if pct <= 2.0:
+            color = palette["green"]
+        elif pct <= 15.0:
+            color = palette["amber"]
+        else:
+            color = palette["red"]
+    else:
+        if pct >= -2.0:
+            color = palette["green"]
+        elif pct >= -10.0:
+            color = palette["amber"]
+        else:
+            color = palette["red"]
+    return label, color
+
+
+def _extract_benchmarks(benchmarks: dict | None) -> dict | None:
+    if not isinstance(benchmarks, dict):
+        return None
+    platforms = benchmarks.get("platforms")
+    if not isinstance(platforms, dict) or not platforms:
+        return None
+
+    plat_name = None
+    plat_data = None
+    if "rock_5b_plus/rk3588/smp" in platforms and isinstance(
+        platforms["rock_5b_plus/rk3588/smp"], dict
+    ):
+        plat_name = "rock_5b_plus/rk3588/smp"
+        plat_data = platforms[plat_name]
+    else:
+        for name, entry in platforms.items():
+            if isinstance(entry, dict) and entry.get("metrics"):
+                plat_name = str(name)
+                plat_data = entry
+                break
+
+    if not plat_data:
+        return None
+
+    by_metric: dict[str, dict] = {}
+    for entry in plat_data.get("metrics") or []:
+        if isinstance(entry, dict) and entry.get("metric"):
+            by_metric[str(entry["metric"])] = entry
+
+    items: list[dict] = []
+    for metric_id, label, unit, default_better in BENCH_SCORECARD_METRICS:
+        entry = by_metric.get(metric_id)
+        if not entry or entry.get("zvisor") is None:
+            continue
+        items.append(
+            {
+                "metric": metric_id,
+                "label": label,
+                "unit": unit,
+                "better": str(entry.get("better") or default_better),
+                "zvisor": float(entry["zvisor"]),
+                "el1": float(entry["el1"]) if entry.get("el1") is not None else None,
+                "bao": float(entry["bao"]) if entry.get("bao") is not None else None,
+            }
+        )
+
+    if not items:
+        return None
+
+    kpis = plat_data.get("kpis") if isinstance(plat_data.get("kpis"), dict) else {}
+    median_oh = kpis.get("median_overhead_pct")
+    hv_refs = plat_data.get("hypervisor_refs")
+    bao_commit = ""
+    if isinstance(hv_refs, dict):
+        hvs = hv_refs.get("hypervisors")
+        if isinstance(hvs, dict) and isinstance(hvs.get("bao"), dict):
+            meta = hvs["bao"].get("metadata")
+            if isinstance(meta, dict):
+                bao_commit = str(meta.get("short_commit") or "").strip()
+
+    return {
+        "platform": plat_name,
+        "median_overhead_pct": float(median_oh) if median_oh is not None else None,
+        "bao_commit": bao_commit,
+        "items": items,
+    }
+
+
 def render_scorecard_svg(
     latest: dict,
     history: list[dict],
     theme: str = "light",
     targets: dict | list | None = None,
+    benchmarks: dict | None = None,
 ) -> str:
     if theme not in THEMES:
         raise ValueError(f"Unsupported theme: {theme}")
@@ -472,6 +605,7 @@ def render_scorecard_svg(
     platforms = _extract_platforms(latest, targets=targets)
     suites, total_suites = _extract_suites(latest, limit=10)
     trend = _extract_trend(history, latest)
+    bench = _extract_benchmarks(benchmarks)
 
     # Vertical layout coordinates
     header_divider_y = 92
@@ -487,7 +621,16 @@ def render_scorecard_svg(
     suite_row_h = 30
     suites_panel_h = 38 + suite_rows * suite_row_h + 12
 
-    footer_y = suites_y + suites_panel_h + 22
+    bench_y = suites_y + suites_panel_h + 14
+    bench_tile_h = 44
+    bench_row_gap = 8
+    if bench:
+        bench_rows = max(1, math.ceil(len(bench["items"]) / 2))
+        bench_panel_h = 38 + bench_rows * bench_tile_h + max(0, bench_rows - 1) * bench_row_gap + 12
+        footer_y = bench_y + bench_panel_h + 22
+    else:
+        bench_panel_h = 0
+        footer_y = suites_y + suites_panel_h + 22
     total_h = footer_y + 14
 
     rate_col = _rate_color(pass_rate, p)
@@ -798,6 +941,94 @@ def render_scorecard_svg(
             f'font-size="11.5">No suite data available</text>'
         )
 
+    # Optional hardware benchmarks panel (ZVisor vs Bare Metal EL1 & Bao)
+    if bench:
+        bench_title = (
+            "RK3588 BENCHMARKS"
+            if "rk3588" in str(bench["platform"]).lower()
+            else f"{str(bench['platform']).upper()} BENCHMARKS"
+        )
+        meta_parts: list[str] = []
+        if bench["median_overhead_pct"] is not None:
+            oh = bench["median_overhead_pct"]
+            oh_str = "0.0%" if abs(oh) < 0.05 else f"{oh:+.2f}%"
+            meta_parts.append(f"Median vs Bare EL1: {oh_str}")
+        if bench["bao_commit"]:
+            meta_parts.append(f"vs Bao ({bench['bao_commit']})")
+        elif any(item["bao"] is not None for item in bench["items"]):
+            meta_parts.append("vs Bao")
+
+        elems.extend(
+            [
+                f'<rect x="{PAD_X}" y="{bench_y}" width="{CONTENT_WIDTH}" height="{bench_panel_h}" '
+                f'rx="8" fill="{p["surface"]}" stroke="{p["border_subtle"]}" stroke-width="1"/>',
+                f'<rect x="{PAD_X + 14}" y="{bench_y + 10}" width="32" height="15" rx="4" '
+                f'fill="{p["purple_bg"]}"/>',
+                f'<text x="{PAD_X + 30:.1f}" y="{bench_y + 20.5:.1f}" text-anchor="middle" '
+                f'fill="{p["purple"]}" font-family="{_esc(FONT_MONO)}" font-size="9" '
+                f'font-weight="700">HW</text>',
+                f'<text x="{PAD_X + 54}" y="{bench_y + 21}" fill="{p["text"]}" '
+                f'font-family="{_esc(FONT_SANS)}" font-size="11.5" font-weight="700" '
+                f'letter-spacing="0.3">{_esc(bench_title)}</text>',
+            ]
+        )
+        if meta_parts:
+            elems.append(
+                f'<text x="{PAD_X + CONTENT_WIDTH - 14}" y="{bench_y + 21}" text-anchor="end" '
+                f'fill="{p["text_muted"]}" font-family="{_esc(FONT_MONO)}" font-size="10.5">'
+                f'{_esc(" · ".join(meta_parts))}</text>'
+            )
+
+        tile_gap = 12
+        tile_w = (CONTENT_WIDTH - 28 - tile_gap) / 2.0
+        for idx, item in enumerate(bench["items"]):
+            col = idx % 2
+            row = idx // 2
+            tx = PAD_X + 14 + col * (tile_w + tile_gap)
+            ty = bench_y + 36 + row * (bench_tile_h + bench_row_gap)
+            zv_str = _fmt_bench_num(item["zvisor"], item["unit"], include_unit=True)
+
+            elems.extend(
+                [
+                    f'<rect x="{tx:.1f}" y="{ty:.1f}" width="{tile_w:.1f}" '
+                    f'height="{bench_tile_h}" rx="6" fill="{p["bg"]}" '
+                    f'stroke="{p["border_subtle"]}" stroke-width="1"/>',
+                    f'<text x="{tx + 10:.1f}" y="{ty + 17:.1f}" fill="{p["text"]}" '
+                    f'font-family="{_esc(FONT_SANS)}" font-size="11" font-weight="600">'
+                    f'{_esc(item["label"])}</text>',
+                    f'<text x="{tx + tile_w - 10:.1f}" y="{ty + 17:.1f}" text-anchor="end" '
+                    f'fill="{p["text"]}" font-family="{_esc(FONT_MONO)}" font-size="11.5" '
+                    f'font-weight="700">{_esc(zv_str)}</text>',
+                ]
+            )
+
+            el1_delta = _bench_delta(item["zvisor"], item["el1"], item["better"], p)
+            if item["el1"] is not None and el1_delta is not None:
+                el1_num = _fmt_bench_num(item["el1"], item["unit"], include_unit=False)
+                d_txt, d_col = el1_delta
+                elems.append(
+                    f'<text x="{tx + 10:.1f}" y="{ty + 34:.1f}" fill="{p["text_muted"]}" '
+                    f'font-family="{_esc(FONT_MONO)}" font-size="10">'
+                    f'EL1 {_esc(el1_num)} '
+                    f'<tspan fill="{d_col}" font-weight="700">({_esc(d_txt)})</tspan></text>'
+                )
+            else:
+                elems.append(
+                    f'<text x="{tx + 10:.1f}" y="{ty + 34:.1f}" fill="{p["text_muted"]}" '
+                    f'font-family="{_esc(FONT_MONO)}" font-size="10">EL2 trap path</text>'
+                )
+
+            bao_delta = _bench_delta(item["zvisor"], item["bao"], item["better"], p)
+            if item["bao"] is not None and bao_delta is not None:
+                bao_num = _fmt_bench_num(item["bao"], item["unit"], include_unit=False)
+                d_txt, d_col = bao_delta
+                elems.append(
+                    f'<text x="{tx + tile_w - 10:.1f}" y="{ty + 34:.1f}" text-anchor="end" '
+                    f'fill="{p["text_muted"]}" font-family="{_esc(FONT_MONO)}" font-size="10">'
+                    f'Bao {_esc(bao_num)} '
+                    f'<tspan fill="{d_col}" font-weight="700">({_esc(d_txt)})</tspan></text>'
+                )
+
     # Compact footer
     elems.extend(
         [
@@ -819,16 +1050,21 @@ def write_scorecards(
     history: list[dict],
     out_dir: Path,
     targets: dict | list | None = None,
+    benchmarks: dict | None = None,
 ) -> tuple[Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     light_path = out_dir / "card-light.svg"
     dark_path = out_dir / "card-dark.svg"
     light_path.write_text(
-        render_scorecard_svg(latest, history, theme="light", targets=targets),
+        render_scorecard_svg(
+            latest, history, theme="light", targets=targets, benchmarks=benchmarks
+        ),
         encoding="utf-8",
     )
     dark_path.write_text(
-        render_scorecard_svg(latest, history, theme="dark", targets=targets),
+        render_scorecard_svg(
+            latest, history, theme="dark", targets=targets, benchmarks=benchmarks
+        ),
         encoding="utf-8",
     )
     return light_path, dark_path
@@ -839,6 +1075,7 @@ def main() -> None:
     parser.add_argument("--latest-json", type=Path, required=True)
     parser.add_argument("--history-json", type=Path, default=None)
     parser.add_argument("--targets-json", type=Path, default=None)
+    parser.add_argument("--benchmarks-json", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
 
@@ -851,8 +1088,13 @@ def main() -> None:
     targets = None
     if args.targets_json and args.targets_json.is_file():
         targets = json.loads(args.targets_json.read_text(encoding="utf-8"))
+    benchmarks = None
+    if args.benchmarks_json and args.benchmarks_json.is_file():
+        benchmarks = json.loads(args.benchmarks_json.read_text(encoding="utf-8"))
 
-    light_path, dark_path = write_scorecards(latest, history, args.out_dir, targets=targets)
+    light_path, dark_path = write_scorecards(
+        latest, history, args.out_dir, targets=targets, benchmarks=benchmarks
+    )
     print(f"Wrote {light_path} and {dark_path}")
 
 

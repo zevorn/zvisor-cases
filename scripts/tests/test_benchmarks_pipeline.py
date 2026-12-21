@@ -640,5 +640,76 @@ class TestArm64El2Dashboard(unittest.TestCase):
             self.assertEqual(loaded[0]["platform"], "qemu_cortex_a53/smp_el2")
 
 
+class TestScorecardBenchmarksPanel(unittest.TestCase):
+    def test_scorecard_renders_rk3588_benchmarks_and_omits_when_absent(self) -> None:
+        import render_scorecard as rs
+
+        latest = {
+            "run_date": "2026-12-21",
+            "generated_at_utc": "2026-12-21 00:00 UTC",
+            "zephyr_sha": "f4f59c26bb77",
+            "summary": {
+                "total": 10,
+                "passed": 10,
+                "failed": 0,
+                "error": 0,
+                "not_run": 0,
+                "pass_rate": 100.0,
+                "subtests_passed": 20,
+                "subtests_total": 20,
+            },
+            "by_suite": {"kernel": {"total": 10, "passed": 10, "failed": 0, "error": 0, "not_run": 0}},
+            "cases": [{"platform": "rock_5b_plus/rk3588/smp", "suite": "kernel", "status": "passed"}],
+        }
+        benchmarks = {
+            "platforms": {
+                "rock_5b_plus/rk3588/smp": {
+                    "kpis": {"median_overhead_pct": -0.29},
+                    "hypervisor_refs": {
+                        "hypervisors": {
+                            "bao": {"metadata": {"short_commit": "91925b8"}},
+                        }
+                    },
+                    "metrics": [
+                        {
+                            "metric": "coremark.iterations_per_sec",
+                            "better": "higher",
+                            "el1": 3026.0,
+                            "zvisor": 3030.5,
+                            "bao": 3029.5,
+                        },
+                        {
+                            "metric": "irq.vtimer_e2e_wakeup",
+                            "better": "lower",
+                            "el1": 583.3,
+                            "zvisor": 583.3,
+                            "bao": 625.0,
+                        },
+                        {
+                            "metric": "vmexit.hvc.psci_version",
+                            "better": "lower",
+                            "el1": None,
+                            "zvisor": 583.3,
+                            "bao": 291.7,
+                        },
+                    ],
+                }
+            }
+        }
+
+        svg_plain = rs.render_scorecard_svg(latest, [], theme="light")
+        self.assertNotIn("RK3588 BENCHMARKS", svg_plain)
+
+        for theme in ("light", "dark"):
+            svg_bench = rs.render_scorecard_svg(latest, [], theme=theme, benchmarks=benchmarks)
+            self.assertIn("RK3588 BENCHMARKS", svg_bench)
+            self.assertIn("Median vs Bare EL1: -0.29%", svg_bench)
+            self.assertIn("vs Bao (91925b8)", svg_bench)
+            self.assertIn("3,030 iter/s", svg_bench)
+            self.assertIn("583 ns", svg_bench)
+            self.assertIn("-6.7%", svg_bench)
+            self.assertIn("2.0x", svg_bench)
+
+
 if __name__ == "__main__":
     unittest.main()

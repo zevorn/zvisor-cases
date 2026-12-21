@@ -4263,7 +4263,7 @@ def main() -> None:
     (data_dir / "benchmarks_history.json").write_text(json.dumps(bench_history, indent=2), encoding="utf-8")
     (args.out_dir / "index.html").write_text(HTML_TEMPLATE, encoding="utf-8")
     (args.out_dir / ".nojekyll").write_text("", encoding="utf-8")
-    write_scorecards(latest, history, args.out_dir)
+    write_scorecards(latest, history, args.out_dir, benchmarks=bench_latest)
 
     s = latest["summary"]
     bs = bench_latest["summary"]

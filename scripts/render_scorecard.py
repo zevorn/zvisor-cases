@@ -69,11 +69,11 @@ PLATFORM_ORDER = {
 
 BENCH_SCORECARD_METRICS = (
     ("coremark.iterations_per_sec", "CoreMark", "iter/s", "higher"),
-    ("thread_metric.preemptive", "Thread-Metric Preempt", "ops", "higher"),
-    ("irq.vtimer_e2e_wakeup", "vTimer E2E Wakeup (p50)", "ns", "lower"),
-    ("mem.stream_copy_2m", "Memory Stream Copy 2M", "MiB/s", "higher"),
-    ("smp.alu_2vcpu", "SMP 2-vCPU ALU", "ops/s", "higher"),
-    ("vmexit.hvc.psci_version", "HVC Trap (p50)", "ns", "lower"),
+    ("thread_metric.preemptive", "Thread-Metric", "ops", "higher"),
+    ("irq.vtimer_e2e_wakeup", "vTimer Wakeup", "ns", "lower"),
+    ("mem.stream_copy_2m", "Mem Copy 2M", "MiB/s", "higher"),
+    ("smp.alu_2vcpu", "SMP 2-vCPU", "ops/s", "higher"),
+    ("vmexit.hvc.psci_version", "HVC Trap", "ns", "lower"),
 )
 
 
@@ -441,6 +441,22 @@ def _render_sparkline(
     return parts
 
 
+def _fmt_bar_val(value: float, unit: str) -> str:
+    if unit in ("ops", "ops/s"):
+        if value >= 100_000_000:
+            return f"{value / 1_000_000:.0f}M"
+        if value >= 1_000_000:
+            return f"{value / 1_000_000:.2f}M"
+        if value >= 10_000:
+            return f"{value / 1_000:.0f}k"
+        return f"{value:.0f}"
+    if unit == "ns":
+        return f"{value:.1f}" if value < 10.0 else f"{value:.0f}"
+    if unit in ("MiB/s", "iter/s"):
+        return f"{value:.0f}" if value >= 100.0 else f"{value:.1f}"
+    return f"{value:.1f}"
+
+
 def _fmt_bench_num(value: float, unit: str, include_unit: bool = True) -> str:
     if unit in ("ops", "ops/s"):
         if value >= 100_000_000:
@@ -622,11 +638,9 @@ def render_scorecard_svg(
     suites_panel_h = 38 + suite_rows * suite_row_h + 12
 
     bench_y = suites_y + suites_panel_h + 14
-    bench_tile_h = 44
-    bench_row_gap = 8
+    bench_card_h = 158
     if bench:
-        bench_rows = max(1, math.ceil(len(bench["items"]) / 2))
-        bench_panel_h = 38 + bench_rows * bench_tile_h + max(0, bench_rows - 1) * bench_row_gap + 12
+        bench_panel_h = 46 + bench_card_h + 14
         footer_y = bench_y + bench_panel_h + 22
     else:
         bench_panel_h = 0
@@ -941,93 +955,160 @@ def render_scorecard_svg(
             f'font-size="11.5">No suite data available</text>'
         )
 
-    # Optional hardware benchmarks panel (ZVisor vs Bare Metal EL1 & Bao)
+    # Optional hardware benchmarks panel (vertical grouped bar charts: Bare EL1 vs ZVisor vs Bao)
     if bench:
         bench_title = (
             "RK3588 BENCHMARKS"
             if "rk3588" in str(bench["platform"]).lower()
             else f"{str(bench['platform']).upper()} BENCHMARKS"
         )
-        meta_parts: list[str] = []
+        bar_el1_col = "#8c959f" if theme == "light" else "#6e7681"
+        bar_zv_col = p["green"]
+        bar_bao_col = p["blue"]
+
+        bao_lbl = f"Bao ({bench['bao_commit']})" if bench["bao_commit"] else "Bao"
+        oh_badge = ""
         if bench["median_overhead_pct"] is not None:
             oh = bench["median_overhead_pct"]
             oh_str = "0.0%" if abs(oh) < 0.05 else f"{oh:+.2f}%"
-            meta_parts.append(f"Median vs Bare EL1: {oh_str}")
-        if bench["bao_commit"]:
-            meta_parts.append(f"vs Bao ({bench['bao_commit']})")
-        elif any(item["bao"] is not None for item in bench["items"]):
-            meta_parts.append("vs Bao")
+            oh_badge = f"Median vs Bare EL1: {oh_str}"
 
         elems.extend(
             [
                 f'<rect x="{PAD_X}" y="{bench_y}" width="{CONTENT_WIDTH}" height="{bench_panel_h}" '
                 f'rx="8" fill="{p["surface"]}" stroke="{p["border_subtle"]}" stroke-width="1"/>',
-                f'<rect x="{PAD_X + 14}" y="{bench_y + 10}" width="32" height="15" rx="4" '
+                f'<rect x="{PAD_X + 14}" y="{bench_y + 11}" width="32" height="15" rx="4" '
                 f'fill="{p["purple_bg"]}"/>',
-                f'<text x="{PAD_X + 30:.1f}" y="{bench_y + 20.5:.1f}" text-anchor="middle" '
+                f'<text x="{PAD_X + 30:.1f}" y="{bench_y + 21.5:.1f}" text-anchor="middle" '
                 f'fill="{p["purple"]}" font-family="{_esc(FONT_MONO)}" font-size="9" '
                 f'font-weight="700">HW</text>',
-                f'<text x="{PAD_X + 54}" y="{bench_y + 21}" fill="{p["text"]}" '
+                f'<text x="{PAD_X + 54}" y="{bench_y + 22}" fill="{p["text"]}" '
                 f'font-family="{_esc(FONT_SANS)}" font-size="11.5" font-weight="700" '
                 f'letter-spacing="0.3">{_esc(bench_title)}</text>',
             ]
         )
-        if meta_parts:
+        if oh_badge:
             elems.append(
-                f'<text x="{PAD_X + CONTENT_WIDTH - 14}" y="{bench_y + 21}" text-anchor="end" '
-                f'fill="{p["text_muted"]}" font-family="{_esc(FONT_MONO)}" font-size="10.5">'
-                f'{_esc(" · ".join(meta_parts))}</text>'
+                f'<text x="{PAD_X + 206}" y="{bench_y + 22}" fill="{p["text_muted"]}" '
+                f'font-family="{_esc(FONT_MONO)}" font-size="10">{_esc(oh_badge)}</text>'
             )
 
-        tile_gap = 12
-        tile_w = (CONTENT_WIDTH - 28 - tile_gap) / 2.0
-        for idx, item in enumerate(bench["items"]):
-            col = idx % 2
-            row = idx // 2
-            tx = PAD_X + 14 + col * (tile_w + tile_gap)
-            ty = bench_y + 36 + row * (bench_tile_h + bench_row_gap)
-            zv_str = _fmt_bench_num(item["zvisor"], item["unit"], include_unit=True)
-
+        # Series legend aligned right in the header
+        leg_y = bench_y + 18
+        leg_right = PAD_X + CONTENT_WIDTH - 14
+        bao_w = len(bao_lbl) * 6.0 + 16
+        zv_w = 56
+        el1_w = 68
+        bao_x = leg_right - bao_w
+        zv_x = bao_x - zv_w - 10
+        el1_x = zv_x - el1_w - 10
+        for lx, lcol, ltxt in (
+            (el1_x, bar_el1_col, "Bare EL1"),
+            (zv_x, bar_zv_col, "ZVisor"),
+            (bao_x, bar_bao_col, bao_lbl),
+        ):
             elems.extend(
                 [
-                    f'<rect x="{tx:.1f}" y="{ty:.1f}" width="{tile_w:.1f}" '
-                    f'height="{bench_tile_h}" rx="6" fill="{p["bg"]}" '
-                    f'stroke="{p["border_subtle"]}" stroke-width="1"/>',
-                    f'<text x="{tx + 10:.1f}" y="{ty + 17:.1f}" fill="{p["text"]}" '
-                    f'font-family="{_esc(FONT_SANS)}" font-size="11" font-weight="600">'
-                    f'{_esc(item["label"])}</text>',
-                    f'<text x="{tx + tile_w - 10:.1f}" y="{ty + 17:.1f}" text-anchor="end" '
-                    f'fill="{p["text"]}" font-family="{_esc(FONT_MONO)}" font-size="11.5" '
-                    f'font-weight="700">{_esc(zv_str)}</text>',
+                    f'<rect x="{lx:.1f}" y="{leg_y - 4.5:.1f}" width="9" height="9" rx="2" '
+                    f'fill="{lcol}"/>',
+                    f'<text x="{lx + 13:.1f}" y="{leg_y + 3.5:.1f}" fill="{p["text_muted"]}" '
+                    f'font-family="{_esc(FONT_MONO)}" font-size="9.5" font-weight="600">'
+                    f"{_esc(ltxt)}</text>",
                 ]
             )
 
-            el1_delta = _bench_delta(item["zvisor"], item["el1"], item["better"], p)
-            if item["el1"] is not None and el1_delta is not None:
-                el1_num = _fmt_bench_num(item["el1"], item["unit"], include_unit=False)
-                d_txt, d_col = el1_delta
-                elems.append(
-                    f'<text x="{tx + 10:.1f}" y="{ty + 34:.1f}" fill="{p["text_muted"]}" '
-                    f'font-family="{_esc(FONT_MONO)}" font-size="10">'
-                    f'EL1 {_esc(el1_num)} '
-                    f'<tspan fill="{d_col}" font-weight="700">({_esc(d_txt)})</tspan></text>'
-                )
-            else:
-                elems.append(
-                    f'<text x="{tx + 10:.1f}" y="{ty + 34:.1f}" fill="{p["text_muted"]}" '
-                    f'font-family="{_esc(FONT_MONO)}" font-size="10">EL2 trap path</text>'
+        items = bench["items"]
+        n_cards = len(items)
+        card_gap = 8.0
+        card_w = (CONTENT_WIDTH - 28.0 - card_gap * max(0, n_cards - 1)) / max(1, n_cards)
+        card_y = bench_y + 38.0
+        plot_top = card_y + 44.0
+        plot_h = 62.0
+        plot_bottom = plot_top + plot_h
+
+        for idx, item in enumerate(items):
+            cx = PAD_X + 14.0 + idx * (card_w + card_gap)
+            center_x = cx + card_w / 2.0
+            dir_hint = "lower ↓" if item["better"] == "lower" else "higher ↑"
+            sub_meta = f"{item['unit']} · {dir_hint}"
+
+            elems.extend(
+                [
+                    f'<rect x="{cx:.1f}" y="{card_y:.1f}" width="{card_w:.1f}" '
+                    f'height="{bench_card_h}" rx="7" fill="{p["bg"]}" '
+                    f'stroke="{p["border_subtle"]}" stroke-width="1"/>',
+                    f'<text x="{center_x:.1f}" y="{card_y + 16:.1f}" text-anchor="middle" '
+                    f'fill="{p["text"]}" font-family="{_esc(FONT_SANS)}" font-size="10.5" '
+                    f'font-weight="700">{_esc(item["label"])}</text>',
+                    f'<text x="{center_x:.1f}" y="{card_y + 29:.1f}" text-anchor="middle" '
+                    f'fill="{p["text_muted"]}" font-family="{_esc(FONT_MONO)}" font-size="8.5">'
+                    f"{_esc(sub_meta)}</text>",
+                    f'<line x1="{cx + 8:.1f}" y1="{plot_bottom:.1f}" '
+                    f'x2="{cx + card_w - 8:.1f}" y2="{plot_bottom:.1f}" '
+                    f'stroke="{p["grid"]}" stroke-width="1"/>',
+                    f'<line x1="{cx + 8:.1f}" y1="{plot_top + 12:.1f}" '
+                    f'x2="{cx + card_w - 8:.1f}" y2="{plot_top + 12:.1f}" '
+                    f'stroke="{p["grid"]}" stroke-width="0.8" stroke-dasharray="2 3" '
+                    f'stroke-opacity="0.7"/>',
+                ]
+            )
+
+            series: list[tuple[str, float, str]] = []
+            if item["el1"] is not None:
+                series.append(("EL1", item["el1"], bar_el1_col))
+            series.append(("ZV", item["zvisor"], bar_zv_col))
+            if item["bao"] is not None:
+                series.append(("Bao", item["bao"], bar_bao_col))
+
+            max_val = max((v for _, v, _ in series), default=1.0) or 1.0
+            max_bar_h = plot_h - 14.0
+            bar_w = 21.0 if len(series) == 3 else 26.0
+            bar_gap = 9.0 if len(series) == 3 else 14.0
+            group_w = len(series) * bar_w + max(0, len(series) - 1) * bar_gap
+            start_bx = center_x - group_w / 2.0
+
+            for s_idx, (sname, sval, scol) in enumerate(series):
+                bx = start_bx + s_idx * (bar_w + bar_gap)
+                bh = max(4.0, (sval / max_val) * max_bar_h)
+                by = plot_bottom - bh
+                btxt = _fmt_bar_val(sval, item["unit"])
+                val_fill = p["text"] if sname == "ZV" else p["text_muted"]
+                val_weight = "700" if sname == "ZV" else "600"
+                elems.extend(
+                    [
+                        f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w:.1f}" '
+                        f'height="{bh:.1f}" rx="3" fill="{scol}"/>',
+                        f'<text x="{bx + bar_w / 2.0:.1f}" y="{by - 3.5:.1f}" '
+                        f'text-anchor="middle" fill="{val_fill}" '
+                        f'font-family="{_esc(FONT_MONO)}" font-size="8.2" '
+                        f'font-weight="{val_weight}">{_esc(btxt)}</text>',
+                    ]
                 )
 
+            zv_str = _fmt_bench_num(item["zvisor"], item["unit"], include_unit=True)
+            elems.append(
+                f'<text x="{center_x:.1f}" y="{plot_bottom + 18:.1f}" text-anchor="middle" '
+                f'fill="{p["text"]}" font-family="{_esc(FONT_MONO)}" font-size="10.5" '
+                f'font-weight="700">{_esc(zv_str)}</text>'
+            )
+
             bao_delta = _bench_delta(item["zvisor"], item["bao"], item["better"], p)
-            if item["bao"] is not None and bao_delta is not None:
-                bao_num = _fmt_bench_num(item["bao"], item["unit"], include_unit=False)
+            if bao_delta is not None:
                 d_txt, d_col = bao_delta
                 elems.append(
-                    f'<text x="{tx + tile_w - 10:.1f}" y="{ty + 34:.1f}" text-anchor="end" '
-                    f'fill="{p["text_muted"]}" font-family="{_esc(FONT_MONO)}" font-size="10">'
-                    f'Bao {_esc(bao_num)} '
-                    f'<tspan fill="{d_col}" font-weight="700">({_esc(d_txt)})</tspan></text>'
+                    f'<text x="{center_x:.1f}" y="{plot_bottom + 33:.1f}" text-anchor="middle" '
+                    f'fill="{p["text_muted"]}" font-family="{_esc(FONT_MONO)}" font-size="9">'
+                    f'vs Bao <tspan fill="{d_col}" font-weight="700">{_esc(d_txt)}</tspan></text>'
                 )
+            else:
+                el1_delta = _bench_delta(item["zvisor"], item["el1"], item["better"], p)
+                if el1_delta is not None:
+                    d_txt, d_col = el1_delta
+                    elems.append(
+                        f'<text x="{center_x:.1f}" y="{plot_bottom + 33:.1f}" text-anchor="middle" '
+                        f'fill="{p["text_muted"]}" font-family="{_esc(FONT_MONO)}" font-size="9">'
+                        f'vs EL1 <tspan fill="{d_col}" font-weight="700">{_esc(d_txt)}</tspan></text>'
+                    )
 
     # Compact footer
     elems.extend(

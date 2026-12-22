@@ -602,17 +602,15 @@ class TestMultiHypervisorBench(unittest.TestCase):
 
 
 class TestArm64El2Dashboard(unittest.TestCase):
-    def test_html_template_includes_decoupled_el2_tab_and_views(self) -> None:
+    def test_html_template_omits_standalone_el2_tab(self) -> None:
         html = build_pages.HTML_TEMPLATE
         for token in (
-            'id="tab-el2" href="#/el2"',
+            'id="tab-el2"',
             "function renderEl2View()",
-            "function renderEl2HostRegTable(hr)",
-            "function renderEl2BenchRows(all)",
             'hash.startsWith("#/el2")',
             "bench-crosslink",
         ):
-            self.assertIn(token, html)
+            self.assertNotIn(token, html)
 
     def test_load_twister_cases_classifies_standalone_arm64_el2_suite(self) -> None:
         with tempfile.TemporaryDirectory() as td:

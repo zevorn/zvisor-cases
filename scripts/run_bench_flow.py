@@ -811,6 +811,12 @@ def main() -> None:
 
     if args.hw_only and args.qemu_only:
         parser.error("--hw-only and --qemu-only are mutually exclusive")
+    if not args.qemu_only and not args.minilab_host:
+        parser.error("Set ZVISOR_MINILAB_HOST or pass --minilab-host for hardware runs")
+    if not args.hw_only and (not args.qemu_host or not args.qemu_ws or not args.qemu_image):
+        parser.error(
+            "Set ZVISOR_QEMU_HOST, ZVISOR_QEMU_WS and ZVISOR_QEMU_IMAGE (or pass --qemu-*) for remote QEMU runs"
+        )
 
     out_dir = args.out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

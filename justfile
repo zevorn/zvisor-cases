@@ -19,7 +19,8 @@ default:
 # Inspect minilab board pool availability & flash rules (read-only)
 [group('flow')]
 farm-status:
-    ssh "{{minilab_host}}" 'echo "=== Board Pool ($(hostname)) ==="; board list; echo ""; echo "=== Flash Rules ==="; board flash --list-rules'
+    @test -n "{{minilab_host}}" || { echo "Set ZVISOR_MINILAB_HOST first" >&2; exit 1; }
+    ssh "{{minilab_host}}" 'echo "=== Board Pool ==="; board list; echo ""; echo "=== Flash Rules ==="; board flash --list-rules'
 
 # Run benchmarks concurrently on 1 FREE minilab board (N-run avg) + remote QEMU server (N-run avg)
 [group('flow')]

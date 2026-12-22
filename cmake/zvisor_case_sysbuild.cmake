@@ -306,9 +306,11 @@ function(zvisor_case_sysbuild_main)
     string(REPLACE "|" ";" _extra_cfg_list "${ZVISOR_GUEST_EXTRA_CONFIGS}")
   endif()
 
-  # Uptime polling can starve the peer waiting for the guest timeout lock.
+  # Tight cross-CPU spinlock loops can starve the peer waiting for the scheduler
+  # or timeout lock on silicon.
   if(BOARD MATCHES "^rock_5b_plus" AND
-     ZVISOR_GUEST_PATH STREQUAL "tests/kernel/multiprocessing/smp" AND
+     (ZVISOR_GUEST_PATH STREQUAL "tests/kernel/multiprocessing/smp" OR
+      ZVISOR_GUEST_PATH STREQUAL "tests/kernel/multiprocessing/smp_suspend") AND
      ZVISOR_GUEST_PROFILE STREQUAL "2vcpu_smp" AND
      NOT ZVISOR_GUEST_EXTRA_CONFIGS MATCHES "CONFIG_TICKET_SPINLOCKS=")
     list(APPEND _extra_cfg_list "CONFIG_TICKET_SPINLOCKS=y")
